@@ -143,7 +143,7 @@ const server = http.createServer(async (req, res) => {
       }
       if(url.pathname==='/api/weather/test'&&req.method==='POST'){
        const input=await body(req,1000),city=String(input.city||'Guishan,Taoyuan,TW').trim();
-       if(!/^[\\p{L}\\p{N} .,'-]{1,80}$/u.test(city))return json(res,400,{error:'城市名稱格式不正確'});
+       if(!/^[\p{L}\p{N} .,'-]{1,80}$/u.test(city))return json(res,400,{error:'城市名稱格式不正確'});
        return json(res,200,await testWeather(city));
       }
       if (url.pathname === '/api/drive/status' && req.method === 'GET') return json(res,200,googleDrive.status());
