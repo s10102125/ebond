@@ -441,3 +441,10 @@ button.user-mini[aria-current="page"] .avatar {
 .notification-popover-item p,.notification-popover-empty{font-size:12px;color:var(--muted);margin:4px 0 0}
 .notification-popover-empty{padding:18px 4px}
 @media(prefers-reduced-transparency:reduce){.notification-popover{background:rgba(255,255,255,.97);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Account deletion confirmation inside the site's existing modal. */
+.delete-confirm-label{display:block;margin:18px 0 8px;font-weight:700;color:#71544e}
+#delete-account-phrase{width:100%;box-sizing:border-box;border:1px solid #e6d8d3;border-radius:12px;padding:12px 14px;background:#fff;color:#624c48;font:inherit}
+#delete-account-phrase:focus{outline:2px solid #e9bcb5;outline-offset:2px}
+.delete-confirm-error{color:#ad3842;font-size:.9rem;margin:10px 0 0}
+.delete-confirm-error[hidden]{display:none}
