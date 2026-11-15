@@ -74,4 +74,26 @@ async function firebaseLogin(req,res,idToken){
  }
  return login(req,res,account);
 }
-module.exports={session,register,signIn,logout,clean,googleStart,googleCallback,firebaseLogin};
+
+async function deleteAccount(req,res,idToken){
+ const account=session(req);
+ if(!account)throw error('請先登入帳號',401);
+ if(!account.firebaseUid)throw error('此帳號尚未支援線上註銷，請聯繫管理者',400);
+ if(typeof idToken!=='string'||idToken.length>8192)throw error('請重新登入後再註銷',401);
+ const key='AIzaSyAwe9L18Ziitrp3182DC6llEOkIfWsC8V4';
+ const verify=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken}),signal:AbortSignal.timeout(10000)});
+ if(!verify.ok)throw error('身分驗證失敗，請重新登入',401);
+ const data=await verify.json();
+ if('firebase:'+data.users?.[0]?.localId!==account.firebaseUid)throw error('登入帳號不一致，已取消註銷',403);
+ const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken}),signal:AbortSignal.timeout(10000)});
+ if(!response.ok){
+  const data=await response.json().catch(()=>({}));
+  if(data.error?.message==='CREDENTIAL_TOO_OLD_LOGIN_AGAIN')throw error('為了帳號安全，請登出後重新登入，再進行註銷',401);
+  throw error('Firebase 帳號刪除失敗，請稍後重試',502);
+ }
+ persist(load().filter(a=>a.id!==account.id));
+ for(const [key,value] of sessions)if(value.id===account.id)sessions.delete(key);
+ cookie(req,res,'');
+ return {ok:true};
+}
+module.exports={session,register,signIn,logout,clean,googleStart,googleCallback,firebaseLogin,deleteAccount};
