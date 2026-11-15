@@ -492,7 +492,7 @@ document.addEventListener('click',async e=>{
    localStorage.removeItem(storeKey);
    try{await sdk.signOut(sdk.auth);}catch{}
    signedInAccount=null;storeKey='yibanyiban-v1';db=structuredClone(demo);
-   authScreen('login','帳號已成功註銷');
+   authScreen('login');
   }catch(err){alert(firebaseMessage(err));btn.disabled=false;}
   return;
  }
