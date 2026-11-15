@@ -535,8 +535,34 @@ function enterGuest(){
 }
 
 const rememberedKey='ebond-known-accounts-v1';
-function knownAccounts(){try{const a=JSON.parse(localStorage.getItem(rememberedKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.id&&['google.com','password'].includes(x.provider)).slice(0,12):[];}catch{return [];}}
-function rememberLogin(user,provider){if(!user?.id||!provider)return;const item={id:user.id,name:user.name||'',email:user.email||'',provider};try{localStorage.setItem(rememberedKey,JSON.stringify([item,...knownAccounts().filter(x=>x.id!==item.id)].slice(0,12)));}catch{}}
+function knownAccountIdentity(a){
+ const provider=a.provider;
+ const email=String(a.email||'').trim().toLowerCase();
+ return provider+':'+(email?'email:'+email:'id:'+a.id);
+}
+function knownAccounts(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(rememberedKey)||'[]');
+  if(!Array.isArray(raw))return [];
+  const seen=new Set(),list=[];
+  for(const a of raw){
+   if(!a||typeof a.id!=='string'||!['google.com','password'].includes(a.provider))continue;
+   const key=knownAccountIdentity(a);
+   if(seen.has(key))continue;
+   seen.add(key);list.push(a);
+   if(list.length>=12)break;
+  }
+  // Clean up duplicates left by older versions without affecting actual Firebase accounts.
+  if(JSON.stringify(raw)!==JSON.stringify(list))localStorage.setItem(rememberedKey,JSON.stringify(list));
+  return list;
+ }catch{return [];}
+}
+function rememberLogin(user,provider){
+ if(!user?.id||!['google.com','password'].includes(provider))return;
+ const item={id:user.id,name:user.name||'',email:user.email||'',provider};
+ const identity=knownAccountIdentity(item);
+ try{localStorage.setItem(rememberedKey,JSON.stringify([item,...knownAccounts().filter(a=>a.id!==item.id&&knownAccountIdentity(a)!==identity)].slice(0,12)));}catch{}
+}
 function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
 function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email)} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
