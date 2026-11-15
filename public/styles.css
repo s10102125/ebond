@@ -601,6 +601,7 @@ body{scrollbar-width:auto}
 *:not(html):not(body){scrollbar-width:none}
 *:not(html):not(body)::-webkit-scrollbar{display:none;width:0;height:0}
 
-/* New activity form: match full-width dog and volunteer fields. */
-#new-task-form .two-cols:has(.activity-field){grid-template-columns:minmax(0,1fr)}
+/* Keep activity and minutes side by side with matching control heights. */
+#new-task-form .two-cols:has(.activity-field){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 #new-task-form .activity-field,#new-task-form .two-cols:has(.activity-field)>.field{min-width:0;width:100%}
+#new-task-form .activity-picker>summary,#new-task-form input[name="minutes"]{box-sizing:border-box;height:62px;min-height:62px}
