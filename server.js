@@ -83,6 +83,14 @@ const server = http.createServer(async (req, res) => {
     const allowedHosts = [`localhost:${port}`, `127.0.0.1:${port}`, process.env.RENDER_EXTERNAL_HOSTNAME || 'ebond.onrender.com'];
     if (!allowedHosts.includes(host)) return json(res, 403, { error: '不允許的主機名稱' });
     const url = new URL(req.url, `http://${host}`);
+    if(req.method==='GET' && url.pathname==='/oauth/login/google/start'){
+      try{const origin=(process.env.RENDER_EXTERNAL_HOSTNAME?'https://':'http://')+host;res.writeHead(302,{Location:auth.googleStart(origin),'Cache-Control':'no-store'});return res.end();}
+      catch(e){res.writeHead(302,{Location:'/?google_error='+encodeURIComponent(e.message),'Cache-Control':'no-store'});return res.end();}
+    }
+    if(req.method==='GET' && url.pathname==='/oauth/login/google/callback'){
+      try{await auth.googleCallback(req,res,url.searchParams);res.writeHead(302,{Location:'/?google_success=1','Cache-Control':'no-store'});return res.end();}
+      catch(e){res.writeHead(302,{Location:'/?google_error='+encodeURIComponent(e.message),'Cache-Control':'no-store'});return res.end();}
+    }
     if (req.method === 'GET' && url.pathname === '/oauth/google/callback') {
       let ok = false;
       try { await googleDrive.callback(url.searchParams); ok = true; } catch {}
