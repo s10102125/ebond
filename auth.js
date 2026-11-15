@@ -58,12 +58,12 @@ async function googleCallback(req,res,params){
 }
 
 async function firebaseLogin(req,res,idToken){
- if(typeof idToken!=='string'||idToken.length>8192)throw error('無效的 Firebase 登入憑證',401);
+ if(typeof idToken!=='string'||idToken.length>8192)throw error('登入狀態已失效，請重新登入',401);
  const key='AIzaSyAwe9L18Ziitrp3182DC6llEOkIfWsC8V4';
  const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken}),signal:AbortSignal.timeout(10000)});
- if(!response.ok)throw error('Firebase 身分驗證失敗，請重新登入',401);
+ if(!response.ok)throw error('登入驗證未完成，請重新登入',401);
  const data=await response.json(),user=data.users?.[0];
- if(!user?.localId)throw error('無法取得 Firebase 使用者識別資訊',401);
+ if(!user?.localId)throw error('登入資料不完整，請重新登入',401);
  // In multiple-accounts-per-email mode the top-level email may be absent.
  // Prefer the email belonging to the provider used for this sign-in.
 
@@ -76,7 +76,7 @@ async function firebaseLogin(req,res,idToken){
  if(!['google.com','password'].includes(provider))throw error('不支援的登入方式',403);
  const providerInfo=user.providerUserInfo?.find(p=>p.providerId===provider);
  const email=String(providerInfo?.email||user.email||'').trim().toLowerCase();
- if(!email)throw error('登入成功，但無法取得電子郵件。請確認 Firebase 的 Google 登入設定。',401);
+ if(!email)throw error('目前無法完成登入，請稍後重試',401);
  if(provider==='google.com'&&user.emailVerified!==true&&!providerInfo?.email)throw error('Google 帳號電子郵件尚未驗證',401);
  const accounts=load(),uid='firebase:'+user.localId;
  let account=accounts.find(a=>a.firebaseUid===uid);
