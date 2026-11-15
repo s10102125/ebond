@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const storeKey='yibanyiban-v1';
+let storeKey='yibanyiban-v1';
 const localISO=(date=new Date())=>{const x=new Date(date.getTime()-date.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
 const shift=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return localISO(x)};
 const today=localISO();
@@ -178,7 +178,7 @@ function modalMarkup(){
 function render(){
  const key=page+'|'+view+'|'+section+'|'+profileTab;
  let shell=document.querySelector('.app');
- if(!shell){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><div class="brand-line"><span class="brand-mark"><img src="${asset('imgLogo')}" alt=""></span><span class="brand-word">一伴一伴</span></div><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name],i)=>`<button class="nav-btn" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon"><img src="${asset('imgIcon'+(i||''))}" alt=""></span><span class="nav-text">${name}</span></button>`).join('')}</nav><button type="button" class="user-mini" data-action="account-toggle" aria-label="開啟帳號選單" aria-controls="account-options" aria-expanded="false" title="帳號選單"></button></aside><div class="account-popover" id="account-options" role="group" aria-label="個人帳號選單" hidden><button type="button" data-action="account-open" data-value="個人資料">帳號管理</button><button type="button" data-action="account-open" data-value="Gemini AI 設定">AI 設定</button><button type="button" data-action="account-open" data-value="資料備份">資料備份</button></div><main class="main"><div class="page-background" aria-hidden="true"></div><div class="topbar"><span id="breadcrumbs"></span><button class="bell" data-action="notifications" aria-label="通知"><img src="${asset('imgBell')}" alt=""></button></div><section class="content"></section></main></div>`;shell=document.querySelector('.app');}
+ if(!shell){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><div class="brand-line"><span class="brand-mark"><img src="${asset('imgLogo')}" alt=""></span><span class="brand-word">一伴一伴</span></div><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name],i)=>`<button class="nav-btn" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon"><img src="${asset('imgIcon'+(i||''))}" alt=""></span><span class="nav-text">${name}</span></button>`).join('')}</nav><button type="button" class="user-mini" data-action="account-toggle" aria-label="開啟帳號選單" aria-controls="account-options" aria-expanded="false" title="帳號選單"></button></aside><div class="account-popover" id="account-options" role="group" aria-label="個人帳號選單" hidden><button type="button" data-action="account-open" data-value="個人資料">帳號管理</button><button type="button" data-action="account-open" data-value="Gemini AI 設定">AI 設定</button><button type="button" data-action="account-open" data-value="資料備份">資料備份</button><button type="button" data-action="account-switch">切換帳號</button><button type="button" data-action="account-logout">登出</button></div><main class="main"><div class="page-background" aria-hidden="true"></div><div class="topbar"><span id="breadcrumbs"></span><button class="bell" data-action="notifications" aria-label="通知"><img src="${asset('imgBell')}" alt=""></button></div><section class="content"></section></main></div>`;shell=document.querySelector('.app');}
  shell.dataset.page=page; shell.dataset.view=view;
  const nav=document.querySelectorAll('.nav-btn');nav.forEach(b=>{b.classList.toggle('active',b.dataset.value===page);b.setAttribute('aria-current',b.dataset.value===page?'page':'false');});
  document.querySelector('#breadcrumbs').textContent='工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':page)+(view==='staff-form'?' / 新增志工':view==='staff-detail'?' / 志工資料 / '+staff(selectedStaff).name:'');
@@ -366,5 +366,48 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#account-options')?.hidden){e.preventDefault();closeAccountMenu(true);}},true);
 document.addEventListener('focusin',e=>{if(!e.target.closest('.account-popover,.user-mini'))closeAccountMenu();});
 
-render();
+let signedInAccount=null;
+function authScreen(mode='login',message=''){
+ const register=mode==='register';
+ document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
+}
+async function authRequest(path,method='GET',data){
+ const response=await fetch('/api/auth/'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
+ const result=await response.json();if(!response.ok)throw Error(result.error||'操作失敗');return result;
+}
+function enterAccount(user){
+ signedInAccount=user;
+ storeKey='yibanyiban-v1-account-'+user.id;
+ db=read();
+ db.user={...db.user,name:user.name,email:user.email};
+ normalize();
+ modal=null;view='';page='首頁';profileTab='個人資料';
+ document.querySelector('#app').innerHTML='';
+ render();
+}
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='auth-form')return;
+ e.preventDefault();
+ const form=e.target,mode=form.dataset.mode,f=new FormData(form),btn=form.querySelector('[type=submit]');
+ btn.disabled=true;
+ try{
+  const result=await authRequest(mode==='register'?'register':'login','POST',{name:String(f.get('name')||''),email:String(f.get('email')||''),password:String(f.get('password')||'')});
+  enterAccount(result.user);
+ }catch(err){form.querySelector('.auth-error').textContent=err.message;btn.disabled=false;}
+},true);
+document.addEventListener('click',async e=>{
+ const action=e.target.closest('[data-action]')?.dataset.action;
+ if(action==='auth-toggle'){e.preventDefault();authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
+ if(action==='account-switch'||action==='account-logout'){
+  e.preventDefault();e.stopImmediatePropagation();
+  try{await authRequest('logout','POST');signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
+  catch(err){notify(err.message);}
+ }
+},true);
+async function startAccount(){
+ try{const {user}=await authRequest('me');if(user)enterAccount(user);else authScreen();}
+ catch(err){authScreen('login','目前無法連接登入服務，請稍後重新整理。');}
+}
+
+startAccount();
 })();
