@@ -16,9 +16,7 @@
     if (person.status === '暫停服務') return '此志工目前暫停服務';
     const day = date.getUTCDay();
     if (!person.shifts?.includes(day)) return `${person.name} 當天未排班`;
-    const ability = person.ability || '';
-    const category = /散步|遛狗/.test(t.activity) ? '散步' : t.activity;
-    if (ability && !(ability.includes(category) || (category === '散步' && ability.includes('遛狗')))) return '活動不符合志工照護能力';
+    // Volunteer skills are advisory only; they must not prevent scheduling.
     if (dog.size && person.sizes?.length && !person.sizes.includes(dog.size)) return '犬型不符合志工可照護對象';
     if ((person.restrictions || []).some(r => (r.includes('大型') && dog.size === '大型犬') || (r.includes('膽小') && /膽小/.test(dog.habit)) || (r.includes('好動') && /好動/.test(dog.habit)))) return '狗狗需求與志工限制條件不符';
     return '';
