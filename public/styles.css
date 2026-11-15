@@ -574,16 +574,16 @@ body > .activity-options{display:block}
 .activity-chevron svg{display:block}
 
 
-/* E-BOND scrollbar: warm milk-tea capsule, scheme B. */
-:root{scrollbar-color:#c6a89a #f2e8e0;scrollbar-width:auto}
-::-webkit-scrollbar{width:9px;height:9px}
-::-webkit-scrollbar-track{background:#f2e8e0;border-radius:999px}
-::-webkit-scrollbar-thumb{background:#c6a89a;border-radius:999px}
-::-webkit-scrollbar-thumb:hover{background:#aa887b}
-::-webkit-scrollbar-corner{background:#f2e8e0}
-/* Keep the activity picker consistent with the site-wide scrollbar. */
-body > .activity-options{scrollbar-color:#c6a89a #f2e8e0;scrollbar-width:auto}
-body > .activity-options::-webkit-scrollbar{width:9px}
-body > .activity-options::-webkit-scrollbar-track{background:#f2e8e0;border-radius:999px}
-body > .activity-options::-webkit-scrollbar-thumb{background:#c6a89a;border-radius:999px}
-body > .activity-options::-webkit-scrollbar-thumb:hover{background:#aa887b}
+/* E-BOND scrollbar: minimalist warm-brown thin line, scheme A. */
+:root{scrollbar-color:#a78d83 #f6f1ec;scrollbar-width:thin}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#f6f1ec;border-radius:999px}
+::-webkit-scrollbar-thumb{background:#a78d83;border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:#8e746b}
+::-webkit-scrollbar-corner{background:#f6f1ec}
+/* Match the activity dropdown scrollbar to scheme A. */
+body > .activity-options{scrollbar-color:#a78d83 #f6f1ec;scrollbar-width:thin}
+body > .activity-options::-webkit-scrollbar{width:5px}
+body > .activity-options::-webkit-scrollbar-track{background:#f6f1ec;border-radius:999px}
+body > .activity-options::-webkit-scrollbar-thumb{background:#a78d83;border-radius:999px}
+body > .activity-options::-webkit-scrollbar-thumb:hover{background:#8e746b}
