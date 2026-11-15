@@ -366,10 +366,36 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#account-options')?.hidden){e.preventDefault();closeAccountMenu(true);}},true);
 document.addEventListener('focusin',e=>{if(!e.target.closest('.account-popover,.user-mini'))closeAccountMenu();});
 
+const firebaseConfig={apiKey:'AIzaSyAwe9L18Ziitrp3182DC6llEOkIfWsC8V4',authDomain:'ebond-6ca5c.firebaseapp.com',projectId:'ebond-6ca5c',appId:'1:850266016233:web:28a4198ba76d3f7a4aa378'};
+let firebaseAuthPromise;
+function firebaseAuth(){
+ return firebaseAuthPromise??=(async()=>{
+  const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')
+  ]);
+  return{auth:getAuth(initializeApp(firebaseConfig)),GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut};
+ })();
+}
+async function firebaseSession(user){
+ const idToken=await user.getIdToken();
+ const result=await authRequest('firebase','POST',{idToken});
+ enterAccount(result.user);
+}
+function firebaseMessage(err){
+ const code=err?.code||'';
+ if(code==='auth/popup-closed-by-user')return '已取消 Google 登入';
+ if(code==='auth/popup-blocked')return '瀏覽器阻擋了登入視窗，請允許彈出視窗';
+ if(code==='auth/unauthorized-domain')return '請先將網站網域加入 Firebase Authentication 的已授權網域';
+ if(code==='auth/email-already-in-use')return '此電子郵件已註冊';
+ if(code==='auth/invalid-credential'||code==='auth/wrong-password')return '電子郵件或密碼不正確';
+ if(code==='auth/weak-password')return '密碼強度不足';
+ return err?.message||'登入失敗，請稍後再試';
+}
 let signedInAccount=null;
 function authScreen(mode='login',message=''){
  const register=mode==='register';
- document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><a class="btn google-signin" href="/oauth/login/google/start"><span aria-hidden="true">G</span> 使用 Google 帳號登入</a><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
+ document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><span aria-hidden="true">G</span> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
 }
 async function authRequest(path,method='GET',data){
  const response=await fetch('/api/auth/'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
@@ -391,16 +417,26 @@ document.addEventListener('submit',async e=>{
  const form=e.target,mode=form.dataset.mode,f=new FormData(form),btn=form.querySelector('[type=submit]');
  btn.disabled=true;
  try{
-  const result=await authRequest(mode==='register'?'register':'login','POST',{name:String(f.get('name')||''),email:String(f.get('email')||''),password:String(f.get('password')||'')});
-  enterAccount(result.user);
- }catch(err){form.querySelector('.auth-error').textContent=err.message;btn.disabled=false;}
+  const sdk=await firebaseAuth();
+  const email=String(f.get('email')||''),password=String(f.get('password')||'');
+  const credential=mode==='register'?await sdk.createUserWithEmailAndPassword(sdk.auth,email,password):await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
+  if(mode==='register'&&f.get('name'))await sdk.updateProfile(credential.user,{displayName:String(f.get('name')).slice(0,30)});
+  await firebaseSession(credential.user);
+ }catch(err){form.querySelector('.auth-error').textContent=firebaseMessage(err);btn.disabled=false;}
 },true);
 document.addEventListener('click',async e=>{
  const action=e.target.closest('[data-action]')?.dataset.action;
  if(action==='auth-toggle'){e.preventDefault();authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
+ if(action==='firebase-google'){
+  e.preventDefault();e.stopImmediatePropagation();
+  const btn=e.target.closest('button');btn.disabled=true;
+  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});const credential=await sdk.signInWithPopup(sdk.auth,provider);await firebaseSession(credential.user);}
+  catch(err){const message=firebaseMessage(err);const error=document.querySelector('.auth-error');if(error)error.textContent=message;btn.disabled=false;}
+  return;
+ }
  if(action==='account-switch'||action==='account-logout'){
   e.preventDefault();e.stopImmediatePropagation();
-  try{await authRequest('logout','POST');signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
+  try{await authRequest('logout','POST');try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
   catch(err){notify(err.message);}
  }
 },true);
