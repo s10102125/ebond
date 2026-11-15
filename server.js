@@ -17,13 +17,27 @@ if (fs.existsSync(envPath)) for (const line of fs.readFileSync(envPath, 'utf8').
   const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
 }
-function settings() {
-  try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
+function readSavedConfig(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') throw new Error('無法讀取本機設定檔'); }
-  return { apiKey: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' };
+  return {};
 }
-function weatherSettings(){try{return JSON.parse(fs.readFileSync(weatherPath,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}return {apiKey:process.env.OPENWEATHER_API_KEY||''};}
-function weatherSummary(){return {configured:!!weatherSettings().apiKey,provider:'OpenWeatherMap'};}
+function settings() {
+  const saved = readSavedConfig(configPath);
+  return {
+    apiKey: process.env.GEMINI_API_KEY || saved.apiKey || '',
+    model: process.env.GEMINI_MODEL || saved.model || 'gemini-3.5-flash-lite',
+    managed: !!process.env.GEMINI_API_KEY
+  };
+}
+function weatherSettings() {
+  const saved = readSavedConfig(weatherPath);
+  return {apiKey:process.env.OPENWEATHER_API_KEY || saved.apiKey || '',managed:!!process.env.OPENWEATHER_API_KEY};
+}
+function weatherSummary(){
+  const s=weatherSettings();
+  return {configured:!!s.apiKey,provider:'OpenWeatherMap',managed:s.managed,maskedKey:s.apiKey?'••••••••':''};
+}
 async function testWeather(city){
  const key=weatherSettings().apiKey;if(!key)throw Object.assign(new Error('請先儲存天氣 API 金鑰'),{status:400});
  const locationQuery=city==='Guishan,Taoyuan,TW'?'lat=25.0013&lon=121.3433':'q='+encodeURIComponent(city);
@@ -31,7 +45,7 @@ async function testWeather(city){
  if(!response.ok)throw Object.assign(new Error(response.status===401?'天氣 API 金鑰無效或尚未啟用':response.status===404?'找不到指定城市':'天氣服務暫時無法使用'),{status:502});
  const data=await response.json();return {ok:true,city:data.name,temperature:data.main?.temp,description:data.weather?.[0]?.description||''};
 }
-function summary() { const s = settings(); return { configured: !!s.apiKey && !s.apiKey.includes('your_gemini'), model: s.model, token }; }
+function summary() { const s = settings(); return { configured: !!s.apiKey && !s.apiKey.includes('your_gemini'), model: s.model, token, managed:s.managed, maskedKey:s.apiKey?'••••••••':'' }; }
 function json(res, status, value) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); }
 async function body(req, limit = 300000) {
   if (!req.headers['content-type']?.startsWith('application/json')) throw Object.assign(new Error('需要 JSON 格式'), { status: 415 });
@@ -131,6 +145,7 @@ const server = http.createServer(async (req, res) => {
       if (req.headers['x-local-token'] !== token) return json(res, 403, { error: '連線已更新，請重新整理頁面' });
       if(url.pathname==='/api/weather/settings'&&req.method==='GET')return json(res,200,weatherSummary());
       if(url.pathname==='/api/weather/settings'&&req.method==='PUT'){
+       if(process.env.OPENWEATHER_API_KEY)return json(res,409,{error:'天氣金鑰由 Render 環境變數管理，請在 Render 修改'});
        const input=await body(req,2000),key=String(input.apiKey||'').trim();
        if(!key||key.length>300||/\\s/.test(key))return json(res,400,{error:'請輸入有效的天氣 API 金鑰'});
        fs.mkdirSync(path.dirname(weatherPath),{recursive:true});
@@ -138,6 +153,7 @@ const server = http.createServer(async (req, res) => {
        fs.renameSync(weatherPath+'.tmp',weatherPath);return json(res,200,weatherSummary());
       }
       if(url.pathname==='/api/weather/settings'&&req.method==='DELETE'){
+       if(process.env.OPENWEATHER_API_KEY)return json(res,409,{error:'天氣金鑰由 Render 環境變數管理，請在 Render 刪除'});
        fs.mkdirSync(path.dirname(weatherPath),{recursive:true});
        fs.writeFileSync(weatherPath,JSON.stringify({apiKey:''}),{mode:0o600});return json(res,200,weatherSummary());
       }
@@ -154,6 +170,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/drive/backups' && req.method === 'POST') return json(res,200,await googleDrive.upload(await body(req,4*1024*1024)));
       if (url.pathname === '/api/drive/restore' && req.method === 'POST') { const input=await body(req,1000); return json(res,200,await googleDrive.restore(input.id)); }
       if (url.pathname === '/api/settings' && ['PUT', 'DELETE'].includes(req.method)) {
+        if(process.env.GEMINI_API_KEY)return json(res,409,{error:'Gemini 金鑰由 Render 環境變數管理，請在 Render 修改或刪除'});
         const old = settings(), input = req.method === 'PUT' ? await body(req, 10000) : {};
         const model = String(input.model || old.model).trim();
         if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) return json(res, 400, { error: '模型名稱格式不正確' });
