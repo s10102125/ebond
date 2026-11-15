@@ -312,3 +312,5 @@ button.user-mini[aria-current="page"] .avatar {
 .auth-card input{width:100%;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid rgba(103,76,71,.2);background:rgba(255,255,255,.8)}
 .auth-card .btn{width:100%;min-height:45px}.auth-card>.link-btn{margin-top:18px}.auth-error{min-height:18px;margin:0;color:#a33535;font-size:12px}
 @media(max-width:640px){.auth-card{padding:25px 20px}}
+
+.google-signin{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px;min-height:46px;background:rgba(255,255,255,.92);color:#3c4043;border:1px solid #dadce0;text-decoration:none;border-radius:12px;font-weight:700}.google-signin span{font-size:21px;font-weight:800;color:#4285f4}.google-signin:hover{background:#fff;box-shadow:0 3px 12px rgba(60,64,67,.12)}
