@@ -3,6 +3,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const auth = require('./auth');
 const { validateTask } = require('./public/validation.js');
 const { createDrive } = require('./drive');
 const root = path.join(__dirname, 'public');
@@ -92,6 +93,10 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) {
       if (req.headers.origin && req.headers.origin !== `http://${host}` && req.headers.origin !== `https://${host}`) return json(res, 403, { error: '來源不符' });
       if (req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: '來源不符' });
+      if (url.pathname === '/api/auth/me' && req.method === 'GET') { const account=auth.session(req);return json(res,200,{user:account?auth.clean(account):null}); }
+      if (url.pathname === '/api/auth/register' && req.method === 'POST') return json(res,201,{user:auth.register(req,res,await body(req,2000))});
+      if (url.pathname === '/api/auth/login' && req.method === 'POST') return json(res,200,{user:auth.signIn(req,res,await body(req,2000))});
+      if (url.pathname === '/api/auth/logout' && req.method === 'POST') {auth.logout(req,res);return json(res,200,{ok:true});}
       if (req.method === 'GET' && ['/api/settings', '/api/health'].includes(url.pathname)) return json(res, 200, summary());
       if (req.headers['x-local-token'] !== token) return json(res, 403, { error: '連線已更新，請重新整理頁面' });
       if (url.pathname === '/api/drive/status' && req.method === 'GET') return json(res,200,googleDrive.status());
