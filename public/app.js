@@ -83,6 +83,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;r
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let view = '', selectedStaff = '', staffFilter = '全部', weekOffset = 0, profileTab = '個人資料';
 let apiSettings = {configured:false, model:'gemini-2.5-flash', token:''}, settingsLoaded = false, settingsBusy = false;
+let avatarEditor = null;
 let settingsMessage = '', pendingPhoto = '', pendingProfilePhoto = null, lastView = '', modalTrigger = null, keyboardInput = false;
 const weekdays = ['日','一','二','三','四','五','六'];
 const allAbilities = ['餵食照護','散步遛狗','陪伴互動','嗅聞遊戲','室內遊戲'];
@@ -164,12 +165,44 @@ function statistics(){
  const history=Array.from({length:7},(_,i)=>{const end=shift(today,-(6-i)*7),begin=shift(end,-6),week=db.tasks.filter(t=>t.date>=begin&&t.date<=end);return {end,n:week.length?Math.round(week.filter(t=>t.status==='已完成').length/week.length*100):0,total:week.length};});
  return `${title('統計資料','依實際排程與完成紀錄，掌握照護缺口與陪伴成果。',`<span class="date-chip">${fmt(start)} – ${fmt(today)}</span>`)}<div class="page-grid"><div class="glass panel"><h2>照護活動完成率</h2>${serviceProgress('近七天完成率',rate)}<p class="description">${done.length} / ${tasks.length} 項活動已完成</p></div><div class="glass panel"><h2>個別計畫安排達成比例</h2>${serviceProgress('符合活動頻率',Math.round(covered/Math.max(1,db.dogs.length)*100),'pink')}<p class="description">${covered} / ${db.dogs.length} 隻狗狗達到近七天所需安排次數，且安排間隔未超出個別頻率。</p></div><div class="glass panel"><h2>照護缺口統計</h2><div class="table-scroll"><table class="schedule-table"><thead><tr><th>狗狗</th><th>預設頻率</th><th>未活動</th><th>提醒</th></tr></thead><tbody>${priorities().map(d=>`<tr><td>${safe(d.name)}</td><td>每 ${d.daysInterval} 天</td><td>${d.days} 天</td><td>${d.overdue?'逾期 '+d.overdue+' 天':'待安排'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">目前沒有照護缺口</td></tr>'}</tbody></table></div></div><div class="glass panel"><h2>近七週照護完成率</h2><p class="description">依活動日期計算；無活動的週顯示 0%</p><svg class="line-chart" viewBox="0 0 410 190" role="img" aria-label="近七週完成率：${history.map(h=>h.n+'%').join('、')}"><path d="M25 30H385 M25 80H385 M25 130H385" stroke="#eaded9" stroke-dasharray="4 4" fill="none"/><polyline points="${history.map((h,i)=>(25+i*58)+','+(150-h.n*1.2)).join(' ')}" stroke="#ee6d4a" stroke-width="3" fill="none"/>${history.map((h,i)=>`<circle cx="${25+i*58}" cy="${150-h.n*1.2}" r="4" fill="#ee6d4a"/><text x="${25+i*58}" y="${140-h.n*1.2}" text-anchor="middle" font-size="10" fill="#674c47">${h.n}%</text><text x="${25+i*58}" y="178" text-anchor="middle" font-size="10" fill="#7a6e6b">${fmt(h.end)}</text>`).join('')}</svg></div></div>`;
 }
+function drawAvatarEditor(){
+ const canvas=document.querySelector('#avatar-crop-canvas');
+ if(!canvas||!avatarEditor)return;
+ const {img,zoom,x,y}=avatarEditor,ctx=canvas.getContext('2d'),size=canvas.width;
+ const base=Math.max(size/img.naturalWidth,size/img.naturalHeight),w=img.naturalWidth*base*zoom,h=img.naturalHeight*base*zoom;
+ const dx=(size-w)/2+x,dy=(size-h)/2+y;
+ ctx.clearRect(0,0,size,size);ctx.drawImage(img,dx,dy,w,h);
+}
+function saveAvatarCrop(){
+ const canvas=document.querySelector('#avatar-crop-canvas');
+ if(!canvas||!avatarEditor)return;
+ drawAvatarEditor();
+ pendingProfilePhoto=canvas.toDataURL('image/jpeg',.85);
+ const avatar=document.querySelector('.profile-photo-picker .person-avatar');
+ if(avatar)avatar.innerHTML=`<img src="${pendingProfilePhoto}" alt="大頭貼預覽">`;
+ document.querySelector('#avatar-crop-editor')?.remove();
+ avatarEditor=null;
+}
+function openAvatarEditor(img){
+ avatarEditor={img,zoom:1,x:0,y:0};
+ const holder=document.querySelector('#avatar-crop-editor');
+ if(!holder)return;
+ holder.hidden=false;
+ holder.innerHTML=`<p class="description">拖曳照片調整位置，使用滑桿放大或縮小。</p><canvas id="avatar-crop-canvas" width="256" height="256" aria-label="大頭貼裁切預覽"></canvas><label class="avatar-zoom-label" for="avatar-zoom">照片大小 <input type="range" id="avatar-zoom" min="1" max="3" step=".01" value="1"></label><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-cancel">取消調整</button><button type="button" class="btn yellow" data-action="avatar-crop-save">套用照片</button></div>`;
+ const canvas=holder.querySelector('canvas');let drag=null;
+ canvas.addEventListener('pointerdown',e=>{drag={px:e.clientX,py:e.clientY,x:avatarEditor.x,y:avatarEditor.y};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drag||!avatarEditor)return;const scale=canvas.width/canvas.getBoundingClientRect().width;avatarEditor.x=drag.x+(e.clientX-drag.px)*scale;avatarEditor.y=drag.y+(e.clientY-drag.py)*scale;drawAvatarEditor();});
+ canvas.addEventListener('pointerup',()=>drag=null);
+ canvas.addEventListener('pointercancel',()=>drag=null);
+ holder.querySelector('#avatar-zoom').addEventListener('input',e=>{avatarEditor.zoom=Number(e.target.value);drawAvatarEditor();});
+ drawAvatarEditor();
+}
 function modalMarkup(){
  if(!modal)return '';
  let head='',body='';
  if(modal.type==='confirm'){head=modal.action==='reset'?'重設示範資料':'刪除資料';body=`<p>${modal.action==='reset'?'這會清除這個瀏覽器的修改並恢復示範資料。':'確定刪除此筆資料？既有歷史照護任務會保留。'}</p><div class="modal-actions">${button('取消','close','btn')}${button('確認','confirm-action','btn yellow')}</div>`;}
  else if(modal.type==='account-delete'){head='註銷帳號';body=`<p>確定要註銷你的帳號嗎？註銷後將無法再使用此帳號登入，相關個人資料也會刪除，且無法復原。</p><label class="delete-confirm-label" for="delete-account-phrase">請輸入「註銷帳號」確認</label><input id="delete-account-phrase" type="text" autocomplete="off" placeholder="註銷帳號"><p class="delete-confirm-error" role="alert" hidden></p><div class="modal-actions">${button('取消','close','btn')}${button('確認註銷','account-delete-confirm','btn yellow')}</div>`;}
- else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form"><div class="profile-photo-editor"><label class="profile-photo-picker" for="profile-photo-upload">${photo({...db.user,photo:pendingProfilePhoto??db.user.photo},88)}<span>更換照片</span></label><div><input id="profile-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="profile-photo-remove">移除大頭貼</button></div></div>${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
+ else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form"><div class="profile-photo-editor"><label class="profile-photo-picker" for="profile-photo-upload">${photo({...db.user,photo:pendingProfilePhoto??db.user.photo},88)}<span>更換照片</span></label><div><input id="profile-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="profile-photo-remove">移除大頭貼</button></div></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
  else if(modal.type==='edit-schedule') {const t=db.tasks.find(t=>t.id===modal.id);if(!t)return '';head='調整活動排程';body=`<form id="edit-schedule-form"><div class="dog-info">${iconDog(dog(t.dogId))}<strong>${safe(dog(t.dogId).name)} · ${safe(t.activity)}</strong></div><div class="two-cols">${input('date','活動日期',t.date,'date','required')}${input('time','活動時間',t.time,'time','required')}</div><label class="field">照護人員<select name="staffId">${optionList(db.staff,t.staffId)}</select></label>${input('minutes','活動分鐘',t.minutes,'number','required min="15" max="120"')}<div class="modal-actions">${button('填寫照護紀錄','task','btn','type="button" data-id="'+safe(t.id)+'"')}<button class="btn yellow" type="submit">儲存調整</button></div></form>`;}
  else if(modal.type==='day-tasks') {head=fmt(modal.date)+' 的照護活動';body=taskTable(db.tasks.filter(t=>t.date===modal.date).sort((a,b)=>a.time.localeCompare(b.time)));}
  else if(modal.type==='notifications'){head='需要多一點關心';body=priorities().map(d=>`<div class="notification-item"><div class="dog-info">${iconDog(d)}<div><strong>${safe(d.name)}</strong><p>距上次陪伴 ${d.days} 天，預設每 ${d.daysInterval} 天</p></div></div>${button('安排活動','new-task','btn yellow',`data-id="${safe(d.id)}"`)}</div>`).join('')||'<p>所有狗狗都有適當的陪伴安排。</p>';}
@@ -240,11 +273,13 @@ document.addEventListener('click',async e=>{
  if(a==='add-date'){scheduleDate=v;modal={type:'new-task'};render();}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
  if(a==='profile-tab'){profileTab=v;render();if(!settingsLoaded)loadSettings();}
- if(a==='profile-edit'){pendingProfilePhoto=null;modal={type:'profile'};render();}
+ if(a==='profile-edit'){avatarEditor=null;pendingProfilePhoto=null;modal={type:'profile'};render();}
  if(a==='settings-open'){page='個人資料';profileTab='Gemini AI 設定';render();loadSettings();}
  if(a==='backup-open'){profileTab='資料備份';render();}
  if(a==='notifications'){modal=null;toggleNotificationPopover(el);return;}
- if(a==='profile-photo-remove'){pendingProfilePhoto='';const preview=document.querySelector('.profile-photo-picker .person-avatar');if(preview)preview.innerHTML=safe(db.user.name?.slice(0,1)||'我');}
+ if(a==='profile-photo-remove'){avatarEditor=null;document.querySelector('#avatar-crop-editor')?.replaceChildren();pendingProfilePhoto='';const preview=document.querySelector('.profile-photo-picker .person-avatar');if(preview)preview.innerHTML=safe(db.user.name?.slice(0,1)||'我');}
+ if(a==='avatar-crop-save'){saveAvatarCrop();return;}
+ if(a==='avatar-crop-cancel'){avatarEditor=null;document.querySelector('#avatar-crop-editor')?.remove();return;}
  if(a==='toggle-key'){const input=document.querySelector('#gemini-key');input.type=input.type==='password'?'text':'password';el.textContent=input.type==='password'?'顯示':'隱藏';}
  if(a==='test-gemini'){
   if(document.querySelector('#gemini-key').value.trim()){settingsFeedback('請先儲存新金鑰，再測試連線。');return;}
@@ -260,11 +295,7 @@ document.addEventListener('change',async e=>{
   try{
    const url=URL.createObjectURL(file),img=new Image();
    try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
-    const canvas=document.createElement('canvas'),size=256;canvas.width=size;canvas.height=size;
-    const ctx=canvas.getContext('2d'),side=Math.min(img.naturalWidth,img.naturalHeight);
-    ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,size,size);
-    pendingProfilePhoto=canvas.toDataURL('image/jpeg',.82);
-    const avatar=document.querySelector('.profile-photo-picker .person-avatar');if(avatar)avatar.innerHTML=`<img src="${pendingProfilePhoto}" alt="大頭貼預覽">`;
+    openAvatarEditor(img);
    }finally{URL.revokeObjectURL(url);}
   }catch(err){notify('圖片無法讀取，請換一張照片');}
  }
@@ -280,6 +311,7 @@ document.addEventListener('submit',async e=>{
  if(form.id==='profile-form'){
   e.preventDefault();e.stopImmediatePropagation();
   const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
+  if(avatarEditor)saveAvatarCrop();
   db.user={...db.user,name:v('name'),role:v('role'),email:v('email'),phone:v('phone'),organization:v('organization'),photo:pendingProfilePhoto??db.user.photo};
   db.demo=false;pendingProfilePhoto=null;save();modal=null;render();notify('個人資料與大頭貼已更新');return;
  }
