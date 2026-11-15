@@ -514,3 +514,22 @@ button.user-mini[aria-current="page"] .avatar {
 
 /* Compact Google logo without changing the sign-in button dimensions. */
 .google-signin .google-logo{width:17px;height:17px;flex:0 0 17px;display:block}
+
+
+/* Developer-only five-click logo: no visual interaction feedback */
+.auth-card button.guest-logo-trigger,
+.auth-card button.guest-logo-trigger:hover,
+.auth-card button.guest-logo-trigger:active,
+.auth-card button.guest-logo-trigger:focus,
+.auth-card button.guest-logo-trigger:focus-visible{
+ transform:none!important;transition:none!important;animation:none!important;
+ background:transparent!important;border:0!important;outline:0!important;
+ box-shadow:none!important;filter:none!important;opacity:1!important;
+ -webkit-tap-highlight-color:transparent;
+}
+.auth-card .guest-logo-trigger .auth-logo,
+.auth-card .guest-logo-trigger:hover .auth-logo,
+.auth-card .guest-logo-trigger:active .auth-logo{
+ transform:none!important;transition:none!important;animation:none!important;
+ filter:none!important;opacity:1!important;
+}
