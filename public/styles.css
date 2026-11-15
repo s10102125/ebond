@@ -558,3 +558,5 @@ button.user-mini[aria-current="page"] .avatar {
 .activity-option.selected{background:#fceae5;color:#9b4d3c;font-weight:700}
 .activity-check{margin-left:auto;opacity:0;color:#e56f50}
 .activity-option.selected .activity-check{opacity:1}
+
+.activity-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#fff4ef;color:#b76d58}.activity-option.selected .activity-icon{background:#f8d8cd;color:#99503f}.activity-icon svg{display:block}
