@@ -414,3 +414,10 @@ button.user-mini[aria-current="page"] .avatar {
 @media(prefers-reduced-transparency:reduce){
  .auth-card.glass{background:rgba(255,255,255,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* Account deletion is intentionally separated from ordinary account actions. */
+.account-delete-section{margin-top:20px;padding-top:20px;border-top:1px solid rgba(153,93,93,.2)}
+.account-delete-section .tiny{line-height:1.7;margin:8px 0 12px}
+.account-delete-button{background:rgba(185,60,65,.07);border:1px solid rgba(185,60,65,.4);color:#a52d36;border-radius:12px;padding:10px 16px;font-weight:700}
+.account-delete-button:hover{background:rgba(185,60,65,.14)}
+.account-delete-button:disabled{opacity:.55;cursor:wait}
