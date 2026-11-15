@@ -530,3 +530,7 @@ button.user-mini[aria-current="page"] .avatar {
 .task-status-dot.延期{background:#dca1aa}
 .task-status-check{margin-left:auto;color:#99715e;font-weight:700}
 @media(prefers-reduced-transparency:reduce){.task-status-menu{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Center the status picker icon precisely, independent of font rendering. */
+.task-status-trigger .task-status-chevron{display:block;flex:none;width:14px;height:14px;opacity:.62;transition:transform .16s ease}
+.task-status-trigger[aria-expanded="true"] .task-status-chevron{transform:rotate(180deg)}
