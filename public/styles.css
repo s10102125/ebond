@@ -235,3 +235,32 @@ button.user-mini[aria-current="page"] .avatar {
  .week-dots span { width: 8px; height: 8px; }
  .week-dots .current { width: 14px; height: 14px; }
 }
+
+/* Keep the notifications dialog inside the viewport without widening the page. */
+.modal-overlay:has(.notification-item) {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+.modal-overlay:has(.notification-item) .modal {
+  width: min(560px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.notification-item,
+.notification-item .dog-info,
+.notification-item .dog-info > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.notification-item .dog-info > div {
+  overflow-wrap: anywhere;
+}
+.notification-item .btn {
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .notification-item .dog-info { flex: 1 1 100%; }
+  .notification-item .btn { max-width: 100%; }
+}
