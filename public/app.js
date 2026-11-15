@@ -626,7 +626,7 @@ document.addEventListener('click',async e=>{
  if(action==='firebase-google'){
   e.preventDefault();e.stopImmediatePropagation();
   const btn=e.target.closest('button');btn.disabled=true;
-  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});const credential=await sdk.signInWithPopup(sdk.auth,provider);await firebaseSession(credential.user,'google.com');}
+  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();const credential=await sdk.signInWithPopup(sdk.auth,provider);await firebaseSession(credential.user,'google.com');}
   catch(err){const message=firebaseMessage(err);const error=document.querySelector('.auth-error');if(error)error.textContent=message;btn.disabled=false;}
   return;
  }
