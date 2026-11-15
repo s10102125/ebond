@@ -576,14 +576,14 @@ body > .activity-options{display:block}
 
 /* E-BOND scrollbar: medium-width warm-brown thumb, seamless transparent track. */
 :root{scrollbar-color:#a78d83 transparent;scrollbar-width:auto}
-::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent;border-radius:999px}
 ::-webkit-scrollbar-thumb{background:#a78d83;border-radius:999px}
 ::-webkit-scrollbar-thumb:hover{background:#8e746b}
 ::-webkit-scrollbar-corner{background:transparent}
 /* Apply the same unobtrusive scrollbar inside the activity dropdown. */
 body > .activity-options{scrollbar-color:#a78d83 transparent;scrollbar-width:auto}
-body > .activity-options::-webkit-scrollbar{width:6px}
+body > .activity-options::-webkit-scrollbar{width:5px}
 body > .activity-options::-webkit-scrollbar-track{background:transparent;border-radius:999px}
 body > .activity-options::-webkit-scrollbar-thumb{background:#a78d83;border-radius:999px}
 body > .activity-options::-webkit-scrollbar-thumb:hover{background:#8e746b}
