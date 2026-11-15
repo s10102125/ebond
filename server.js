@@ -26,7 +26,8 @@ function weatherSettings(){try{return JSON.parse(fs.readFileSync(weatherPath,'ut
 function weatherSummary(){return {configured:!!weatherSettings().apiKey,provider:'OpenWeatherMap'};}
 async function testWeather(city){
  const key=weatherSettings().apiKey;if(!key)throw Object.assign(new Error('請先儲存天氣 API 金鑰'),{status:400});
- const response=await fetch('https://api.openweathermap.org/data/2.5/weather?q='+encodeURIComponent(city)+'&appid='+encodeURIComponent(key)+'&units=metric&lang=zh_tw',{signal:AbortSignal.timeout(12000)});
+ const locationQuery=city==='Guishan,Taoyuan,TW'?'lat=25.0013&lon=121.3433':'q='+encodeURIComponent(city);
+ const response=await fetch('https://api.openweathermap.org/data/2.5/weather?'+locationQuery+'&appid='+encodeURIComponent(key)+'&units=metric&lang=zh_tw',{signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Object.assign(new Error(response.status===401?'天氣 API 金鑰無效或尚未啟用':response.status===404?'找不到指定城市':'天氣服務暫時無法使用'),{status:502});
  const data=await response.json();return {ok:true,city:data.name,temperature:data.main?.temp,description:data.weather?.[0]?.description||''};
 }
@@ -141,7 +142,7 @@ const server = http.createServer(async (req, res) => {
        fs.writeFileSync(weatherPath,JSON.stringify({apiKey:''}),{mode:0o600});return json(res,200,weatherSummary());
       }
       if(url.pathname==='/api/weather/test'&&req.method==='POST'){
-       const input=await body(req,1000),city=String(input.city||'Taoyuan').trim();
+       const input=await body(req,1000),city=String(input.city||'Guishan,Taoyuan,TW').trim();
        if(!/^[\\p{L}\\p{N} .,'-]{1,80}$/u.test(city))return json(res,400,{error:'城市名稱格式不正確'});
        return json(res,200,await testWeather(city));
       }
