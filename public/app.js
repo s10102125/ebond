@@ -480,7 +480,7 @@ async function firebaseSession(user,provider){
  const idToken=await user.getIdToken();
  const result=await authRequest('firebase','POST',{idToken});
  enterAccount(result.user);
- rememberLogin(result.user,provider);
+ rememberLogin({...result.user,email:user.email||result.user.email||''},provider);
 }
 function firebaseMessage(err){
  const code=err?.code||'';
@@ -538,7 +538,8 @@ const rememberedKey='ebond-known-accounts-v1';
 function knownAccountIdentity(a){
  const provider=a.provider;
  const email=String(a.email||'').trim().toLowerCase();
- return provider+':'+(email?'email:'+email:'id:'+a.id);
+ const name=String(a.name||'').trim().toLocaleLowerCase();
+ return provider+':'+(email?'email:'+email:provider==='google.com'&&name?'legacy-name:'+name:'id:'+a.id);
 }
 function knownAccounts(){
  try{
@@ -548,7 +549,8 @@ function knownAccounts(){
   for(const a of raw){
    if(!a||typeof a.id!=='string'||!['google.com','password'].includes(a.provider))continue;
    const key=knownAccountIdentity(a);
-   if(seen.has(key))continue;
+   const sameLegacyGoogle=a.provider==='google.com'&&String(a.name||'').trim()&&list.some(x=>x.provider==='google.com'&&String(x.name||'').trim().toLocaleLowerCase()===String(a.name).trim().toLocaleLowerCase()&&(!x.email||!a.email));
+   if(seen.has(key)||sameLegacyGoogle)continue;
    seen.add(key);list.push(a);
    if(list.length>=12)break;
   }
