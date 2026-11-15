@@ -1,0 +1,3 @@
+{
+  "name":"yi-ban-yi-ban-care","version":"1.0.0","private":true,"description":"一伴一伴｜收容所照護工作台","scripts":{"start":"node server.js","dev":"node server.js"},"engines":{"node":">=18"}
+}
