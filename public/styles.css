@@ -534,3 +534,6 @@ button.user-mini[aria-current="page"] .avatar {
 /* Center the status picker icon precisely, independent of font rendering. */
 .task-status-trigger .task-status-chevron{display:block;flex:none;width:14px;height:14px;opacity:.62;transition:transform .16s ease}
 .task-status-trigger[aria-expanded="true"] .task-status-chevron{transform:rotate(180deg)}
+
+/* Empty task lists should not show a divider below the empty-state message. */
+.task-table tbody td.empty{border-bottom:0}
