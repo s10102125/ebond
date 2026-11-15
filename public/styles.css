@@ -605,3 +605,16 @@ body{scrollbar-width:auto}
 #new-task-form .two-cols:has(.activity-field){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 #new-task-form .activity-field,#new-task-form .two-cols:has(.activity-field)>.field{min-width:0;width:100%}
 #new-task-form .activity-picker>summary,#new-task-form input[name="minutes"]{box-sizing:border-box;height:62px;min-height:62px}
+
+/* Match the dog/staff select height while preserving the two-column layout. */
+#new-task-form .activity-picker>summary,
+#new-task-form input[name="minutes"]{
+  box-sizing:border-box;
+  height:63px;
+  min-height:0;
+  padding:10px 16px;
+  border-radius:16px;
+}
+#new-task-form .activity-picker{margin-top:0}
+#new-task-form input[name="minutes"]{margin-top:0}
+#new-task-form .two-cols:has(.activity-field){align-items:start}
