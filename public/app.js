@@ -152,12 +152,21 @@ function scheduleMetric(label,n,detail,color){return `<div class="glass schedule
 function calendarTask(t){const d=dog(t.dogId);return `<button class="calendar-task ${t.status==='已完成'?'completed':''}" draggable="true" data-task-id="${safe(t.id)}" data-action="edit-schedule" data-id="${safe(t.id)}"><span class="card-time">${safe(t.time)} <span aria-hidden="true">⠿</span></span><span class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong></span><span class="activity-tag type-${Math.max(0,['戶外散步','陪伴互動','嗅聞遊戲','餵食照護'].indexOf(t.activity))}">${safe(t.activity)}</span><span class="card-owner">負責 ${safe(staff(t.staffId).name)} ${t.status==='進行中'?'<em>進行中</em>':''}</span></button>`;}
 function profile(){
  const mine=db.tasks.filter(t=>t.staffId==='s1'), completed=mine.filter(t=>t.status==='已完成'), thisMonth=completed.filter(t=>t.date.startsWith(today.slice(0,7)));
- const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','Gemini AI 設定','資料備份'].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
- if(profileTab==='Gemini AI 設定')return top+geminiSettings();
+ const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','API 設定','資料備份'].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
+ if(profileTab==='API 設定'||profileTab==='Gemini AI 設定')return top+geminiSettings()+weatherSettingsMarkup();
  if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
  return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2><p class="description">您的基本資訊與聯絡方式</p></div>${button('⌁ 編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><p class="description">維護帳號設定與登入資訊</p><div><small>使用帳號</small><p>${safe(db.user.email)}</p><span class="tiny muted">帳號由 Firebase Authentication 管理</span></div><div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div><div class="account-delete-section"><small>註銷帳號</small><p class="tiny muted">永久刪除 Firebase 登入帳號及此瀏覽器中的個人工作台資料。無法復原。</p><button type="button" class="btn account-delete-button" data-action="account-delete">註銷我的帳號</button></div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><p class="description">近期參與狀況與個人服務進度</p><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details><p class="footnote">一伴一伴，把每一份陪伴都好好記下。</p>`;
 }
-function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini AI 設定</h2><p class="description">連接您的 Gemini，為狗狗安排更合適的陪伴。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?'讀取設定中…':apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；留空保留原金鑰':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-2.5-flash"><option value="gemini-2.5-pro"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'金鑰僅由本機後端保存在 .local/gemini.json，不會寫入程式碼、瀏覽器儲存或資料備份。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與志工可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
+function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini API 設定</h2><p class="description">連接您的 Gemini，為狗狗安排更合適的陪伴。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?'讀取設定中…':apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；留空保留原金鑰':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-2.5-flash"><option value="gemini-2.5-pro"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'金鑰僅由本機後端保存在 .local/gemini.json，不會寫入程式碼、瀏覽器儲存或資料備份。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與志工可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
+let weatherApiStatus={configured:false},weatherApiMessage='';
+async function loadWeatherSettings(){
+ try{weatherApiStatus=await api('/api/weather/settings');weatherApiMessage='';}
+ catch(err){weatherApiMessage=err.message;}
+ if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))render();
+}
+function weatherSettingsMarkup(){
+ return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>天氣 API 設定</h2><p class="description">連接 OpenWeatherMap，查詢當地天氣，作為照護活動規劃參考。</p></div><span class="badge-status ${weatherApiStatus.configured?'已完成':''}">${weatherApiStatus.configured?'已設定':'尚未設定'}</span></div><form id="weather-api-form" autocomplete="off"><label class="field">OpenWeatherMap API 金鑰<input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="300" placeholder="${weatherApiStatus.configured?'已儲存；輸入新金鑰以更新':'貼上 OpenWeatherMap API Key'}" required></label><div class="settings-actions"><button class="btn yellow" type="submit">儲存天氣 API</button><button class="btn" type="button" data-action="weather-test">測試天氣連線</button><button class="link-btn danger" type="button" data-action="weather-clear">清除金鑰</button></div></form><p class="tiny muted">測試城市：桃園。API 金鑰儲存在伺服器，不會顯示在網頁或資料備份中。</p><div class="settings-feedback" role="status" id="weather-feedback">${safe(weatherApiMessage)}</div><a class="link-btn" href="https://home.openweathermap.org/api_keys" target="_blank" rel="noopener noreferrer">前往 OpenWeatherMap 取得 API 金鑰 ↗</a></div>`;
+}
 function statistics(){
  const start=shift(today,-6), tasks=db.tasks.filter(t=>t.date>=start&&t.date<=today), done=tasks.filter(t=>t.status==='已完成');
  const rate=Math.round(done.length/Math.max(1,tasks.length)*100);
@@ -314,15 +323,22 @@ document.addEventListener('click',async e=>{
  if(a==='day-tasks'){modal={type:'day-tasks',date:v};render();}
  if(a==='add-date'){scheduleDate=v;modal={type:'new-task'};render();}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
- if(a==='profile-tab'){profileTab=v;render();if(!settingsLoaded)loadSettings();}
+ if(a==='profile-tab'){profileTab=v;render();if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
  if(a==='profile-edit'){avatarEditor=null;pendingProfilePhoto=null;modal={type:'profile'};render();}
- if(a==='settings-open'){page='個人資料';profileTab='Gemini AI 設定';render();loadSettings();}
+ if(a==='settings-open'){page='個人資料';profileTab='API 設定';render();loadSettings();loadWeatherSettings();}
  if(a==='backup-open'){profileTab='資料備份';render();}
  if(a==='notifications'){modal=null;toggleNotificationPopover(el);return;}
  if(a==='profile-photo-remove'){avatarEditor=null;document.querySelector('#avatar-crop-editor')?.replaceChildren();pendingProfilePhoto='';const preview=document.querySelector('.profile-photo-picker .person-avatar');if(preview)preview.innerHTML=safe(db.user.name?.slice(0,1)||'我');}
  if(a==='avatar-crop-save'){saveAvatarCrop();return;}
  if(a==='avatar-crop-reset'){resetAvatarCrop();return;}
  if(a==='avatar-crop-cancel'){avatarEditor=null;const holder=document.querySelector('#avatar-crop-editor');if(holder){holder.replaceChildren();holder.hidden=true;}return;}
+ if(a==='weather-test'||a==='weather-clear'){
+  try{
+   if(a==='weather-test'){const result=await api('/api/weather/test','POST',{city:'Taoyuan'});weatherApiMessage=`連線成功：${result.city} ${result.temperature}°C，${result.description}`;}
+   else{weatherApiStatus=await api('/api/weather/settings','DELETE');weatherApiMessage='天氣 API 金鑰已清除';}
+  }catch(err){weatherApiMessage=err.message;}
+  render();return;
+ }
  if(a==='toggle-key'){const input=document.querySelector('#gemini-key');input.type=input.type==='password'?'text':'password';el.textContent=input.type==='password'?'顯示':'隱藏';}
  if(a==='test-gemini'){
   if(document.querySelector('#gemini-key').value.trim()){settingsFeedback('請先儲存新金鑰，再測試連線。');return;}
@@ -357,6 +373,13 @@ document.addEventListener('submit',async e=>{
   if(avatarEditor)saveAvatarCrop();
   db.user={...db.user,name:v('name'),role:v('role'),email:v('email'),phone:v('phone'),organization:v('organization'),photo:pendingProfilePhoto??db.user.photo};
   db.demo=false;pendingProfilePhoto=null;save();modal=null;render();notify('個人資料與大頭貼已更新');return;
+ }
+ if(form.id==='weather-api-form'){
+  e.preventDefault();e.stopImmediatePropagation();
+  const btn=form.querySelector('[type=submit]');btn.disabled=true;
+  try{weatherApiStatus=await api('/api/weather/settings','PUT',{apiKey:String(new FormData(form).get('apiKey')||'').trim()});weatherApiMessage='天氣 API 金鑰已儲存';render();}
+  catch(err){const el=document.querySelector('#weather-feedback');if(el)el.textContent=err.message;}
+  finally{btn.disabled=false;}return;
  }
  if(!['volunteer-form','edit-schedule-form','gemini-form'].includes(form.id)){if(form.id==='profile-form'){const data=new FormData(form);db.user.phone=String(data.get('phone')||'');db.user.organization=String(data.get('organization')||'');}return;}
  e.preventDefault();e.stopImmediatePropagation();const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
