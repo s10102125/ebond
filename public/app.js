@@ -180,7 +180,7 @@ function saveAvatarCrop(){
  pendingProfilePhoto=canvas.toDataURL('image/jpeg',.85);
  const avatar=document.querySelector('.profile-photo-picker .person-avatar');
  if(avatar)avatar.innerHTML=`<img src="${pendingProfilePhoto}" alt="大頭貼預覽">`;
- document.querySelector('#avatar-crop-editor')?.remove();
+ const holder=document.querySelector('#avatar-crop-editor');if(holder){holder.replaceChildren();holder.hidden=true;}
  avatarEditor=null;
 }
 function openAvatarEditor(img){
@@ -279,7 +279,7 @@ document.addEventListener('click',async e=>{
  if(a==='notifications'){modal=null;toggleNotificationPopover(el);return;}
  if(a==='profile-photo-remove'){avatarEditor=null;document.querySelector('#avatar-crop-editor')?.replaceChildren();pendingProfilePhoto='';const preview=document.querySelector('.profile-photo-picker .person-avatar');if(preview)preview.innerHTML=safe(db.user.name?.slice(0,1)||'我');}
  if(a==='avatar-crop-save'){saveAvatarCrop();return;}
- if(a==='avatar-crop-cancel'){avatarEditor=null;document.querySelector('#avatar-crop-editor')?.remove();return;}
+ if(a==='avatar-crop-cancel'){avatarEditor=null;const holder=document.querySelector('#avatar-crop-editor');if(holder){holder.replaceChildren();holder.hidden=true;}return;}
  if(a==='toggle-key'){const input=document.querySelector('#gemini-key');input.type=input.type==='password'?'text':'password';el.textContent=input.type==='password'?'顯示':'隱藏';}
  if(a==='test-gemini'){
   if(document.querySelector('#gemini-key').value.trim()){settingsFeedback('請先儲存新金鑰，再測試連線。');return;}
