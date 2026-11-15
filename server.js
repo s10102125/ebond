@@ -105,6 +105,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/auth/me' && req.method === 'GET') { const account=auth.session(req);return json(res,200,{user:account?auth.clean(account):null}); }
       if (url.pathname === '/api/auth/register' && req.method === 'POST') return json(res,201,{user:auth.register(req,res,await body(req,2000))});
       if (url.pathname === '/api/auth/login' && req.method === 'POST') return json(res,200,{user:auth.signIn(req,res,await body(req,2000))});
+      if (url.pathname === '/api/auth/delete' && req.method === 'POST') {const input=await body(req,12000);return json(res,200,await auth.deleteAccount(req,res,input.idToken));}
       if (url.pathname === '/api/auth/logout' && req.method === 'POST') {auth.logout(req,res);return json(res,200,{ok:true});}
       if (req.method === 'GET' && ['/api/settings', '/api/health'].includes(url.pathname)) return json(res, 200, summary());
       if (req.headers['x-local-token'] !== token) return json(res, 403, { error: '連線已更新，請重新整理頁面' });
