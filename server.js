@@ -79,7 +79,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const server = http.createServer(async (req, res) => {
   try {
     const host = req.headers.host;
-    if (![ `localhost:${port}`, `127.0.0.1:${port}` ].includes(host)) return json(res, 403, { error: '僅允許本機存取' });
+    const allowedHosts = [`localhost:${port}`, `127.0.0.1:${port}`, process.env.RENDER_EXTERNAL_HOSTNAME || 'ebond.onrender.com'];
+    if (!allowedHosts.includes(host)) return json(res, 403, { error: '不允許的主機名稱' });
     const url = new URL(req.url, `http://${host}`);
     if (req.method === 'GET' && url.pathname === '/oauth/google/callback') {
       let ok = false;
@@ -89,7 +90,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google Drive 連接結果</title><link rel="stylesheet" href="/styles.css"><body><main class="oauth-result glass"><h1>${message}</h1><p>此視窗可以關閉。</p><a class="btn yellow" href="/#backup">返回一伴一伴</a></main><script>if(window.opener){for(const host of ['localhost','127.0.0.1'])window.opener.postMessage({type:'pets-drive-auth'},'http://'+host+':${port}');}</script></body></html>`);
     }
     if (url.pathname.startsWith('/api/')) {
-      if (req.headers.origin && req.headers.origin !== `http://${host}`) return json(res, 403, { error: '來源不符' });
+      if (req.headers.origin && req.headers.origin !== `http://${host}` && req.headers.origin !== `https://${host}`) return json(res, 403, { error: '來源不符' });
       if (req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: '來源不符' });
       if (req.method === 'GET' && ['/api/settings', '/api/health'].includes(url.pathname)) return json(res, 200, summary());
       if (req.headers['x-local-token'] !== token) return json(res, 403, { error: '連線已更新，請重新整理頁面' });
@@ -126,5 +127,5 @@ const server = http.createServer(async (req, res) => {
     fs.createReadStream(filename).on('error', () => res.destroy()).pipe(res);
   } catch (e) { if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : '本機服務發生錯誤，請確認檔案權限後重試' }); }
 });
-if (require.main === module) server.listen(port, '127.0.0.1', () => console.log(`一伴一伴：http://localhost:${port}`));
+if (require.main === module) server.listen(port, '0.0.0.0', () => console.log(`一伴一伴：http://localhost:${port}`));
 module.exports = { server, schedule };
