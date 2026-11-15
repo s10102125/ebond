@@ -20,7 +20,7 @@ if (fs.existsSync(envPath)) for (const line of fs.readFileSync(envPath, 'utf8').
 function settings() {
   try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') throw new Error('無法讀取本機設定檔'); }
-  return { apiKey: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' };
+  return { apiKey: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' };
 }
 function weatherSettings(){try{return JSON.parse(fs.readFileSync(weatherPath,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}return {apiKey:process.env.OPENWEATHER_API_KEY||''};}
 function weatherSummary(){return {configured:!!weatherSettings().apiKey,provider:'OpenWeatherMap'};}
