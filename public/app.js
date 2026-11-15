@@ -407,7 +407,7 @@ document.addEventListener('click',async e=>{
 async function startAccount(){
  const params=new URLSearchParams(location.search),googleError=params.get('google_error')||'';
  if(params.has('google_error')||params.has('google_success'))history.replaceState(null,'',location.pathname+location.hash);
- try{const {user}=await authRequest('me');if(user)enterAccount(user);else authScreen('login',googleError);
+ try{const {user}=await authRequest('me');if(user)enterAccount(user);else authScreen('login',googleError);}
  catch(err){authScreen('login','目前無法連接登入服務，請稍後重新整理。');}
 }
 
