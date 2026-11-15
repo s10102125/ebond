@@ -423,55 +423,40 @@ button.user-mini[aria-current="page"] .avatar {
 .account-delete-button:disabled{opacity:.55;cursor:wait}
 
 
-/* High-definition white liquid glass — notification dropdown only */
+/* Notification popover matches the dashboard's lightweight glass components. */
 .notification-popover{
- position:fixed;isolation:isolate;z-index:10000;overflow-x:hidden;overflow-y:auto;
- max-height:min(470px,calc(100dvh - 90px));padding:16px;border-radius:28px;
- color:var(--ink);
- background:linear-gradient(150deg,rgba(255,255,255,.70),rgba(255,255,255,.54) 45%,rgba(255,255,255,.73));
- border:1px solid rgba(255,255,255,.95);
- box-shadow:0 24px 56px rgba(58,54,52,.19),0 7px 17px rgba(58,54,52,.10),
- inset 0 2px 2px rgba(255,255,255,1),inset 2px 0 2px rgba(255,255,255,.85),
- inset -2px -3px 5px rgba(110,105,100,.13);
- -webkit-backdrop-filter:blur(32px) saturate(50%) brightness(1.19);
- backdrop-filter:blur(32px) saturate(50%) brightness(1.19);
+ position:fixed;z-index:10000;max-height:min(470px,calc(100dvh - 90px));
+ overflow-y:auto;padding:16px;border-radius:20px;color:var(--ink);
+ background:var(--glass);
+ border:1.4px solid rgba(255,255,255,.72);
+ box-shadow:var(--shadow);
+ -webkit-backdrop-filter:blur(13px);
+ backdrop-filter:blur(13px);
 }
-.notification-popover::before{
- content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
- background:linear-gradient(132deg,rgba(255,255,255,.74),transparent 24%,transparent 66%,rgba(255,255,255,.36));
- box-shadow:inset 0 3px 3px rgba(255,255,255,.96),inset 0 -3px 5px rgba(93,91,90,.10);
-}
-.notification-popover::after{
- content:"";position:absolute;inset:4px;z-index:-1;pointer-events:none;
- border-radius:24px;border:1px solid rgba(255,255,255,.52);
- box-shadow:inset 0 0 12px rgba(255,255,255,.35);
-}
+.notification-popover::before,.notification-popover::after{content:none}
 .notification-popover-heading{
  display:flex;align-items:center;justify-content:space-between;
- padding:3px 5px 13px;border-bottom:1px solid rgba(255,255,255,.90);
+ padding:2px 3px 12px;border-bottom:1px solid var(--line);
 }
 .notification-popover-heading strong{font-size:16px}
 .notification-popover-close{
- border:1px solid rgba(255,255,255,.93);background:rgba(255,255,255,.53);
- color:var(--muted);font-size:23px;line-height:1;cursor:pointer;
- padding:5px 10px;border-radius:13px;
- box-shadow:inset 0 1px 2px #fff,0 2px 6px rgba(70,65,61,.055);
+ border:0;background:rgba(255,255,255,.35);color:var(--muted);
+ font-size:23px;line-height:1;cursor:pointer;padding:5px 10px;border-radius:12px;
+ box-shadow:none;
 }
 .notification-popover-item{
- display:flex;align-items:center;gap:12px;margin-top:9px;padding:13px 11px;
- border:1px solid rgba(255,255,255,.93);border-radius:18px;
- background:linear-gradient(155deg,rgba(255,255,255,.69),rgba(255,255,255,.42));
- box-shadow:0 5px 13px rgba(70,65,61,.07),inset 0 2px 2px #fff,inset 0 -2px 3px rgba(120,115,110,.08);
- -webkit-backdrop-filter:blur(16px) saturate(65%);
- backdrop-filter:blur(16px) saturate(65%);
+ display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px;
+ border:1px solid rgba(255,255,255,.55);border-radius:16px;
+ background:rgba(255,255,255,.28);box-shadow:none;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-.notification-popover-item:last-child{border-bottom:1px solid rgba(255,255,255,.93)}
+.notification-popover-item:last-child{border-bottom:1px solid rgba(255,255,255,.55)}
 .notification-popover-item strong{font-size:13px}
 .notification-popover-item p,.notification-popover-empty{font-size:12px;color:var(--muted);margin:4px 0 0}
 .notification-popover-empty{padding:18px 4px}
 @media(prefers-reduced-transparency:reduce){
- .notification-popover{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
- .notification-popover-item{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .notification-popover{background:rgba(255,255,255,.95);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .notification-popover-item{background:rgba(255,255,255,.65)}
 }
 
 /* Windows Snipping Tool-inspired square crop selection */
