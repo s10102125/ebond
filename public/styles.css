@@ -436,3 +436,12 @@ button.user-mini[aria-current="page"] .avatar {
  .auth-screen::before{left:-35%;top:15%}
  .auth-screen::after{right:-35%;bottom:10%}
 }
+
+
+/* Hidden guest demo entry and clear demo indicator */
+.guest-logo-trigger{display:block;margin:0 auto 14px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer}
+.guest-logo-trigger .auth-logo{display:block;margin:0}
+.guest-logo-trigger:focus-visible{outline:2px solid var(--orange);outline-offset:5px}
+.guest-mode-banner{position:fixed;z-index:9999;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 14px;border:1px solid rgba(255,255,255,.9);border-radius:18px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(103,76,71,.16);font-size:12px;color:var(--ink)}
+.guest-mode-banner button{flex-shrink:0;border:0;border-radius:12px;padding:8px 12px;background:var(--yellow);font-weight:700}
+@media(max-width:640px){.guest-mode-banner{width:calc(100vw - 24px);gap:8px;font-size:11px}}
