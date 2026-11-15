@@ -54,9 +54,14 @@ async function gemini(text, structured = false) {
   try { response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.model)}:generateContent`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig }), signal: AbortSignal.timeout(45000)
-  }); } catch { throw Object.assign(new Error('Gemini 連線逾時或網路無法連線，請稍後再試'), { status: 502 }); }
+  }); } catch (err) {
+    const timeout=err?.name==='TimeoutError'||err?.name==='AbortError';
+    console.error('[Gemini] Request failed:',err?.name||'NetworkError',err?.cause?.code||'');
+    throw Object.assign(new Error(timeout?'Gemini 超過 45 秒仍未回應，請稍後再試':'伺服器無法連接 Google Gemini（網路或 DNS 連線問題），請檢查 Render Logs'), { status: 502 });
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    console.error('[Gemini] API returned status:',response.status,'model:',s.model,'reason:',String(data.error?.message||'').slice(0,350));
     const errors = { 400: '金鑰、模型或請求不受支援，請檢查設定', 401: 'API 金鑰無效', 403: '此金鑰沒有存取權限，請檢查 Google AI Studio 設定', 404: '找不到此模型，請修改模型名稱', 429: 'Gemini 配額已用完或請求過於頻繁，請稍後再試' };
     throw Object.assign(new Error(errors[response.status] || 'Gemini 服務暫時無法使用'), { status: 502 });
   }
