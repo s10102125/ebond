@@ -453,10 +453,11 @@ function firebaseAuth(){
   return{auth:getAuth(initializeApp(firebaseConfig)),GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut};
  })();
 }
-async function firebaseSession(user){
+async function firebaseSession(user,provider){
  const idToken=await user.getIdToken();
  const result=await authRequest('firebase','POST',{idToken});
  enterAccount(result.user);
+ rememberLogin(result.user,provider);
 }
 function firebaseMessage(err){
  const code=err?.code||'';
@@ -510,10 +511,15 @@ function enterGuest(){
  document.body.appendChild(banner);
 }
 
+const rememberedKey='ebond-known-accounts-v1';
+function knownAccounts(){try{const a=JSON.parse(localStorage.getItem(rememberedKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.id&&['google.com','password'].includes(x.provider)).slice(0,12):[];}catch{return [];}}
+function rememberLogin(user,provider){if(!user?.id||!provider)return;const item={id:user.id,name:user.name||'',email:user.email||'',provider};try{localStorage.setItem(rememberedKey,JSON.stringify([item,...knownAccounts().filter(x=>x.id!==item.id)].slice(0,12)));}catch{}}
+function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
+function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email)} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
  guestLogoClicks=0;
  const register=mode==='register';
- document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><button type="button" class="guest-logo-trigger" data-action="guest-logo" aria-label="一伴一伴 Logo"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"></button><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><svg class="google-logo" viewBox="0 0 48 48" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.8 7.18l7.73 6C44.38 38.03 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.41 14.41 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.88 23.88 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
+ document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><button type="button" class="guest-logo-trigger" data-action="guest-logo" aria-label="一伴一伴 Logo"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"></button><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><svg class="google-logo" viewBox="0 0 48 48" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.8 7.18l7.73 6C44.38 38.03 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.41 14.41 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.88 23.88 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button>${!register?knownAccountMarkup():''}</section></main>`;
 }
 async function authRequest(path,method='GET',data){
  const response=await fetch('/api/auth/'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
@@ -539,7 +545,7 @@ document.addEventListener('submit',async e=>{
   const email=String(f.get('email')||''),password=String(f.get('password')||'');
   const credential=mode==='register'?await sdk.createUserWithEmailAndPassword(sdk.auth,email,password):await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
   if(mode==='register'&&f.get('name'))await sdk.updateProfile(credential.user,{displayName:String(f.get('name')).slice(0,30)});
-  await firebaseSession(credential.user);
+  await firebaseSession(credential.user,'password');
  }catch(err){form.querySelector('.auth-error').textContent=firebaseMessage(err);btn.disabled=false;}
 },true);
 document.addEventListener('click',async e=>{
@@ -574,6 +580,7 @@ document.addEventListener('click',async e=>{
    const idToken=await user.getIdToken(true);
    await authRequest('delete','POST',{idToken});
    localStorage.removeItem(storeKey);
+   forgetLogin(signedInAccount.id);
    try{await sdk.signOut(sdk.auth);}catch{}
    modal=null;signedInAccount=null;storeKey='yibanyiban-v1';db=structuredClone(demo);
    document.body.classList.remove('modal-open');
@@ -585,10 +592,18 @@ document.addEventListener('click',async e=>{
   return;
  }
  if(action==='auth-toggle'){e.preventDefault();authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
+ if(action==='known-forget'){e.preventDefault();e.stopImmediatePropagation();forgetLogin(e.target.closest('[data-id]')?.dataset.id);authScreen('login');return;}
+ if(action==='known-login'){
+  e.preventDefault();e.stopImmediatePropagation();
+  const item=knownAccounts().find(x=>x.id===e.target.closest('[data-id]')?.dataset.id);if(!item)return;
+  if(item.provider==='google.com')document.querySelector('[data-action="firebase-google"]')?.click();
+  else{const f=document.querySelector('#auth-form');if(f){f.elements.email.value=item.email;f.elements.password.focus();}}
+  return;
+ }
  if(action==='firebase-google'){
   e.preventDefault();e.stopImmediatePropagation();
   const btn=e.target.closest('button');btn.disabled=true;
-  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});const credential=await sdk.signInWithPopup(sdk.auth,provider);await firebaseSession(credential.user);}
+  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});const credential=await sdk.signInWithPopup(sdk.auth,provider);await firebaseSession(credential.user,'google.com');}
   catch(err){const message=firebaseMessage(err);const error=document.querySelector('.auth-error');if(error)error.textContent=message;btn.disabled=false;}
   return;
  }
