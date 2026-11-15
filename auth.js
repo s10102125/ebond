@@ -65,12 +65,22 @@ async function firebaseLogin(req,res,idToken){
  const data=await response.json(),user=data.users?.[0];
  if(!user?.localId||!user?.email)throw error('無法取得 Firebase 帳號資訊',401);
  if(user.providerUserInfo?.some(p=>p.providerId==='google.com')&&user.emailVerified!==true)throw error('Google 帳號電子郵件尚未驗證',401);
+ // accounts:lookup validates the ID token before its sign-in-provider claim is used.
+ let provider;
+ try{
+  const payload=JSON.parse(Buffer.from(idToken.split('.')[1],'base64url').toString('utf8'));
+  provider=payload.firebase?.sign_in_provider;
+ }catch{throw error('登入憑證格式不正確',401);}
+ if(!['google.com','password'].includes(provider))throw error('不支援的登入方式',403);
  const accounts=load(),uid='firebase:'+user.localId;
  let account=accounts.find(a=>a.firebaseUid===uid);
+ if(account&&account.loginProvider&&account.loginProvider!==provider)throw error('這個 Firebase 帳號已與另一種登入方式綁定。請在 Firebase 設定允許同信箱建立多個帳號，並使用原登入方式。',409);
  if(!account){
-  if(accounts.some(a=>a.email===String(user.email).toLowerCase()))throw error('此電子郵件已有其他登入方式的帳號。為保護資料，暫不自動合併。',409);
-  account={id:crypto.randomUUID(),firebaseUid:uid,name:String(user.displayName||user.email.split('@')[0]).slice(0,30),email:String(user.email).toLowerCase()};
+  account={id:crypto.randomUUID(),firebaseUid:uid,loginProvider:provider,name:String(user.displayName||user.email.split('@')[0]).slice(0,30),email:String(user.email).toLowerCase()};
   accounts.push(account);persist(accounts);
+ }else if(!account.loginProvider){
+  // Existing records keep their original ID and local data; lock the first verified provider.
+  account.loginProvider=provider;persist(accounts);
  }
  return login(req,res,account);
 }
