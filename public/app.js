@@ -392,6 +392,38 @@ function firebaseMessage(err){
  if(code==='auth/weak-password')return '密碼強度不足';
  return err?.message||'登入失敗，請稍後再試';
 }
+
+// Notification dropdown: anchored to the bell, never a centered modal.
+function closeNotificationPopover(){
+ document.querySelector('#notification-popover')?.remove();
+ document.querySelectorAll('.bell[data-action="notifications"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+function toggleNotificationPopover(button){
+ const existing=document.querySelector('#notification-popover');
+ if(existing){closeNotificationPopover();return;}
+ const panel=document.createElement('section');
+ panel.id='notification-popover';panel.className='notification-popover';
+ panel.setAttribute('role','region');panel.setAttribute('aria-label','通知');
+ const items=priorities();
+ panel.innerHTML='<div class="notification-popover-heading"><strong>需要多一點關心</strong><button type="button" class="notification-popover-close" aria-label="關閉通知">×</button></div>'+
+ (items.length?items.map(d=>'<div class="notification-popover-item">'+iconDog(d,true)+'<div><strong>'+safe(d.name)+'</strong><p>距上次陪伴 '+d.days+' 天，預設每 '+d.daysInterval+' 天</p></div></div>').join(''):'<p class="notification-popover-empty">所有狗狗都有適當的陪伴安排。</p>');
+ document.body.appendChild(panel);
+ const rect=button.getBoundingClientRect(),width=Math.min(360,window.innerWidth-24);
+ panel.style.width=width+'px';
+ panel.style.left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12))+'px';
+ panel.style.top=Math.min(rect.bottom+10,window.innerHeight-20)+'px';
+ button.setAttribute('aria-expanded','true');
+}
+document.addEventListener('click',e=>{
+ const bell=e.target.closest('.bell[data-action="notifications"]');
+ if(bell){e.preventDefault();e.stopImmediatePropagation();toggleNotificationPopover(bell);return;}
+ if(e.target.closest('.notification-popover-close')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();return;}
+ if(!e.target.closest('#notification-popover'))closeNotificationPopover();
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNotificationPopover()},true);
+window.addEventListener('resize',closeNotificationPopover);
+window.addEventListener('scroll',closeNotificationPopover,true);
+
 let signedInAccount=null;
 let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 function enterGuest(){
