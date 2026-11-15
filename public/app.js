@@ -110,7 +110,58 @@ if(form.id==='entity-form'){const dogs=modal.kind==='dogs',arr=db[modal.kind],ta
 if(form.id==='task-update-form'){const t=db.tasks.find(x=>x.id===modal.id);if(!t)return;t.status=v('status');t.note=v('note');if(t.status==='已完成'){const d=db.dogs.find(x=>x.id===t.dogId);if(d&&t.date>=d.lastActivity)d.lastActivity=t.date}db.records.push({id:id(),dogId:t.dogId,activity:t.activity,date:t.date,note:t.note,status:t.status});db.demo=false;save();modal=null;render();notify('活動紀錄已更新');return}
 if(form.id==='delay-form'){const t=db.tasks.find(x=>x.id===modal.id);if(!t)return;const prev=t.date;const future={...t,date:v('date')};const why=validateTask(future,db.tasks);if(why){notify('無法延期：'+why);return}t.date=future.date;t.status='延期';t.note=`原定 ${prev}；延期原因：${v('reason')}。${v('note')}`;db.records.push({id:id(),dogId:t.dogId,activity:t.activity,date:today,note:t.note,status:'延期'});db.demo=false;save();modal=null;render();notify('延期已儲存');return}
 if(form.id==='new-task-form'){const t={id:id(),dogId:v('dogId'),staffId:v('staffId'),date:v('date'),activity:v('activity'),minutes:Number(v('minutes')),status:'待開始',note:''};const why=validateTask(t,db.tasks);if(why){notify('無法新增：'+why);return}db.tasks.push(t);db.demo=false;save();modal=null;scheduleDate=t.date;render();const assigned=db.staff.find(x=>x.id===t.staffId);const ability=assigned?.ability||'';const category=/散步|遛狗/.test(t.activity)?'散步':t.activity;const mismatch=ability&&!(ability.includes(category)||(category==='散步'&&ability.includes('遛狗')));notify(mismatch?'已新增照護活動（提醒：活動不符合志工登記的照護能力）':'已新增照護活動')}});
-document.addEventListener('click',e=>{const option=e.target.closest('[data-activity-choice]');if(!option)return;const picker=option.closest('.activity-picker');if(!picker)return;const field=picker.closest('.activity-field');const value=option.dataset.activityChoice;field.querySelector('input[name="activity"]').value=value;field.querySelector('.activity-selected').textContent=value;picker.querySelectorAll('[data-activity-choice]').forEach(item=>{const selected=item===option;item.classList.toggle('selected',selected);item.setAttribute('aria-pressed',String(selected))});picker.open=false;});
+// Render the activity options outside the scrollable modal so the popup never
+// expands the dialog or gets clipped by its overflow boundary.
+let floatingActivityMenu=null;
+function closeActivityMenu(){
+ if(!floatingActivityMenu)return;
+ const {picker,menu}=floatingActivityMenu;
+ picker.appendChild(menu);
+ picker.open=false;
+ menu.style.left=menu.style.top=menu.style.width='';
+ floatingActivityMenu=null;
+}
+function positionActivityMenu(){
+ if(!floatingActivityMenu)return;
+ const {picker,menu}=floatingActivityMenu;
+ if(!picker.isConnected){closeActivityMenu();return}
+ const rect=picker.querySelector('summary').getBoundingClientRect();
+ const height=menu.offsetHeight;
+ const below=window.innerHeight-rect.bottom;
+ const above=rect.top;
+ const top=below>=Math.min(height,280)||below>=above?rect.bottom+8:Math.max(8,rect.top-height-8);
+ menu.style.left=rect.left+'px';
+ menu.style.top=top+'px';
+ menu.style.width=rect.width+'px';
+ menu.style.maxHeight=Math.max(120,Math.min(300,window.innerHeight-top-12))+'px';
+}
+document.addEventListener('toggle',e=>{
+ const picker=e.target;
+ if(!picker.matches?.('.activity-picker'))return;
+ if(!picker.open){if(floatingActivityMenu?.picker===picker)closeActivityMenu();return}
+ closeActivityMenu();
+ const menu=picker.querySelector('.activity-options');
+ if(!menu)return;
+ floatingActivityMenu={picker,menu};
+ document.body.appendChild(menu);
+ positionActivityMenu();
+},true);
+document.addEventListener('click',e=>{
+ const option=e.target.closest('[data-activity-choice]');
+ if(option&&floatingActivityMenu?.menu.contains(option)){
+  const {picker,menu}=floatingActivityMenu;
+  const field=picker.closest('.activity-field');
+  const value=option.dataset.activityChoice;
+  field.querySelector('input[name="activity"]').value=value;
+  field.querySelector('.activity-selected').textContent=value;
+  menu.querySelectorAll('[data-activity-choice]').forEach(item=>{const selected=item===option;item.classList.toggle('selected',selected);item.setAttribute('aria-pressed',String(selected))});
+  closeActivityMenu();return;
+ }
+ if(floatingActivityMenu&&!floatingActivityMenu.picker.contains(e.target)&&!floatingActivityMenu.menu.contains(e.target))closeActivityMenu();
+});
+window.addEventListener('resize',positionActivityMenu);
+document.addEventListener('scroll',positionActivityMenu,true);
+
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;render()}});
 // UI, scheduling and local Gemini settings. No API key is stored in browser storage.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
