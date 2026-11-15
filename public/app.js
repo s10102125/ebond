@@ -640,8 +640,26 @@ document.addEventListener('click',async e=>{
 async function startAccount(){
  const params=new URLSearchParams(location.search),googleError=params.get('google_error')||'';
  if(params.has('google_error')||params.has('google_success'))history.replaceState(null,'',location.pathname+location.hash);
- try{const {user}=await authRequest('me');if(user)enterAccount(user);else authScreen('login',googleError);}
- catch(err){authScreen('login','目前無法連接登入服務，請稍後重新整理。');}
+ try{
+  const {user}=await authRequest('me');
+  if(user){enterAccount(user);return;}
+  // The server session is held in memory and may disappear after a Render restart.
+  // Restore it from Firebase's persisted authentication without opening a popup.
+  try{
+   const sdk=await firebaseAuth();
+   await sdk.auth.authStateReady();
+   const current=sdk.auth.currentUser;
+   if(current){
+    const token=await current.getIdTokenResult();
+    const provider=token.claims?.firebase?.sign_in_provider;
+    if(provider==='google.com'||provider==='password'){
+     await firebaseSession(current,provider);
+     return;
+    }
+   }
+  }catch(err){console.warn('Could not restore Firebase session',err);}
+  authScreen('login',googleError);
+ }catch(err){authScreen('login','目前無法連接登入服務，請稍後重新整理。');}
 }
 
 startAccount();
