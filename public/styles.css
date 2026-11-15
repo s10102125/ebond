@@ -445,3 +445,35 @@ button.user-mini[aria-current="page"] .avatar {
 .guest-mode-banner{position:fixed;z-index:9999;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 14px;border:1px solid rgba(255,255,255,.9);border-radius:18px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(103,76,71,.16);font-size:12px;color:var(--ink)}
 .guest-mode-banner button{flex-shrink:0;border:0;border-radius:12px;padding:8px 12px;background:var(--yellow);font-weight:700}
 @media(max-width:640px){.guest-mode-banner{width:calc(100vw - 24px);gap:8px;font-size:11px}}
+
+
+/* Soft glass refinement: subtle, consistent with dashboard */
+.auth-screen{
+ background:radial-gradient(ellipse at 18% 25%,rgba(254,189,216,.17),transparent 47%),
+ radial-gradient(ellipse at 85% 80%,rgba(245,217,128,.17),transparent 48%),#fcfbf9;
+}
+.auth-screen::before,.auth-screen::after{display:none}
+.auth-card.glass{
+ background:rgba(255,255,255,.78);
+ border:1px solid rgba(255,255,255,.88);
+ box-shadow:0 16px 46px rgba(103,76,71,.09),inset 0 1px rgba(255,255,255,.7);
+ -webkit-backdrop-filter:blur(14px) saturate(115%);
+ backdrop-filter:blur(14px) saturate(115%);
+}
+.auth-card.glass::before{display:none}
+.auth-card .auth-logo{filter:none}
+.auth-card input{
+ background:rgba(255,255,255,.8);
+ border:1px solid rgba(103,76,71,.16);
+ box-shadow:none;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.auth-card .google-signin{
+ background:rgba(255,255,255,.82);
+ border:1px solid rgba(103,76,71,.14);
+ box-shadow:0 3px 9px rgba(103,76,71,.035);
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.auth-card .btn.yellow{
+ box-shadow:0 3px 9px rgba(103,76,71,.06);
+}
