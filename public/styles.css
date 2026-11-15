@@ -541,3 +541,20 @@ button.user-mini[aria-current="page"] .avatar {
 /* Separate the Gemini and weather API cards within the same settings tab. */
 .settings-panel + .settings-panel{margin-top:24px}
 @media(max-width:760px){.settings-panel + .settings-panel{margin-top:18px}}
+
+
+/* Custom activity picker in the new-care-activity dialog */
+.activity-field{position:relative;min-width:0}
+.activity-picker{position:relative;margin-top:8px}
+.activity-picker>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:15px 20px;border:1px solid #e8d7d1;border-radius:17px;background:#fff;color:var(--ink);cursor:pointer;transition:border-color .18s,box-shadow .18s}
+.activity-picker>summary::-webkit-details-marker{display:none}
+.activity-picker>summary:hover,.activity-picker[open]>summary{border-color:#e98a74;box-shadow:0 0 0 3px rgba(238,109,74,.09)}
+.activity-picker>summary:focus-visible{outline:3px solid #eea58e;outline-offset:2px}
+.activity-chevron{font-size:25px;line-height:1;transition:transform .18s}
+.activity-picker[open] .activity-chevron{transform:rotate(180deg)}
+.activity-options{position:absolute;z-index:100;top:calc(100% + 8px);left:0;right:0;padding:7px;border:1px solid #efdfd9;border-radius:18px;background:#fff;box-shadow:0 16px 36px rgba(87,58,53,.17);max-height:300px;overflow-y:auto}
+.activity-option{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.activity-option:hover,.activity-option:focus-visible{background:#fff0eb;outline:none}
+.activity-option.selected{background:#fceae5;color:#9b4d3c;font-weight:700}
+.activity-check{margin-left:auto;opacity:0;color:#e56f50}
+.activity-option.selected .activity-check{opacity:1}
