@@ -293,6 +293,9 @@ function modalMarkup(){
  return `<div class="modal-overlay" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${safe(head)}"><div class="toolbar"><h2>${safe(head)}</h2>${button('×','close','link-btn','aria-label="關閉"')}</div>${body}</div></div>`;
 }
 function render(){
+ if(signedInAccount||guestMode){
+  try{sessionStorage.setItem('ebond-view-'+(signedInAccount?.id||'guest'),JSON.stringify({page,profileTab,section,filter,scope,weekOffset}));}catch{}
+ }
  const key=page+'|'+view+'|'+section+'|'+profileTab;
  let shell=document.querySelector('.app');
  if(!shell){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><div class="brand-line"><span class="brand-mark"><img src="/assets/1794759674791.png" alt="一伴一伴 Logo"></span><span class="brand-word">一伴一伴</span></div><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name],i)=>`<button class="nav-btn" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon"><img src="${asset('imgIcon'+(i||''))}" alt=""></span><span class="nav-text">${name}</span></button>`).join('')}</nav><button type="button" class="user-mini" data-action="account-toggle" aria-label="開啟帳號選單" aria-controls="account-options" aria-expanded="false" title="帳號選單"></button></aside><div class="account-popover" id="account-options" role="group" aria-label="個人帳號選單" hidden><button type="button" data-action="account-open" data-value="個人資料">帳號管理</button><button type="button" data-action="account-open" data-value="Gemini AI 設定">AI 設定</button><button type="button" data-action="account-open" data-value="資料備份">資料備份</button><button type="button" data-action="account-switch">切換帳號</button><button type="button" data-action="account-logout">登出</button></div><main class="main"><div class="page-background" aria-hidden="true"></div><div class="topbar"><span id="breadcrumbs"></span><button class="bell" data-action="notifications" aria-label="通知"><img src="${asset('imgBell')}" alt=""></button></div><section class="content"></section></main></div>`;shell=document.querySelector('.app');}
@@ -570,6 +573,17 @@ let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 function enterGuest(){
  guestMode=true;signedInAccount=null;db=structuredClone(demo);db.user={name:'訪客',role:'展示模式',email:''};normalize();
  modal=null;view='';page='首頁';profileTab='個人資料';
+ try{
+  const saved=JSON.parse(sessionStorage.getItem('ebond-view-'+user.id)||'null');
+  if(saved){
+   if([...navs.map(x=>x[0]),'個人資料'].includes(saved.page))page=saved.page;
+   if(['個人資料','API 設定','Gemini AI 設定','資料備份'].includes(saved.profileTab))profileTab=saved.profileTab;
+   if(['staff','dogs'].includes(saved.section))section=saved.section;
+   if(['全部','待開始','進行中','已完成','延期'].includes(saved.filter))filter=saved.filter;
+   if(['我的任務','全所任務'].includes(saved.scope))scope=saved.scope;
+   if(Number.isInteger(saved.weekOffset)&&Math.abs(saved.weekOffset)<=52)weekOffset=saved.weekOffset;
+  }
+ }catch{}
  document.querySelector('#app').innerHTML='';render();
  const banner=document.createElement('div');banner.className='guest-mode-banner';banner.innerHTML='<span>訪客展示模式 · 使用示範資料，不會儲存變更</span><button type="button" data-action="guest-exit">返回登入</button>';
  document.body.appendChild(banner);
@@ -630,6 +644,7 @@ function enterAccount(user){
  modal=null;view='';page='首頁';profileTab='個人資料';
  document.querySelector('#app').innerHTML='';
  render();
+ if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定')){loadSettings();loadWeatherSettings();}
 }
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='auth-form')return;
