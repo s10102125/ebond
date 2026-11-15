@@ -323,213 +323,94 @@ button.user-mini[aria-current="page"] .avatar {
 .auth-card>p{text-align:center}
 
 
-/* Login and registration: liquid glass, aligned with dashboard panels */
+
+/* Authentication: restrained glass matching the dashboard */
 .auth-screen{
- position:relative;isolation:isolate;overflow:hidden;
- background:radial-gradient(ellipse at 18% 16%,rgba(254,189,216,.43),transparent 46%),
- radial-gradient(ellipse at 85% 75%,rgba(245,217,128,.35),transparent 46%),
- radial-gradient(ellipse at 65% 20%,rgba(250,160,138,.20),transparent 40%),#fcfbfa;
+ position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;
+ background:
+ radial-gradient(ellipse at 16% 25%,rgba(254,189,216,.26),transparent 49%),
+ radial-gradient(ellipse at 83% 78%,rgba(245,217,128,.25),transparent 50%),
+ #fcfbfa;
 }
 .auth-screen::before,.auth-screen::after{
- content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:46% 54% 57% 43% / 43% 40% 60% 57%;
- filter:blur(2px);
+ content:"";display:block;position:absolute;z-index:-1;pointer-events:none;
+ width:min(44vw,480px);aspect-ratio:1;border-radius:48% 52% 59% 41% / 42% 56% 44% 58%;
+ filter:blur(35px);opacity:.55;
 }
 .auth-screen::before{
- width:min(52vw,560px);aspect-ratio:1;left:-12%;top:5%;
- background:linear-gradient(145deg,rgba(254,189,216,.48),rgba(255,255,255,.14) 48%,rgba(250,160,138,.24));
- transform:rotate(-22deg);
+ left:calc(50% - 470px);top:9%;
+ background:linear-gradient(145deg,rgba(254,189,216,.55),rgba(250,160,138,.30));
 }
 .auth-screen::after{
- width:min(46vw,500px);aspect-ratio:1;right:-9%;bottom:-19%;
- background:linear-gradient(135deg,rgba(245,217,128,.40),rgba(255,255,255,.15) 55%,rgba(254,189,216,.33));
- transform:rotate(18deg);
+ right:calc(50% - 490px);bottom:4%;
+ background:linear-gradient(140deg,rgba(245,217,128,.58),rgba(254,189,216,.27));
 }
 .auth-card.glass{
- position:relative;isolation:isolate;overflow:hidden;width:min(460px,100%);padding:38px 40px;
- border-radius:32px;
- background:linear-gradient(140deg,rgba(255,255,255,.78),rgba(255,255,255,.48) 48%,rgba(255,255,255,.66));
- border:1.5px solid rgba(255,255,255,.94);
- box-shadow:0 22px 60px rgba(103,76,71,.12),inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 2px rgba(255,255,255,.38);
- -webkit-backdrop-filter:blur(26px) saturate(145%);backdrop-filter:blur(26px) saturate(145%);
+ position:relative;isolation:isolate;overflow:hidden;width:min(460px,100%);
+ padding:38px 40px;border-radius:30px;
+ background:rgba(255,255,255,.72);
+ border:1px solid rgba(255,255,255,.92);
+ box-shadow:0 16px 48px rgba(103,76,71,.10),inset 0 1px rgba(255,255,255,.94);
+ -webkit-backdrop-filter:blur(18px) saturate(120%);
+ backdrop-filter:blur(18px) saturate(120%);
 }
 .auth-card.glass::before{
- content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;
- background:radial-gradient(ellipse at 0 0,rgba(255,255,255,.72),transparent 55%),
- radial-gradient(ellipse at 100% 100%,rgba(254,189,216,.12),transparent 52%);
+ content:"";display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(130deg,rgba(255,255,255,.23),transparent 38%,rgba(255,255,255,.10));
 }
-.auth-card .auth-logo{width:90px;height:90px;filter:drop-shadow(0 5px 12px rgba(103,76,71,.10))}
-.auth-card h1{color:var(--ink);letter-spacing:.05em}
+.auth-card h1,.auth-card>p{text-align:center}
 .auth-card input{
- min-height:46px;border-radius:15px;border:1px solid rgba(255,255,255,.92);
- background:rgba(255,255,255,.55);
- box-shadow:inset 0 1px 3px rgba(103,76,71,.055),0 2px 8px rgba(103,76,71,.035);
- -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
- transition:border-color .2s,box-shadow .2s,background .2s;
-}
-.auth-card input:focus-visible{
- outline:2px solid rgba(238,109,74,.55);outline-offset:2px;
- background:rgba(255,255,255,.83);
-}
-.auth-card .btn.yellow{
- border:1px solid rgba(255,255,255,.75);border-radius:16px;
- box-shadow:0 7px 16px rgba(103,76,71,.10),inset 0 1px rgba(255,255,255,.65);
-}
-.auth-card .google-signin{
- border-radius:16px;border:1px solid rgba(255,255,255,.92);
- background:rgba(255,255,255,.56);
- box-shadow:0 4px 16px rgba(103,76,71,.06),inset 0 1px rgba(255,255,255,.86);
- -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-}
-.auth-card .google-signin:hover{background:rgba(255,255,255,.84)}
-@media(max-width:640px){
- .auth-screen{padding:18px}
- .auth-card.glass{padding:28px 22px;border-radius:26px}
- .auth-screen::before{width:80vw;left:-38%;top:5%}
- .auth-screen::after{width:75vw;right:-35%;bottom:0}
-}
-@media(prefers-reduced-transparency:reduce){
- .auth-card.glass{background:rgba(255,255,255,.95);-webkit-backdrop-filter:none;backdrop-filter:none}
- .auth-card input,.auth-card .google-signin{-webkit-backdrop-filter:none;backdrop-filter:none}
-}
-
-
-/* Stronger liquid glass treatment for authentication */
-.auth-screen{
- background:
- radial-gradient(ellipse 38% 44% at 24% 35%,rgba(255,155,169,.52),transparent 100%),
- radial-gradient(ellipse 38% 48% at 78% 62%,rgba(245,217,128,.58),transparent 100%),
- radial-gradient(ellipse 30% 40% at 65% 15%,rgba(254,189,216,.50),transparent 100%),#fcfaf8;
-}
-.auth-screen::before{
- width:clamp(280px,48vw,690px);left:calc(50% - 420px);top:12%;
- border-radius:43% 57% 61% 39% / 59% 36% 64% 41%;
- background:linear-gradient(140deg,rgba(250,142,126,.54),rgba(254,189,216,.55) 49%,rgba(255,255,255,.15));
- filter:blur(5px);transform:rotate(-25deg);
-}
-.auth-screen::after{
- width:clamp(300px,46vw,650px);right:calc(50% - 450px);bottom:4%;
- border-radius:59% 41% 37% 63% / 42% 58% 42% 58%;
- background:linear-gradient(140deg,rgba(245,217,128,.64),rgba(254,189,216,.43) 65%,rgba(255,255,255,.2));
- filter:blur(5px);transform:rotate(24deg);
-}
-.auth-card.glass{
- background:linear-gradient(145deg,rgba(255,255,255,.46),rgba(255,255,255,.18) 53%,rgba(255,255,255,.35));
- border:1.5px solid rgba(255,255,255,.85);
- box-shadow:0 28px 72px rgba(103,76,71,.17),0 8px 25px rgba(103,76,71,.07),
- inset 1px 2px 2px rgba(255,255,255,.98),inset -2px -2px 5px rgba(255,255,255,.45);
- -webkit-backdrop-filter:blur(20px) saturate(175%);backdrop-filter:blur(20px) saturate(175%);
-}
-.auth-card.glass::before{
- background:linear-gradient(125deg,rgba(255,255,255,.55),transparent 32%,transparent 73%,rgba(255,255,255,.27)),
- radial-gradient(ellipse at 0 0,rgba(255,255,255,.40),transparent 48%);
-}
-.auth-card input{
- background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.85);
- box-shadow:inset 0 2px 5px rgba(103,76,71,.07),inset 0 1px rgba(255,255,255,.7),0 1px 2px rgba(255,255,255,.35);
-}
-.auth-card .google-signin{
- background:rgba(255,255,255,.34);
- border:1px solid rgba(255,255,255,.85);
- box-shadow:inset 0 1px rgba(255,255,255,.85),0 7px 18px rgba(103,76,71,.09);
-}
-@media(max-width:640px){
- .auth-screen::before{left:-35%;top:15%}
- .auth-screen::after{right:-35%;bottom:10%}
-}
-
-
-/* Hidden guest demo entry and clear demo indicator */
-.guest-logo-trigger{display:block;margin:0 auto 14px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer}
-.guest-logo-trigger .auth-logo{display:block;margin:0}
-.guest-logo-trigger:focus-visible{outline:2px solid var(--orange);outline-offset:5px}
-.guest-mode-banner{position:fixed;z-index:9999;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 14px;border:1px solid rgba(255,255,255,.9);border-radius:18px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(103,76,71,.16);font-size:12px;color:var(--ink)}
-.guest-mode-banner button{flex-shrink:0;border:0;border-radius:12px;padding:8px 12px;background:var(--yellow);font-weight:700}
-@media(max-width:640px){.guest-mode-banner{width:calc(100vw - 24px);gap:8px;font-size:11px}}
-
-
-/* Soft glass refinement: subtle, consistent with dashboard */
-.auth-screen{
- background:radial-gradient(ellipse at 18% 25%,rgba(254,189,216,.17),transparent 47%),
- radial-gradient(ellipse at 85% 80%,rgba(245,217,128,.17),transparent 48%),#fcfbf9;
-}
-.auth-screen::before,.auth-screen::after{display:none}
-.auth-card.glass{
- background:rgba(255,255,255,.78);
- border:1px solid rgba(255,255,255,.88);
- box-shadow:0 16px 46px rgba(103,76,71,.09),inset 0 1px rgba(255,255,255,.7);
- -webkit-backdrop-filter:blur(14px) saturate(115%);
- backdrop-filter:blur(14px) saturate(115%);
-}
-.auth-card.glass::before{display:none}
-.auth-card .auth-logo{filter:none}
-.auth-card input{
- background:rgba(255,255,255,.8);
- border:1px solid rgba(103,76,71,.16);
- box-shadow:none;
+ min-height:46px;border-radius:14px;background:rgba(255,255,255,.72);
+ border:1px solid rgba(103,76,71,.14);box-shadow:inset 0 1px 2px rgba(103,76,71,.025);
  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
+.auth-card input:focus-visible{outline:2px solid rgba(238,109,74,.42);outline-offset:2px}
 .auth-card .google-signin{
- background:rgba(255,255,255,.82);
- border:1px solid rgba(103,76,71,.14);
- box-shadow:0 3px 9px rgba(103,76,71,.035);
+ border-radius:14px;background:rgba(255,255,255,.75);
+ border:1px solid rgba(103,76,71,.13);
+ box-shadow:0 3px 10px rgba(103,76,71,.04);
  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-.auth-card .btn.yellow{
- box-shadow:0 3px 9px rgba(103,76,71,.06);
-}
-
-
-/* Authentication visual corrections: invisible logo button and restrained glass */
-.auth-card .guest-logo-trigger,
-.auth-card button.guest-logo-trigger{
- display:flex;align-items:center;justify-content:center;
- width:96px;height:96px;min-height:0;
- margin:0 auto 14px;padding:0;
- border:0!important;outline:0;border-radius:50%;
- background:transparent!important;
- box-shadow:none!important;appearance:none;-webkit-appearance:none;
- cursor:pointer;
-}
-.auth-card .guest-logo-trigger .auth-logo{
- display:block;width:90px;height:90px;margin:0;padding:0;
- border:0;border-radius:0;background:transparent;box-shadow:none;
- object-fit:contain;
-}
-.auth-card .guest-logo-trigger:focus-visible{
- outline:2px solid rgba(220,125,94,.65)!important;outline-offset:4px;
-}
-.auth-screen{
- background:radial-gradient(ellipse at 18% 20%,rgba(254,189,216,.12),transparent 47%),
- radial-gradient(ellipse at 86% 78%,rgba(245,217,128,.12),transparent 50%),#fcfbfa;
-}
-.auth-card.glass{
- background:rgba(255,255,255,.88)!important;
- border:1px solid rgba(255,255,255,.96);
- box-shadow:0 15px 42px rgba(103,76,71,.085),inset 0 1px rgba(255,255,255,.95);
- -webkit-backdrop-filter:blur(14px) saturate(105%);
- backdrop-filter:blur(14px) saturate(105%);
-}
-.auth-card.glass::before{display:none!important}
-.auth-card input{background:rgba(255,255,255,.90)}
-
-/* Compact Google logo without changing the sign-in button dimensions. */
-.google-signin .google-logo{width:17px;height:17px;flex:0 0 17px;display:block}
-
-
-/* Developer-only five-click logo: no visual interaction feedback */
+.auth-card .btn.yellow{box-shadow:0 4px 10px rgba(103,76,71,.06)}
 .auth-card button.guest-logo-trigger,
 .auth-card button.guest-logo-trigger:hover,
 .auth-card button.guest-logo-trigger:active,
 .auth-card button.guest-logo-trigger:focus,
 .auth-card button.guest-logo-trigger:focus-visible{
+ display:flex;align-items:center;justify-content:center;
+ width:96px;height:96px;min-height:0;margin:0 auto 14px;padding:0;
+ border:0!important;outline:0!important;border-radius:50%;
+ background:transparent!important;box-shadow:none!important;
+ appearance:none;-webkit-appearance:none;
  transform:none!important;transition:none!important;animation:none!important;
- background:transparent!important;border:0!important;outline:0!important;
- box-shadow:none!important;filter:none!important;opacity:1!important;
+ filter:none!important;opacity:1!important;cursor:default;
  -webkit-tap-highlight-color:transparent;
 }
 .auth-card .guest-logo-trigger .auth-logo,
 .auth-card .guest-logo-trigger:hover .auth-logo,
 .auth-card .guest-logo-trigger:active .auth-logo{
+ display:block;width:90px;height:90px;margin:0;padding:0;object-fit:contain;
+ border:0;background:transparent;box-shadow:none;
  transform:none!important;transition:none!important;animation:none!important;
  filter:none!important;opacity:1!important;
+}
+.guest-mode-banner{
+ position:fixed;z-index:9999;left:50%;bottom:16px;transform:translateX(-50%);
+ max-width:calc(100vw - 24px);display:flex;align-items:center;justify-content:center;
+ gap:16px;padding:10px 14px;border:1px solid rgba(255,255,255,.9);
+ border-radius:18px;background:rgba(255,255,255,.8);
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ box-shadow:0 8px 28px rgba(103,76,71,.12);font-size:12px;color:var(--ink);
+}
+.guest-mode-banner button{flex-shrink:0;border:0;border-radius:12px;padding:8px 12px;background:var(--yellow);font-weight:700}
+.google-signin .google-logo{width:17px;height:17px;flex:0 0 17px;display:block}
+@media(max-width:640px){
+ .auth-screen{padding:18px}
+ .auth-card.glass{padding:28px 22px;border-radius:26px}
+ .auth-screen::before{width:80vw;left:-40%;top:12%}
+ .auth-screen::after{width:80vw;right:-40%;bottom:10%}
+ .guest-mode-banner{width:calc(100vw - 24px);gap:8px;font-size:11px}
+}
+@media(prefers-reduced-transparency:reduce){
+ .auth-card.glass{background:rgba(255,255,255,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
