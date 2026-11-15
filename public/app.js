@@ -126,8 +126,8 @@ function activityIcon(kind){
   walk:'<path d="m13 4-2 4-4 2"/><circle cx="14" cy="3" r="1.5"/><path d="m11 8 3 3 3 1M14 11l-2 4-4 3m6-7 2 5 4 3"/>',
   food:'<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 9h5V3h-2Zm2 9v9"/>',
   heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
-  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M8 10.5h5m-2.5-2.5v5"/>',
-  game:'<path d="M6 12V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4"/><path d="M6 11c-2 0-3 2-3 4v3a2 2 0 0 0 3.4 1.4L10 16h4l3.6 3.4A2 2 0 0 0 21 18v-3c0-2-1-4-3-4M7 13h4m-2-2v4m7-2h.01m2 2h.01"/>'
+  search:'<ellipse cx="11" cy="16.5" rx="5" ry="3.5"/><ellipse cx="5.2" cy="10" rx="1.4" ry="2"/><ellipse cx="9.3" cy="7.3" rx="1.4" ry="2"/><ellipse cx="14.1" cy="7.3" rx="1.4" ry="2"/><ellipse cx="18.2" cy="10" rx="1.4" ry="2"/>',
+  game:'<path d="m3 10 9-7 9 7M5 9v12h14V9"/><circle cx="12" cy="15" r="3.2"/><path d="m10 12.5 1.5 2.5-1 2.5m3-4.8-2 2.3 2.2 2"/>'
  };
  return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+(paths[kind]||paths.heart)+'</svg>';
 }
