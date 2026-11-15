@@ -572,3 +572,18 @@ body > .activity-options::-webkit-scrollbar-thumb{background:#e4c6bb;border-radi
 body > .activity-options{display:block}
 .activity-chevron{display:inline-flex;align-items:center;justify-content:center;font-size:inherit}
 .activity-chevron svg{display:block}
+
+
+/* E-BOND scrollbar: warm milk-tea capsule, scheme B. */
+:root{scrollbar-color:#c6a89a #f2e8e0;scrollbar-width:auto}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:#f2e8e0;border-radius:999px}
+::-webkit-scrollbar-thumb{background:#c6a89a;border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:#aa887b}
+::-webkit-scrollbar-corner{background:#f2e8e0}
+/* Keep the activity picker consistent with the site-wide scrollbar. */
+body > .activity-options{scrollbar-color:#c6a89a #f2e8e0;scrollbar-width:auto}
+body > .activity-options::-webkit-scrollbar{width:9px}
+body > .activity-options::-webkit-scrollbar-track{background:#f2e8e0;border-radius:999px}
+body > .activity-options::-webkit-scrollbar-thumb{background:#c6a89a;border-radius:999px}
+body > .activity-options::-webkit-scrollbar-thumb:hover{background:#aa887b}
