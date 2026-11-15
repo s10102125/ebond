@@ -168,6 +168,7 @@ function modalMarkup(){
  if(!modal)return '';
  let head='',body='';
  if(modal.type==='confirm'){head=modal.action==='reset'?'重設示範資料':'刪除資料';body=`<p>${modal.action==='reset'?'這會清除這個瀏覽器的修改並恢復示範資料。':'確定刪除此筆資料？既有歷史照護任務會保留。'}</p><div class="modal-actions">${button('取消','close','btn')}${button('確認','confirm-action','btn yellow')}</div>`;}
+ else if(modal.type==='account-delete'){head='註銷帳號';body=`<p>確定要註銷你的帳號嗎？註銷後將無法再使用此帳號登入，相關個人資料也會刪除，且無法復原。</p><label class="delete-confirm-label" for="delete-account-phrase">請輸入「註銷帳號」確認</label><input id="delete-account-phrase" type="text" autocomplete="off" placeholder="註銷帳號"><p class="delete-confirm-error" role="alert" hidden></p><div class="modal-actions">${button('取消','close','btn')}${button('確認註銷','account-delete-confirm','btn yellow')}</div>`;}
  else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form"><div class="profile-photo-editor"><label class="profile-photo-picker" for="profile-photo-upload">${photo({...db.user,photo:pendingProfilePhoto??db.user.photo},88)}<span>更換照片</span></label><div><input id="profile-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="profile-photo-remove">移除大頭貼</button></div></div>${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
  else if(modal.type==='edit-schedule') {const t=db.tasks.find(t=>t.id===modal.id);if(!t)return '';head='調整活動排程';body=`<form id="edit-schedule-form"><div class="dog-info">${iconDog(dog(t.dogId))}<strong>${safe(dog(t.dogId).name)} · ${safe(t.activity)}</strong></div><div class="two-cols">${input('date','活動日期',t.date,'date','required')}${input('time','活動時間',t.time,'time','required')}</div><label class="field">照護人員<select name="staffId">${optionList(db.staff,t.staffId)}</select></label>${input('minutes','活動分鐘',t.minutes,'number','required min="15" max="120"')}<div class="modal-actions">${button('填寫照護紀錄','task','btn','type="button" data-id="'+safe(t.id)+'"')}<button class="btn yellow" type="submit">儲存調整</button></div></form>`;}
  else if(modal.type==='day-tasks') {head=fmt(modal.date)+' 的照護活動';body=taskTable(db.tasks.filter(t=>t.date===modal.date).sort((a,b)=>a.time.localeCompare(b.time)));}
@@ -479,10 +480,18 @@ document.addEventListener('click',async e=>{
  if(action==='account-delete'){
   e.preventDefault();e.stopImmediatePropagation();
   if(!signedInAccount)return;
-  const agreed=confirm('確定要註銷你的帳號嗎？註銷後將無法再使用此帳號登入，相關個人資料也會刪除，且無法復原。');
-  if(!agreed)return;
-  const typed=prompt('請輸入「註銷帳號」以確認永久刪除：');
-  if(typed!=='註銷帳號')return;
+  modal={type:'account-delete'};render();return;
+ }
+ if(action==='account-delete-confirm'){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!signedInAccount||modal?.type!=='account-delete')return;
+  const overlay=document.querySelector('.modal-overlay');
+  const phrase=overlay?.querySelector('#delete-account-phrase')?.value.trim();
+  const error=overlay?.querySelector('.delete-confirm-error');
+  if(phrase!=='註銷帳號'){
+   if(error){error.textContent='請輸入「註銷帳號」後再確認。';error.hidden=false;}
+   return;
+  }
   const btn=e.target.closest('button');btn.disabled=true;
   try{
    const sdk=await firebaseAuth(),user=sdk.auth.currentUser;
@@ -491,9 +500,13 @@ document.addEventListener('click',async e=>{
    await authRequest('delete','POST',{idToken});
    localStorage.removeItem(storeKey);
    try{await sdk.signOut(sdk.auth);}catch{}
-   signedInAccount=null;storeKey='yibanyiban-v1';db=structuredClone(demo);
+   modal=null;signedInAccount=null;storeKey='yibanyiban-v1';db=structuredClone(demo);
+   document.body.classList.remove('modal-open');
    authScreen('login');
-  }catch(err){alert(firebaseMessage(err));btn.disabled=false;}
+  }catch(err){
+   if(error){error.textContent=firebaseMessage(err);error.hidden=false;}
+   btn.disabled=false;
+  }
   return;
  }
  if(action==='auth-toggle'){e.preventDefault();authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
