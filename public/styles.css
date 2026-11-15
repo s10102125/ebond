@@ -600,3 +600,7 @@ html{scrollbar-width:thin;scrollbar-color:#a78d83 transparent}
 body{scrollbar-width:auto}
 *:not(html):not(body){scrollbar-width:none}
 *:not(html):not(body)::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* New activity form: match full-width dog and volunteer fields. */
+#new-task-form .two-cols:has(.activity-field){grid-template-columns:minmax(0,1fr)}
+#new-task-form .activity-field,#new-task-form .two-cols:has(.activity-field)>.field{min-width:0;width:100%}
