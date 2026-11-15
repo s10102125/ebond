@@ -101,6 +101,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) {
       if (req.headers.origin && req.headers.origin !== `http://${host}` && req.headers.origin !== `https://${host}`) return json(res, 403, { error: '來源不符' });
       if (req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: '來源不符' });
+      if (url.pathname === '/api/auth/firebase' && req.method === 'POST') {const input=await body(req,12000);return json(res,200,{user:await auth.firebaseLogin(req,res,input.idToken)});}
       if (url.pathname === '/api/auth/me' && req.method === 'GET') { const account=auth.session(req);return json(res,200,{user:account?auth.clean(account):null}); }
       if (url.pathname === '/api/auth/register' && req.method === 'POST') return json(res,201,{user:auth.register(req,res,await body(req,2000))});
       if (url.pathname === '/api/auth/login' && req.method === 'POST') return json(res,200,{user:auth.signIn(req,res,await body(req,2000))});
