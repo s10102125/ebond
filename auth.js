@@ -56,4 +56,21 @@ async function googleCallback(req,res,params){
  }
  login(req,res,account);
 }
-module.exports={session,register,signIn,logout,clean,googleStart,googleCallback};
+
+async function firebaseLogin(req,res,idToken){
+ if(typeof idToken!=='string'||idToken.length>8192)throw error('無效的 Firebase 登入憑證',401);
+ const key='AIzaSyAwe9L18Ziitrp3182DC6llEOkIfWsC8V4';
+ const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken}),signal:AbortSignal.timeout(10000)});
+ if(!response.ok)throw error('Firebase 身分驗證失敗，請重新登入',401);
+ const data=await response.json(),user=data.users?.[0];
+ if(!user?.localId||!user?.email||user.emailVerified!==true)throw error('Firebase 帳號電子郵件尚未驗證',401);
+ const accounts=load(),uid='firebase:'+user.localId;
+ let account=accounts.find(a=>a.firebaseUid===uid);
+ if(!account){
+  if(accounts.some(a=>a.email===String(user.email).toLowerCase()))throw error('此電子郵件已有其他登入方式的帳號。為保護資料，暫不自動合併。',409);
+  account={id:crypto.randomUUID(),firebaseUid:uid,name:String(user.displayName||user.email.split('@')[0]).slice(0,30),email:String(user.email).toLowerCase()};
+  accounts.push(account);persist(accounts);
+ }
+ return login(req,res,account);
+}
+module.exports={session,register,signIn,logout,clean,googleStart,googleCallback,firebaseLogin};
