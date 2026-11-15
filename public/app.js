@@ -83,7 +83,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;r
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let view = '', selectedStaff = '', staffFilter = '全部', weekOffset = 0, profileTab = '個人資料';
 let apiSettings = {configured:false, model:'gemini-2.5-flash', token:''}, settingsLoaded = false, settingsBusy = false;
-let settingsMessage = '', pendingPhoto = '', lastView = '', modalTrigger = null, keyboardInput = false;
+let settingsMessage = '', pendingPhoto = '', pendingProfilePhoto = null, lastView = '', modalTrigger = null, keyboardInput = false;
 const weekdays = ['日','一','二','三','四','五','六'];
 const allAbilities = ['餵食照護','散步遛狗','陪伴互動','嗅聞遊戲','室內遊戲'];
 const asset = (name, screen='51-254') => '/assets/'+screen+'-'+name+'.svg';
@@ -154,7 +154,7 @@ function profile(){
  const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','Gemini AI 設定','資料備份'].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
  if(profileTab==='Gemini AI 設定')return top+geminiSettings();
  if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
- return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2><p class="description">您的基本資訊與聯絡方式</p></div>${button('⌁ 編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,44)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><p class="description">維護帳號設定與登入資訊</p><div><small>使用帳號</small><p>${safe(db.user.email)}</p><span class="tiny muted">本機使用，尚未連接登入服務</span></div><div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><p class="description">近期參與狀況與個人服務進度</p><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details><p class="footnote">一伴一伴，把每一份陪伴都好好記下。</p>`;
+ return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2><p class="description">您的基本資訊與聯絡方式</p></div>${button('⌁ 編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><p class="description">維護帳號設定與登入資訊</p><div><small>使用帳號</small><p>${safe(db.user.email)}</p><span class="tiny muted">本機使用，尚未連接登入服務</span></div><div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><p class="description">近期參與狀況與個人服務進度</p><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details><p class="footnote">一伴一伴，把每一份陪伴都好好記下。</p>`;
 }
 function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini AI 設定</h2><p class="description">連接您的 Gemini，為狗狗安排更合適的陪伴。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?'讀取設定中…':apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；留空保留原金鑰':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-2.5-flash"><option value="gemini-2.5-pro"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'金鑰僅由本機後端保存在 .local/gemini.json，不會寫入程式碼、瀏覽器儲存或資料備份。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與志工可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
 function statistics(){
@@ -168,7 +168,7 @@ function modalMarkup(){
  if(!modal)return '';
  let head='',body='';
  if(modal.type==='confirm'){head=modal.action==='reset'?'重設示範資料':'刪除資料';body=`<p>${modal.action==='reset'?'這會清除這個瀏覽器的修改並恢復示範資料。':'確定刪除此筆資料？既有歷史照護任務會保留。'}</p><div class="modal-actions">${button('取消','close','btn')}${button('確認','confirm-action','btn yellow')}</div>`;}
- else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form">${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
+ else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form"><div class="profile-photo-editor"><label class="profile-photo-picker" for="profile-photo-upload">${photo({...db.user,photo:pendingProfilePhoto??db.user.photo},88)}<span>更換照片</span></label><div><input id="profile-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="profile-photo-remove">移除大頭貼</button></div></div>${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
  else if(modal.type==='edit-schedule') {const t=db.tasks.find(t=>t.id===modal.id);if(!t)return '';head='調整活動排程';body=`<form id="edit-schedule-form"><div class="dog-info">${iconDog(dog(t.dogId))}<strong>${safe(dog(t.dogId).name)} · ${safe(t.activity)}</strong></div><div class="two-cols">${input('date','活動日期',t.date,'date','required')}${input('time','活動時間',t.time,'time','required')}</div><label class="field">照護人員<select name="staffId">${optionList(db.staff,t.staffId)}</select></label>${input('minutes','活動分鐘',t.minutes,'number','required min="15" max="120"')}<div class="modal-actions">${button('填寫照護紀錄','task','btn','type="button" data-id="'+safe(t.id)+'"')}<button class="btn yellow" type="submit">儲存調整</button></div></form>`;}
  else if(modal.type==='day-tasks') {head=fmt(modal.date)+' 的照護活動';body=taskTable(db.tasks.filter(t=>t.date===modal.date).sort((a,b)=>a.time.localeCompare(b.time)));}
  else if(modal.type==='notifications'){head='需要多一點關心';body=priorities().map(d=>`<div class="notification-item"><div class="dog-info">${iconDog(d)}<div><strong>${safe(d.name)}</strong><p>距上次陪伴 ${d.days} 天，預設每 ${d.daysInterval} 天</p></div></div>${button('安排活動','new-task','btn yellow',`data-id="${safe(d.id)}"`)}</div>`).join('')||'<p>所有狗狗都有適當的陪伴安排。</p>';}
@@ -183,7 +183,7 @@ function render(){
  const nav=document.querySelectorAll('.nav-btn');nav.forEach(b=>{b.classList.toggle('active',b.dataset.value===page);b.setAttribute('aria-current',b.dataset.value===page?'page':'false');});
  document.querySelector('#breadcrumbs').textContent='工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':page)+(view==='staff-form'?' / 新增志工':view==='staff-detail'?' / 志工資料 / '+staff(selectedStaff).name:'');
  document.querySelector('.user-mini').setAttribute('aria-current',page==='個人資料'?'page':'false');
- document.querySelector('.user-mini').innerHTML=`<div class="avatar">${safe(db.user.name.slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${safe(db.user.role)}</div></div>`;
+ document.querySelector('.user-mini').innerHTML=`<div class="avatar">${db.user.photo?`<img src="${safe(db.user.photo)}" alt="個人大頭貼">`:safe(db.user.name.slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${safe(db.user.role)}</div></div>`;
  const bg=document.querySelector('.page-background');
  const screen=page==='個人資料'?'104-118':view==='staff-form'?'211-162':view==='staff-detail'?'186-590':page==='資料管理'?'volunteers':page==='一週照護排程'?'228-108':'51-254';
  const background= ['51-254','228-108'].includes(screen)?`<img class="full-background" src="${asset('img',screen)}" alt="">`:[0,1,2].map((n)=>`<img class="halo halo-${n}" src="${asset('img'+(n||''),screen)}" alt="">`).join('');
@@ -221,7 +221,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-action]');if(!el)return;
  const a=el.dataset.action,v=el.dataset.value,ix=el.dataset.id;
- const handled=['delete-entity','reset','confirm-action','staff-add','staff-back','staff-detail','staff-edit','staff-filter','week-prev','week-next','day-tasks','add-date','edit-schedule','profile-tab','profile-edit','settings-open','backup-open','toggle-key','test-gemini','clear-key','notifications'];
+ const handled=['delete-entity','reset','confirm-action','staff-add','staff-back','staff-detail','staff-edit','staff-filter','week-prev','week-next','day-tasks','add-date','edit-schedule','profile-tab','profile-edit','settings-open','backup-open','toggle-key','test-gemini','clear-key','notifications','profile-photo-remove'];
  if(a==='goto'){view='';pendingPhoto='';}
  if(a==='section'){view='';}
  if(a==='new-task'){if(!db.dogs.length||!db.staff.length){e.stopImmediatePropagation();notify('請先新增狗狗與照護人員');return;}scheduleDate=today;}
@@ -239,10 +239,11 @@ document.addEventListener('click',async e=>{
  if(a==='add-date'){scheduleDate=v;modal={type:'new-task'};render();}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
  if(a==='profile-tab'){profileTab=v;render();if(!settingsLoaded)loadSettings();}
- if(a==='profile-edit'){modal={type:'profile'};render();}
+ if(a==='profile-edit'){pendingProfilePhoto=null;modal={type:'profile'};render();}
  if(a==='settings-open'){page='個人資料';profileTab='Gemini AI 設定';render();loadSettings();}
  if(a==='backup-open'){profileTab='資料備份';render();}
  if(a==='notifications'){modal={type:'notifications'};render();}
+ if(a==='profile-photo-remove'){pendingProfilePhoto='';const preview=document.querySelector('.profile-photo-picker .person-avatar');if(preview)preview.innerHTML=safe(db.user.name?.slice(0,1)||'我');}
  if(a==='toggle-key'){const input=document.querySelector('#gemini-key');input.type=input.type==='password'?'text':'password';el.textContent=input.type==='password'?'顯示':'隱藏';}
  if(a==='test-gemini'){
   if(document.querySelector('#gemini-key').value.trim()){settingsFeedback('請先儲存新金鑰，再測試連線。');return;}
@@ -252,6 +253,20 @@ document.addEventListener('click',async e=>{
  if(a==='clear-key'){setSettingsBusy(true);try{apiSettings=await api('/api/settings','DELETE');settingsMessage='已清除本機儲存的金鑰。';settingsBusy=false;render();}catch(err){settingsFeedback(err.message);}finally{setSettingsBusy(false);}}
 },true);
 document.addEventListener('change',async e=>{
+ if(e.target.id==='profile-photo-upload'){
+  const file=e.target.files?.[0];if(!file)return;
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){notify('請選擇 5 MB 以下的 JPG、PNG 或 WebP 圖片');e.target.value='';return;}
+  try{
+   const url=URL.createObjectURL(file),img=new Image();
+   try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+    const canvas=document.createElement('canvas'),size=256;canvas.width=size;canvas.height=size;
+    const ctx=canvas.getContext('2d'),side=Math.min(img.naturalWidth,img.naturalHeight);
+    ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,size,size);
+    pendingProfilePhoto=canvas.toDataURL('image/jpeg',.82);
+    const avatar=document.querySelector('.profile-photo-picker .person-avatar');if(avatar)avatar.innerHTML=`<img src="${pendingProfilePhoto}" alt="大頭貼預覽">`;
+   }finally{URL.revokeObjectURL(url);}
+  }catch(err){notify('圖片無法讀取，請換一張照片');}
+ }
  if(e.target.id==='staff-filter'){staffFilter=e.target.value;render();}
  if(e.target.id==='photo-upload'){
   const f=e.target.files[0];if(!f)return;
@@ -261,6 +276,12 @@ document.addEventListener('change',async e=>{
 },true);
 document.addEventListener('submit',async e=>{
  const form=e.target;
+ if(form.id==='profile-form'){
+  e.preventDefault();e.stopImmediatePropagation();
+  const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
+  db.user={...db.user,name:v('name'),role:v('role'),email:v('email'),phone:v('phone'),organization:v('organization'),photo:pendingProfilePhoto??db.user.photo};
+  db.demo=false;pendingProfilePhoto=null;save();modal=null;render();notify('個人資料與大頭貼已更新');return;
+ }
  if(!['volunteer-form','edit-schedule-form','gemini-form'].includes(form.id)){if(form.id==='profile-form'){const data=new FormData(form);db.user.phone=String(data.get('phone')||'');db.user.organization=String(data.get('organization')||'');}return;}
  e.preventDefault();e.stopImmediatePropagation();const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
  if(form.id==='gemini-form'){
