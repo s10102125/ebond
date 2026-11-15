@@ -321,3 +321,73 @@ button.user-mini[aria-current="page"] .avatar {
 .auth-card .auth-logo{display:block;width:92px;height:92px;object-fit:contain;margin:0 auto 14px}
 .auth-card h1{text-align:center}
 .auth-card>p{text-align:center}
+
+
+/* Login and registration: liquid glass, aligned with dashboard panels */
+.auth-screen{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 18% 16%,rgba(254,189,216,.43),transparent 46%),
+ radial-gradient(ellipse at 85% 75%,rgba(245,217,128,.35),transparent 46%),
+ radial-gradient(ellipse at 65% 20%,rgba(250,160,138,.20),transparent 40%),#fcfbfa;
+}
+.auth-screen::before,.auth-screen::after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:46% 54% 57% 43% / 43% 40% 60% 57%;
+ filter:blur(2px);
+}
+.auth-screen::before{
+ width:min(52vw,560px);aspect-ratio:1;left:-12%;top:5%;
+ background:linear-gradient(145deg,rgba(254,189,216,.48),rgba(255,255,255,.14) 48%,rgba(250,160,138,.24));
+ transform:rotate(-22deg);
+}
+.auth-screen::after{
+ width:min(46vw,500px);aspect-ratio:1;right:-9%;bottom:-19%;
+ background:linear-gradient(135deg,rgba(245,217,128,.40),rgba(255,255,255,.15) 55%,rgba(254,189,216,.33));
+ transform:rotate(18deg);
+}
+.auth-card.glass{
+ position:relative;isolation:isolate;overflow:hidden;width:min(460px,100%);padding:38px 40px;
+ border-radius:32px;
+ background:linear-gradient(140deg,rgba(255,255,255,.78),rgba(255,255,255,.48) 48%,rgba(255,255,255,.66));
+ border:1.5px solid rgba(255,255,255,.94);
+ box-shadow:0 22px 60px rgba(103,76,71,.12),inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 2px rgba(255,255,255,.38);
+ -webkit-backdrop-filter:blur(26px) saturate(145%);backdrop-filter:blur(26px) saturate(145%);
+}
+.auth-card.glass::before{
+ content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;
+ background:radial-gradient(ellipse at 0 0,rgba(255,255,255,.72),transparent 55%),
+ radial-gradient(ellipse at 100% 100%,rgba(254,189,216,.12),transparent 52%);
+}
+.auth-card .auth-logo{width:90px;height:90px;filter:drop-shadow(0 5px 12px rgba(103,76,71,.10))}
+.auth-card h1{color:var(--ink);letter-spacing:.05em}
+.auth-card input{
+ min-height:46px;border-radius:15px;border:1px solid rgba(255,255,255,.92);
+ background:rgba(255,255,255,.55);
+ box-shadow:inset 0 1px 3px rgba(103,76,71,.055),0 2px 8px rgba(103,76,71,.035);
+ -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+ transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.auth-card input:focus-visible{
+ outline:2px solid rgba(238,109,74,.55);outline-offset:2px;
+ background:rgba(255,255,255,.83);
+}
+.auth-card .btn.yellow{
+ border:1px solid rgba(255,255,255,.75);border-radius:16px;
+ box-shadow:0 7px 16px rgba(103,76,71,.10),inset 0 1px rgba(255,255,255,.65);
+}
+.auth-card .google-signin{
+ border-radius:16px;border:1px solid rgba(255,255,255,.92);
+ background:rgba(255,255,255,.56);
+ box-shadow:0 4px 16px rgba(103,76,71,.06),inset 0 1px rgba(255,255,255,.86);
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.auth-card .google-signin:hover{background:rgba(255,255,255,.84)}
+@media(max-width:640px){
+ .auth-screen{padding:18px}
+ .auth-card.glass{padding:28px 22px;border-radius:26px}
+ .auth-screen::before{width:80vw;left:-38%;top:5%}
+ .auth-screen::after{width:75vw;right:-35%;bottom:0}
+}
+@media(prefers-reduced-transparency:reduce){
+ .auth-card.glass{background:rgba(255,255,255,.95);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .auth-card input,.auth-card .google-signin{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
