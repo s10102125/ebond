@@ -333,7 +333,13 @@ async function api(url,method='GET',payload){
   const refresh=await fetch('/api/settings',{cache:'no-store'});
   if(refresh.ok){apiSettings=await refresh.json();r=await request();}
  }
- let data;try{data=await r.json();}catch{throw new Error('伺服器沒有回傳有效資料，請稍後再試');}
+ let data;
+ try{data=await r.json();}
+ catch{
+  const status=r.status;
+  const hint=status===502||status===503||status===504?'Render 服務暫時無法處理請求，請查看部署狀態與 Logs':status===404?'網站前後端版本可能不一致，請確認 Render 已部署最新版本':status===200?'伺服器回傳格式異常，請檢查 Render Logs':'請檢查 Render Logs 中的錯誤';
+  throw new Error('伺服器回應異常（HTTP '+status+'）：'+hint);
+ }
  if(!r.ok)throw new Error(data.error||'儲存失敗，請稍後再試');
  return data;
 }
