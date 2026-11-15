@@ -8,6 +8,7 @@ const { validateTask } = require('./public/validation.js');
 const { createDrive } = require('./drive');
 const root = path.join(__dirname, 'public');
 const configPath = process.env.SETTINGS_FILE || path.join(__dirname, '.local', 'gemini.json');
+const weatherPath = process.env.WEATHER_SETTINGS_FILE || path.join(__dirname, '.local', 'weather.json');
 const port = Number(process.env.PORT) || 3000;
 const googleDrive = createDrive({configPath:process.env.DRIVE_SETTINGS_FILE || path.join(__dirname,'.local','google-drive.json'),port});
 const token = crypto.randomBytes(32).toString('hex');
@@ -20,6 +21,14 @@ function settings() {
   try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') throw new Error('無法讀取本機設定檔'); }
   return { apiKey: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' };
+}
+function weatherSettings(){try{return JSON.parse(fs.readFileSync(weatherPath,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}return {apiKey:process.env.OPENWEATHER_API_KEY||''};}
+function weatherSummary(){return {configured:!!weatherSettings().apiKey,provider:'OpenWeatherMap'};}
+async function testWeather(city){
+ const key=weatherSettings().apiKey;if(!key)throw Object.assign(new Error('請先儲存天氣 API 金鑰'),{status:400});
+ const response=await fetch('https://api.openweathermap.org/data/2.5/weather?q='+encodeURIComponent(city)+'&appid='+encodeURIComponent(key)+'&units=metric&lang=zh_tw',{signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw Object.assign(new Error(response.status===401?'天氣 API 金鑰無效或尚未啟用':response.status===404?'找不到指定城市':'天氣服務暫時無法使用'),{status:502});
+ const data=await response.json();return {ok:true,city:data.name,temperature:data.main?.temp,description:data.weather?.[0]?.description||''};
 }
 function summary() { const s = settings(); return { configured: !!s.apiKey && !s.apiKey.includes('your_gemini'), model: s.model, token }; }
 function json(res, status, value) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); }
@@ -109,6 +118,23 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/auth/logout' && req.method === 'POST') {auth.logout(req,res);return json(res,200,{ok:true});}
       if (req.method === 'GET' && ['/api/settings', '/api/health'].includes(url.pathname)) return json(res, 200, summary());
       if (req.headers['x-local-token'] !== token) return json(res, 403, { error: '連線已更新，請重新整理頁面' });
+      if(url.pathname==='/api/weather/settings'&&req.method==='GET')return json(res,200,weatherSummary());
+      if(url.pathname==='/api/weather/settings'&&req.method==='PUT'){
+       const input=await body(req,2000),key=String(input.apiKey||'').trim();
+       if(!key||key.length>300||/\\s/.test(key))return json(res,400,{error:'請輸入有效的天氣 API 金鑰'});
+       fs.mkdirSync(path.dirname(weatherPath),{recursive:true});
+       fs.writeFileSync(weatherPath+'.tmp',JSON.stringify({apiKey:key}),{mode:0o600});
+       fs.renameSync(weatherPath+'.tmp',weatherPath);return json(res,200,weatherSummary());
+      }
+      if(url.pathname==='/api/weather/settings'&&req.method==='DELETE'){
+       fs.mkdirSync(path.dirname(weatherPath),{recursive:true});
+       fs.writeFileSync(weatherPath,JSON.stringify({apiKey:''}),{mode:0o600});return json(res,200,weatherSummary());
+      }
+      if(url.pathname==='/api/weather/test'&&req.method==='POST'){
+       const input=await body(req,1000),city=String(input.city||'Taoyuan').trim();
+       if(!/^[\\p{L}\\p{N} .,'-]{1,80}$/u.test(city))return json(res,400,{error:'城市名稱格式不正確'});
+       return json(res,200,await testWeather(city));
+      }
       if (url.pathname === '/api/drive/status' && req.method === 'GET') return json(res,200,googleDrive.status());
       if (url.pathname === '/api/drive/settings' && req.method === 'PUT') return json(res,200,googleDrive.configure(await body(req,10000)));
       if (url.pathname === '/api/drive/connect' && req.method === 'POST') { await body(req,1000); return json(res,200,googleDrive.start()); }
