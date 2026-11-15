@@ -322,9 +322,17 @@ function render(){
  document.title=(view==='staff-form'?'新增志工':page)+'｜一伴一伴';
 }
 async function api(url,method='GET',payload){
+ const request=()=>fetch(url,{method,headers:{'Content-Type':'application/json','x-local-token':apiSettings.token},...(payload!==undefined?{body:JSON.stringify(payload)}:{})});
  if(!apiSettings.token&&method!=='GET')await loadSettings(false);
- const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-local-token':apiSettings.token},...(payload!==undefined?{body:JSON.stringify(payload)}:{})});
- const data=await r.json();if(!r.ok)throw new Error(data.error||'連線失敗');return data;
+ let r=await request();
+ // A deployment restarts the server and rotates the local request token.
+ if(r.status===403&&method!=='GET'){
+  const refresh=await fetch('/api/settings',{cache:'no-store'});
+  if(refresh.ok){apiSettings=await refresh.json();r=await request();}
+ }
+ let data;try{data=await r.json();}catch{throw new Error('伺服器沒有回傳有效資料，請稍後再試');}
+ if(!r.ok)throw new Error(data.error||'儲存失敗，請稍後再試');
+ return data;
 }
 async function loadSettings(refresh=true){try{apiSettings=await api('/api/settings');settingsLoaded=true;if(refresh&&page==='個人資料')render();}catch(e){settingsMessage=e.message;settingsLoaded=true;}}
 async function generateAI(){if(aiBusy)return;aiBusy=true;render();try{const data=await api('/api/schedule','POST',{dogs:db.dogs,staff:db.staff,tasks:db.tasks,startDate:currentWeek()[0]});aiDraft=data;notify(`已收到 ${data.tasks.length} 項建議，確認後才會加入排程。`);}catch(e){notify(e.message);}finally{aiBusy=false;render();document.querySelector('.ai-draft')?.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth',block:'nearest'});}}
@@ -409,15 +417,15 @@ document.addEventListener('submit',async e=>{
  if(form.id==='weather-api-form'){
   e.preventDefault();e.stopImmediatePropagation();
   const btn=form.querySelector('[type=submit]');btn.disabled=true;
-  try{weatherApiStatus=await api('/api/weather/settings','PUT',{apiKey:String(new FormData(form).get('apiKey')||'').trim()});weatherApiMessage='天氣 API 金鑰已儲存';render();}
-  catch(err){const el=document.querySelector('#weather-feedback');if(el)el.textContent=err.message;}
+  try{await api('/api/weather/settings','PUT',{apiKey:String(new FormData(form).get('apiKey')||'').trim()});weatherApiStatus=await api('/api/weather/settings');if(!weatherApiStatus.configured)throw new Error('伺服器未確認金鑰設定');weatherApiMessage='天氣 API 金鑰已儲存並由伺服器確認';render();}
+  catch(err){const el=document.querySelector('#weather-feedback');if(el)el.textContent='儲存失敗：'+err.message;}
   finally{btn.disabled=false;}return;
  }
  if(!['volunteer-form','edit-schedule-form','gemini-form'].includes(form.id)){if(form.id==='profile-form'){const data=new FormData(form);db.user.phone=String(data.get('phone')||'');db.user.organization=String(data.get('organization')||'');}return;}
  e.preventDefault();e.stopImmediatePropagation();const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
  if(form.id==='gemini-form'){
   setSettingsBusy(true);settingsFeedback('正在儲存設定…');
-  try{apiSettings=await api('/api/settings','PUT',{apiKey:v('apiKey'),model:v('model')});settingsLoaded=true;form.elements.apiKey.value='';settingsMessage='設定已儲存，可以測試連線。';settingsBusy=false;render();}catch(err){settingsFeedback(err.message);}finally{setSettingsBusy(false);}return;
+  try{await api('/api/settings','PUT',{apiKey:v('apiKey'),model:v('model')});apiSettings=await api('/api/settings');settingsLoaded=true;form.elements.apiKey.value='';settingsMessage=apiSettings.configured?'Gemini 金鑰已儲存並由伺服器確認，可以測試連線。':'模型設定已儲存，但尚未設定 Gemini 金鑰。';settingsBusy=false;render();}catch(err){settingsFeedback('儲存失敗：'+err.message);}finally{setSettingsBusy(false);}return;
  }
  if(form.id==='volunteer-form'){
   const availability={};for(const value of f.getAll('availability')){const day=value;availability[day]=[{allDay:true}];}
