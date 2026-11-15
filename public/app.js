@@ -28,7 +28,7 @@ function read(){try{const d=JSON.parse(localStorage.getItem(storeKey));if(d&&Arr
 let db=read(),page='首頁',filter='全部',scope='我的任務',section='staff',search='',modal=null,aiDraft=null,aiBusy=false,scheduleDate=today;
 const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>localStorage.setItem(storeKey,JSON.stringify(db));
+const save=()=>{if(!guestMode)localStorage.setItem(storeKey,JSON.stringify(db));};
 const dog=id=>db.dogs.find(d=>d.id===id)||{name:'已移除的狗狗',habit:'',daysInterval:3};
 const staff=id=>db.staff.find(s=>s.id===id)||{name:'未分配'};
 const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'});
@@ -393,16 +393,26 @@ function firebaseMessage(err){
  return err?.message||'登入失敗，請稍後再試';
 }
 let signedInAccount=null;
+let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
+function enterGuest(){
+ guestMode=true;signedInAccount=null;db=structuredClone(demo);db.user={name:'訪客',role:'展示模式',email:''};normalize();
+ modal=null;view='';page='首頁';profileTab='個人資料';
+ document.querySelector('#app').innerHTML='';render();
+ const banner=document.createElement('div');banner.className='guest-mode-banner';banner.innerHTML='<span>訪客展示模式 · 使用示範資料，不會儲存變更</span><button type="button" data-action="guest-exit">返回登入</button>';
+ document.body.appendChild(banner);
+}
+
 function authScreen(mode='login',message=''){
+ guestLogoClicks=0;
  const register=mode==='register';
- document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><span aria-hidden="true">G</span> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
+ document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><button type="button" class="guest-logo-trigger" data-action="guest-logo" aria-label="一伴一伴 Logo"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"></button><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><span aria-hidden="true">G</span> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
 }
 async function authRequest(path,method='GET',data){
  const response=await fetch('/api/auth/'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
  const result=await response.json();if(!response.ok)throw Error(result.error||'操作失敗');return result;
 }
 function enterAccount(user){
- signedInAccount=user;
+ guestMode=false;document.querySelector('.guest-mode-banner')?.remove();signedInAccount=user;
  storeKey='yibanyiban-v1-account-'+user.id;
  db=read();
  db.user={...db.user,name:user.name,email:user.email};
@@ -426,6 +436,13 @@ document.addEventListener('submit',async e=>{
 },true);
 document.addEventListener('click',async e=>{
  const action=e.target.closest('[data-action]')?.dataset.action;
+ if(action==='guest-logo'){
+  const now=Date.now();guestLogoClicks=now-guestLogoLastClick>2500?1:guestLogoClicks+1;guestLogoLastClick=now;
+  if(guestLogoClicks>=5){guestLogoClicks=0;enterGuest();}return;
+ }
+ if(action==='guest-exit'){
+  e.preventDefault();guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;
+ }
  if(action==='auth-toggle'){e.preventDefault();authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
  if(action==='firebase-google'){
   e.preventDefault();e.stopImmediatePropagation();
@@ -436,6 +453,7 @@ document.addEventListener('click',async e=>{
  }
  if(action==='account-switch'||action==='account-logout'){
   e.preventDefault();e.stopImmediatePropagation();
+  if(guestMode){guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;}
   try{await authRequest('logout','POST');try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
   catch(err){notify(err.message);}
  }
