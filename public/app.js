@@ -261,7 +261,7 @@ async function loadWeatherSettings(){
  if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))render();
 }
 function weatherSettingsMarkup(){
- return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>天氣 API 設定</h2><p class="description">設定全站共用的 OpenWeatherMap，提供照護活動的天氣參考。</p></div><span class="badge-status ${weatherApiStatus.configured?'已完成':''}">${weatherApiStatus.configured?'已設定':'尚未設定'}</span></div><form id="weather-api-form" autocomplete="off"><label class="field">OpenWeatherMap API 金鑰<input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="300" placeholder="${weatherApiStatus.configured?'已儲存；輸入新金鑰以更新':'貼上 OpenWeatherMap API Key'}" required></label><div class="settings-actions"><button class="btn yellow" type="submit">儲存天氣 API</button><button class="btn" type="button" data-action="weather-test">測試天氣連線</button><button class="link-btn danger" type="button" data-action="weather-clear">清除金鑰</button></div></form><p class="tiny muted">測試城市：桃園。API 金鑰儲存在網站伺服器，所有使用者共用，不會顯示在網頁或資料備份中；Render 非持久磁碟重新部署後可能需要重新設定。</p><div class="settings-feedback" role="status" id="weather-feedback">${safe(weatherApiMessage)}</div><a class="link-btn" href="https://home.openweathermap.org/api_keys" target="_blank" rel="noopener noreferrer">前往 OpenWeatherMap 取得 API 金鑰 ↗</a></div>`;
+ return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>天氣 API 設定</h2><p class="description">設定全站共用的 OpenWeatherMap，提供照護活動的天氣參考。</p></div><span class="badge-status ${weatherApiStatus.configured?'已完成':''}">${weatherApiStatus.configured?'已設定':'尚未設定'}</span></div><form id="weather-api-form" autocomplete="off"><label class="field">OpenWeatherMap API 金鑰<input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="300" placeholder="${weatherApiStatus.configured?'已儲存；輸入新金鑰以更新':'貼上 OpenWeatherMap API Key'}" required></label><div class="settings-actions"><button class="btn yellow" type="submit">儲存天氣 API</button><button class="btn" type="button" data-action="weather-test">測試天氣連線</button><button class="link-btn danger" type="button" data-action="weather-clear">清除金鑰</button></div></form><p class="tiny muted">測試地點：桃園市龜山區（使用經緯度查詢）。API 金鑰儲存在網站伺服器，所有使用者共用，不會顯示在網頁或資料備份中；Render 非持久磁碟重新部署後可能需要重新設定。</p><div class="settings-feedback" role="status" id="weather-feedback">${safe(weatherApiMessage)}</div><a class="link-btn" href="https://home.openweathermap.org/api_keys" target="_blank" rel="noopener noreferrer">前往 OpenWeatherMap 取得 API 金鑰 ↗</a></div>`;
 }
 function statistics(){
  const start=shift(today,-6), tasks=db.tasks.filter(t=>t.date>=start&&t.date<=today), done=tasks.filter(t=>t.status==='已完成');
@@ -447,7 +447,7 @@ document.addEventListener('click',async e=>{
  if(a==='avatar-crop-cancel'){avatarEditor=null;const holder=document.querySelector('#avatar-crop-editor');if(holder){holder.replaceChildren();holder.hidden=true;}return;}
  if(a==='weather-test'||a==='weather-clear'){
   try{
-   if(a==='weather-test'){const result=await api('/api/weather/test','POST',{city:'Taoyuan'});weatherApiMessage=`連線成功：${result.city} ${result.temperature}°C，${result.description}`;}
+   if(a==='weather-test'){const result=await api('/api/weather/test','POST',{city:'Guishan,Taoyuan,TW'});weatherApiMessage=`連線成功：桃園市龜山區 ${result.temperature}°C，${result.description}`;}
    else{weatherApiStatus=await api('/api/weather/settings','DELETE');weatherApiMessage='天氣 API 金鑰已清除';}
   }catch(err){weatherApiMessage=err.message;}
   render();return;
