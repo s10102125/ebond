@@ -369,7 +369,7 @@ document.addEventListener('focusin',e=>{if(!e.target.closest('.account-popover,.
 let signedInAccount=null;
 function authScreen(mode='login',message=''){
  const register=mode==='register';
- document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
+ document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="10" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><a class="btn google-signin" href="/oauth/login/google/start"><span aria-hidden="true">G</span> 使用 Google 帳號登入</a><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button></section></main>`;
 }
 async function authRequest(path,method='GET',data){
  const response=await fetch('/api/auth/'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
@@ -405,7 +405,9 @@ document.addEventListener('click',async e=>{
  }
 },true);
 async function startAccount(){
- try{const {user}=await authRequest('me');if(user)enterAccount(user);else authScreen();}
+ const params=new URLSearchParams(location.search),googleError=params.get('google_error')||'';
+ if(params.has('google_error')||params.has('google_success'))history.replaceState(null,'',location.pathname+location.hash);
+ try{const {user}=await authRequest('me');if(user)enterAccount(user);else authScreen('login',googleError);
  catch(err){authScreen('login','目前無法連接登入服務，請稍後重新整理。');}
 }
 
