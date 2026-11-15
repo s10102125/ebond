@@ -479,7 +479,7 @@ document.addEventListener('click',async e=>{
  if(action==='account-delete'){
   e.preventDefault();e.stopImmediatePropagation();
   if(!signedInAccount)return;
-  const agreed=confirm('確定要永久註銷帳號嗎？這會刪除 Firebase 登入帳號，以及這個瀏覽器中的個人工作台資料，且無法復原。');
+  const agreed=confirm('確定要註銷你的帳號嗎？註銷後將無法再使用此帳號登入，相關個人資料也會刪除，且無法復原。');
   if(!agreed)return;
   const typed=prompt('請輸入「註銷帳號」以確認永久刪除：');
   if(typed!=='註銷帳號')return;
