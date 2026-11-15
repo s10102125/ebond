@@ -466,3 +466,6 @@ button.user-mini[aria-current="page"] .avatar {
  .notification-popover{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
  .notification-popover-item{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* Windows Snipping Tool-inspired square crop selection */
+#avatar-crop-canvas{width:min(320px,100%);border-radius:10px;border:1px solid #e5d9d4;cursor:move;touch-action:none;background:#f3eeeb}
