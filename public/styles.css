@@ -474,3 +474,21 @@ button.user-mini[aria-current="page"] .avatar {
 .known-account-icon{width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#f9e4df;display:grid;place-items:center;font-weight:800;color:#b87767}
 .known-forget{border:0;background:none;color:#9c8b84;font-size:22px;cursor:pointer;padding:6px 10px}
 .known-forget:hover{color:#b33c48}
+
+/* Weekly activity tiles: translucent glass, including the highlighted today tile. */
+.weekly-card .week-day{
+ background:rgba(255,255,255,.28);
+ border:1.4px solid rgba(255,255,255,.75);
+ box-shadow:0 6px 16px rgba(103,76,71,.06),inset 0 1px 0 rgba(255,255,255,.65);
+ -webkit-backdrop-filter:blur(15px) saturate(110%);
+ backdrop-filter:blur(15px) saturate(110%);
+}
+.weekly-card .week-day.today{
+ background:rgba(245,217,128,.25);
+ border-color:rgba(255,255,255,.88);
+ box-shadow:0 8px 18px rgba(103,76,71,.075),inset 0 1px 0 rgba(255,255,255,.8);
+}
+@media(prefers-reduced-transparency:reduce){
+ .weekly-card .week-day{background:rgba(255,255,255,.9);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .weekly-card .week-day.today{background:rgba(245,217,128,.65)}
+}
