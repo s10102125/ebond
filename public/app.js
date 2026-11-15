@@ -337,7 +337,7 @@ function openAvatarEditor(img){
  avatarEditor={img,zoom:1,dx:0,dy:0};
  const holder=document.querySelector('#avatar-crop-editor');if(!holder)return;
  holder.hidden=false;
- holder.innerHTML=`<p class="description">拖曳圓形照片調整位置，使用下方滑桿縮放；只會保留圓形內的內容。</p><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="圓形大頭貼剪裁預覽，可拖曳照片調整位置"></canvas><label class="avatar-zoom-label" for="avatar-crop-zoom">縮放照片 <input id="avatar-crop-zoom" type="range" min="1" max="3" step=".01" value="1"></label><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">套用剪裁</button></div>`;
+ holder.innerHTML=`<p class="description">拖曳圓形照片調整位置，使用下方滑桿縮放；只會保留圓形內的內容。</p><div class="avatar-crop-circle"><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="圓形大頭貼剪裁預覽，可拖曳照片調整位置"></canvas></div><label class="avatar-zoom-label" for="avatar-crop-zoom">縮放照片 <input id="avatar-crop-zoom" type="range" min="1" max="3" step=".01" value="1"></label><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">套用剪裁</button></div>`;
  const canvas=holder.querySelector('canvas');canvas.style.touchAction='none';canvas.style.cursor='grab';canvas.style.maxWidth='100%';
  let drag=null;
  const point=e=>{const rect=canvas.getBoundingClientRect();return {x:(e.clientX-rect.left)*320/rect.width,y:(e.clientY-rect.top)*320/rect.height};};
