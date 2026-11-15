@@ -565,3 +565,10 @@ button.user-mini[aria-current="page"] .avatar {
 body > .activity-options{position:fixed;right:auto;bottom:auto;z-index:10000;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e4c6bb transparent}
 body > .activity-options::-webkit-scrollbar{width:5px}
 body > .activity-options::-webkit-scrollbar-thumb{background:#e4c6bb;border-radius:8px}
+
+/* Keep the options out of the modal layout during the native <details>
+   toggle, before JavaScript portals them to document.body. */
+.activity-picker > .activity-options{display:none}
+body > .activity-options{display:block}
+.activity-chevron{display:inline-flex;align-items:center;justify-content:center;font-size:inherit}
+.activity-chevron svg{display:block}
