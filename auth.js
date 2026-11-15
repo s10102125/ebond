@@ -63,7 +63,8 @@ async function firebaseLogin(req,res,idToken){
  const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken}),signal:AbortSignal.timeout(10000)});
  if(!response.ok)throw error('Firebase 身分驗證失敗，請重新登入',401);
  const data=await response.json(),user=data.users?.[0];
- if(!user?.localId||!user?.email||user.emailVerified!==true)throw error('Firebase 帳號電子郵件尚未驗證',401);
+ if(!user?.localId||!user?.email)throw error('無法取得 Firebase 帳號資訊',401);
+ if(user.providerUserInfo?.some(p=>p.providerId==='google.com')&&user.emailVerified!==true)throw error('Google 帳號電子郵件尚未驗證',401);
  const accounts=load(),uid='firebase:'+user.localId;
  let account=accounts.find(a=>a.firebaseUid===uid);
  if(!account){
