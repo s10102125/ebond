@@ -293,3 +293,13 @@ button.user-mini[aria-current="page"] .avatar {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .modal-overlay .modal[aria-label="需要多一點關心"] { background: rgba(255,250,252,.94); }
 }
+
+/* Profile photo editing and consistent sidebar avatar display. */
+.profile-photo-editor { display:flex; align-items:center; gap:20px; margin:14px 0 22px; flex-wrap:wrap; }
+.profile-photo-picker { display:grid; justify-items:center; gap:8px; cursor:pointer; flex-shrink:0; font-size:12px; font-weight:700; }
+.profile-photo-picker .person-avatar { border:3px solid rgba(255,255,255,.85); box-shadow:0 6px 18px rgba(103,76,71,.16); }
+.profile-photo-picker:focus-within .person-avatar { outline:2px solid var(--orange); outline-offset:3px; }
+.profile-photo-editor > div { flex:1 1 190px; min-width:0; }
+.profile-photo-editor .description { margin:0 0 8px; line-height:1.7; }
+.user-mini .avatar { overflow:hidden; }
+.user-mini .avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
