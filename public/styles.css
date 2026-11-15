@@ -537,3 +537,7 @@ button.user-mini[aria-current="page"] .avatar {
 
 /* Empty task lists should not show a divider below the empty-state message. */
 .task-table tbody td.empty{border-bottom:0}
+
+/* Separate the Gemini and weather API cards within the same settings tab. */
+.settings-panel + .settings-panel{margin-top:24px}
+@media(max-width:760px){.settings-panel + .settings-panel{margin-top:18px}}
