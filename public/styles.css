@@ -314,3 +314,10 @@ button.user-mini[aria-current="page"] .avatar {
 @media(max-width:640px){.auth-card{padding:25px 20px}}
 
 .google-signin{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px;min-height:46px;background:rgba(255,255,255,.92);color:#3c4043;border:1px solid #dadce0;text-decoration:none;border-radius:12px;font-weight:700}.google-signin span{font-size:21px;font-weight:800;color:#4285f4}.google-signin:hover{background:#fff;box-shadow:0 3px 12px rgba(60,64,67,.12)}
+
+/* Official E-BOND branding */
+.brand-mark{width:38px;height:38px;flex-shrink:0;background:transparent;display:grid;place-items:center}
+.brand-mark img{width:100%;height:100%;object-fit:contain}
+.auth-card .auth-logo{display:block;width:92px;height:92px;object-fit:contain;margin:0 auto 14px}
+.auth-card h1{text-align:center}
+.auth-card>p{text-align:center}
