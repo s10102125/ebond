@@ -594,12 +594,16 @@ function knownAccounts(){
 }
 function rememberLogin(user,provider){
  if(!user?.id||!['google.com','password'].includes(provider))return;
- const item={id:user.id,name:user.name||'',email:user.email||'',provider};
+ const item={id:user.id,name:user.name||'',email:String(user.email||'').trim(),provider};
+ // Replace an older Google record that was saved before the email was available.
+ const previous=knownAccounts();
+ const legacy=provider==='google.com'&&item.email?previous.find(a=>a.provider==='google.com'&&!a.email&&(a.id===item.id||(a.name&&a.name===item.name))):null;
+ if(legacy)item.name=item.name||legacy.name;
  const identity=knownAccountIdentity(item);
- try{localStorage.setItem(rememberedKey,JSON.stringify([item,...knownAccounts().filter(a=>a.id!==item.id&&knownAccountIdentity(a)!==identity)].slice(0,12)));}catch{}
+ try{localStorage.setItem(rememberedKey,JSON.stringify([item,...previous.filter(a=>a.id!==item.id&&knownAccountIdentity(a)!==identity&&a!==legacy)].slice(0,12)));}catch{}
 }
 function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
-function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'登入後顯示電子郵件')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
+function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'請重新登入一次以更新信箱')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
  guestLogoClicks=0;
  const register=mode==='register';
