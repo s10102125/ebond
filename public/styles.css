@@ -441,3 +441,11 @@ button.user-mini[aria-current="page"] .avatar {
 .notification-popover-item p,.notification-popover-empty{font-size:12px;color:var(--muted);margin:4px 0 0}
 .notification-popover-empty{padding:18px 4px}
 @media(prefers-reduced-transparency:reduce){.notification-popover{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Interactive avatar framing editor */
+.avatar-crop-editor{margin:16px 0;padding:16px;border:1px solid #eadfdb;border-radius:18px;background:rgba(255,249,247,.82)}
+.avatar-crop-editor[hidden]{display:none}
+#avatar-crop-canvas{display:block;width:min(256px,100%);height:auto;aspect-ratio:1;margin:12px auto;border-radius:50%;border:3px solid #f0d9d2;box-shadow:0 5px 18px rgba(91,61,54,.12);cursor:grab;touch-action:none;user-select:none}
+#avatar-crop-canvas:active{cursor:grabbing}
+.avatar-zoom-label{display:flex;align-items:center;gap:12px;font-weight:600}
+.avatar-zoom-label input{flex:1;min-width:80px;accent-color:#d99383}
