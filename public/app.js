@@ -476,11 +476,12 @@ function firebaseAuth(){
   return{auth:getAuth(initializeApp(firebaseConfig)),GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut};
  })();
 }
-async function firebaseSession(user,provider){
+async function firebaseSession(user,provider,explicitEmail=''){
  const idToken=await user.getIdToken();
  const result=await authRequest('firebase','POST',{idToken});
  enterAccount(result.user);
- rememberLogin({...result.user,email:user.email||result.user.email||''},provider);
+ const providerEmail=user.providerData?.find(p=>p.providerId===provider)?.email||'';
+ rememberLogin({...result.user,email:explicitEmail||providerEmail||user.email||result.user.email||''},provider);
 }
 function firebaseMessage(err){
  const code=err?.code||'';
@@ -566,7 +567,7 @@ function rememberLogin(user,provider){
  try{localStorage.setItem(rememberedKey,JSON.stringify([item,...knownAccounts().filter(a=>a.id!==item.id&&knownAccountIdentity(a)!==identity)].slice(0,12)));}catch{}
 }
 function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
-function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email)} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
+function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'登入後顯示電子郵件')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
  guestLogoClicks=0;
  const register=mode==='register';
@@ -654,7 +655,9 @@ document.addEventListener('click',async e=>{
  if(action==='firebase-google'){
   e.preventDefault();e.stopImmediatePropagation();
   const btn=e.target.closest('button');btn.disabled=true;
-  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();const credential=await sdk.signInWithPopup(sdk.auth,provider);await firebaseSession(credential.user,'google.com');}
+  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();const credential=await sdk.signInWithPopup(sdk.auth,provider);
+   const googleEmail=credential.user.providerData?.find(p=>p.providerId==='google.com')?.email||credential.user.email||'';
+   await firebaseSession(credential.user,'google.com',googleEmail);}
   catch(err){const message=firebaseMessage(err);const error=document.querySelector('.auth-error');if(error)error.textContent=message;btn.disabled=false;}
   return;
  }
