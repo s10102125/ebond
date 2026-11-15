@@ -173,15 +173,15 @@ const weekdays = ['日','一','二','三','四','五','六'];
 const allAbilities = ['餵食照護','散步遛狗','陪伴互動','嗅聞遊戲','室內遊戲'];
 
 function activityIcon(kind){
- // Unified 24px rounded outline icons (1.8px stroke).
+ // Consistent bold, round-capped symbols based on the supplied references.
  const paths={
-  walk:'<path d="M7 3.5c-1.5 1-2 3.3-1.6 5.5l1 4.4c.3 1.5 1.5 2.2 2.8 1.9l2.5-.6c1.4-.3 1.9-1.7 1.1-2.9L10.3 8C9.3 6.5 9 4.6 7 3.5Z"/><path d="M16.6 10.5c1.5.9 2 3 1.7 5l-.9 3.2c-.4 1.4-1.4 2-2.7 1.7l-2.2-.5c-1.3-.3-1.8-1.5-1.1-2.6l2.4-3.5c.9-1.3 1.1-2.5 2.8-3.3Z"/>',
-  food:'<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 9h5V3h-2Zm2 9v9"/>',
-  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
-  search:'<path d="M4.5 8.5c1.7-2.2 4.1-3.3 7.5-3.3s5.8 1.1 7.5 3.3"/><path d="M5.5 11.5c1.4-1.3 3.8-2 6.5-2s5.1.7 6.5 2"/><path d="M7.2 13.1c0-1.7 1.8-2.6 4.8-2.6s4.8.9 4.8 2.6c0 2.2-2.3 4.4-4.8 5.8-2.5-1.4-4.8-3.6-4.8-5.8Z"/><path d="M10 13.8h.1m3.8 0h.1M12 18.9v2"/>',
-  game:'<path d="m3.5 10 8.5-7 8.5 7M5.5 9v12h13V9"/><circle cx="12" cy="15.5" r="3.3"/><path d="m9.7 13.2 4.6 4.6m0-4.6-4.6 4.6"/>'
+  walk:'<circle cx="12" cy="4.4" r="2.1"/><path d="m11 8 2.1 4.4 3.7 1.5M11 8 7.7 11l-1.2 4.1M13.1 12.4l-1.8 4.3-3.6 4.1M11.3 16.7l4.7 4.1"/>',
+  food:'<path d="M4.2 3v6.7a2.8 2.8 0 0 0 5.6 0V3M7 3v18M18.5 3c-2.4 2-3.4 5.2-3.4 9h3.4V3Zm0 9v9"/>',
+  heart:'<path d="M20.3 5.3a5.1 5.1 0 0 0-7.2 0L12 6.4l-1.1-1.1a5.1 5.1 0 0 0-7.2 7.2L12 20.8l8.3-8.3a5.1 5.1 0 0 0 0-7.2Z"/>',
+  search:'<path d="M10 5.7c1-1.2 3-1.2 4 0l2.2 2.9c.7.9.6 2.1-.1 3l-2.3 2.7c-1 1.2-2.6 1.2-3.6 0l-2.3-2.7c-.7-.9-.8-2.1-.1-3L10 5.7Z" fill="currentColor" stroke="none"/><path d="M4 10.7c.4 4.4 2.9 7.1 8 7.1s7.6-2.7 8-7.1M12 14.4v7M9.5 18c0 1.8.8 3 2.5 3s2.5-1.2 2.5-3"/>',
+  game:'<path d="m2.8 10.6 9.2-7.4 9.2 7.4M5.2 9.1V21h13.6V9.1M8.3 21v-6.2a3.7 3.7 0 0 1 7.4 0V21"/>'
  };
- return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+(paths[kind]||paths.heart)+'</svg>';
+ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+(paths[kind]||paths.heart)+'</svg>';
 }
 
 const asset = (name, screen='51-254') => '/assets/'+screen+'-'+name+'.svg';
