@@ -513,7 +513,7 @@ async function firebaseSession(user,provider,explicitEmail=''){
  const result=await authRequest('firebase','POST',{idToken});
  enterAccount(result.user);
  const providerEmail=user.providerData?.find(p=>p.providerId===provider)?.email||'';
- rememberLogin({...result.user,email:explicitEmail||providerEmail||user.email||result.user.email||''},provider);
+ rememberLogin({...result.user,email:explicitEmail||providerEmail||user.email||result.user.email||''},provider,user.uid);
 }
 function firebaseMessage(err){
  const code=err?.code||'';
@@ -592,9 +592,9 @@ function knownAccounts(){
   return list;
  }catch{return [];}
 }
-function rememberLogin(user,provider){
+function rememberLogin(user,provider,firebaseUid=''){
  if(!user?.id||!['google.com','password'].includes(provider))return;
- const item={id:user.id,name:user.name||'',email:String(user.email||'').trim(),provider};
+ const item={id:user.id,name:user.name||'',email:String(user.email||'').trim(),provider,firebaseUid:firebaseUid||''};
  // Replace an older Google record that was saved before the email was available.
  const previous=knownAccounts();
  const legacy=provider==='google.com'&&item.email?previous.find(a=>a.provider==='google.com'&&!a.email&&(a.id===item.id||(a.name&&a.name===item.name))):null;
@@ -684,8 +684,23 @@ document.addEventListener('click',async e=>{
  if(action==='known-login'){
   e.preventDefault();e.stopImmediatePropagation();
   const item=knownAccounts().find(x=>x.id===e.target.closest('[data-id]')?.dataset.id);if(!item)return;
-  if(item.provider==='google.com')document.querySelector('[data-action="firebase-google"]')?.click();
-  else{const f=document.querySelector('#auth-form');if(f){f.elements.email.value=item.email;f.elements.password.focus();}}
+  if(item.provider==='google.com'){
+   const button=e.target.closest('button');button.disabled=true;
+   try{
+    const sdk=await firebaseAuth();
+    await sdk.auth.authStateReady();
+    const current=sdk.auth.currentUser;
+    if(!current)throw new Error('此 Google 帳號的登入狀態已結束，請使用上方「使用 Google 帳號登入」重新驗證一次。');
+    const token=await current.getIdTokenResult();
+    if(token.claims?.firebase?.sign_in_provider!=='google.com')throw new Error('目前保留的是其他登入方式，請使用上方 Google 登入按鈕。');
+    const knownUid=String(item.firebaseUid||'');
+    if(knownUid&&current.uid!==knownUid)throw new Error('目前保留的是另一個 Google 帳號，請使用上方 Google 登入按鈕切換。');
+    const result=await authRequest('firebase','POST',{idToken:await current.getIdToken()});
+    if(result.user?.id!==item.id)throw new Error('登入帳號與選取的紀錄不同，請使用上方 Google 登入按鈕。');
+    enterAccount(result.user);
+    rememberLogin({...result.user,email:current.email||item.email||''},'google.com',current.uid);
+   }catch(err){const error=document.querySelector('.auth-error');if(error)error.textContent=err.message;button.disabled=false;}
+  }else{const f=document.querySelector('#auth-form');if(f){f.elements.email.value=item.email;f.elements.password.focus();}}
   return;
  }
  if(action==='firebase-google'){
@@ -719,7 +734,7 @@ document.addEventListener('click',async e=>{
  if(action==='account-switch'||action==='account-logout'){
   e.preventDefault();e.stopImmediatePropagation();
   if(guestMode){guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;}
-  try{await authRequest('logout','POST');try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
+  try{await authRequest('logout','POST');if(action==='account-logout'){try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}}signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
   catch(err){notify(err.message);}
  }
 },true);
