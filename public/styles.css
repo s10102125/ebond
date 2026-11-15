@@ -511,3 +511,6 @@ button.user-mini[aria-current="page"] .avatar {
 }
 .auth-card.glass::before{display:none!important}
 .auth-card input{background:rgba(255,255,255,.90)}
+
+/* Compact Google logo without changing the sign-in button dimensions. */
+.google-signin .google-logo{width:17px;height:17px;flex:0 0 17px;display:block}
