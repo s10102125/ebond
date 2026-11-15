@@ -496,3 +496,37 @@ button.user-mini[aria-current="page"] .avatar {
 /* Directly editable task status; retain existing status badge colors. */
 .task-status-select.badge-status{appearance:auto;-webkit-appearance:auto;cursor:pointer;border:1px solid rgba(111,88,73,.14);font-family:inherit;line-height:1.4;padding:6px 9px;max-width:115px;min-width:88px}
 .task-status-select.badge-status:focus-visible{outline:2px solid #a47759;outline-offset:2px}
+
+/* Lightweight custom status picker; menu floats above table containers. */
+.task-status-trigger.badge-status{
+ display:inline-flex;align-items:center;justify-content:space-between;gap:12px;
+ border:1px solid rgba(255,255,255,.78);border-radius:999px;
+ font:inherit;font-size:11px;font-weight:700;line-height:1.5;
+ padding:7px 11px 7px 14px;min-width:94px;cursor:pointer;
+ box-shadow:0 2px 6px rgba(90,65,53,.045),inset 0 1px 0 rgba(255,255,255,.7);
+ transition:box-shadow .15s ease,transform .15s ease;
+}
+.task-status-trigger:hover{box-shadow:0 4px 11px rgba(90,65,53,.12)}
+.task-status-trigger:focus-visible{outline:2px solid #bc8f77;outline-offset:3px}
+.task-status-chevron{font-size:17px;font-weight:400;line-height:.7;opacity:.65}
+.task-status-menu{
+ position:fixed;z-index:11000;min-width:154px;padding:7px;
+ border-radius:18px;border:1px solid rgba(255,255,255,.85);
+ background:rgba(255,250,247,.83);
+ -webkit-backdrop-filter:blur(22px) saturate(125%);
+ backdrop-filter:blur(22px) saturate(125%);
+ box-shadow:0 14px 38px rgba(87,67,57,.15),0 3px 10px rgba(87,67,57,.06),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.task-status-option{
+ display:flex;align-items:center;gap:10px;width:100%;border:0;
+ padding:10px 11px;border-radius:12px;background:transparent;
+ color:var(--ink);font:inherit;font-size:12px;text-align:left;cursor:pointer;
+}
+.task-status-option:hover,.task-status-option:focus-visible{background:rgba(255,255,255,.8);outline:none}
+.task-status-option.is-current{background:rgba(255,255,255,.56);font-weight:700}
+.task-status-dot{width:8px;height:8px;border-radius:50%;background:#e2c77b;flex-shrink:0}
+.task-status-dot.進行中{background:#ec9a6c}
+.task-status-dot.已完成{background:#8bb89b}
+.task-status-dot.延期{background:#dca1aa}
+.task-status-check{margin-left:auto;color:#99715e;font-weight:700}
+@media(prefers-reduced-transparency:reduce){.task-status-menu{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
