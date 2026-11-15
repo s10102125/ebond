@@ -295,31 +295,40 @@ function statistics(){
  return `${title('統計資料','依實際排程與完成紀錄，掌握照護缺口與陪伴成果。',`<span class="date-chip">${fmt(start)} – ${fmt(today)}</span>`)}<div class="page-grid"><div class="glass panel"><h2>照護活動完成率</h2>${serviceProgress('近七天完成率',rate)}<p class="description">${done.length} / ${tasks.length} 項活動已完成</p></div><div class="glass panel"><h2>個別計畫安排達成比例</h2>${serviceProgress('符合活動頻率',Math.round(covered/Math.max(1,db.dogs.length)*100),'pink')}<p class="description">${covered} / ${db.dogs.length} 隻狗狗達到近七天所需安排次數，且安排間隔未超出個別頻率。</p></div><div class="glass panel"><h2>照護缺口統計</h2><div class="table-scroll"><table class="schedule-table"><thead><tr><th>狗狗</th><th>預設頻率</th><th>未活動</th><th>提醒</th></tr></thead><tbody>${priorities().map(d=>`<tr><td>${safe(d.name)}</td><td>每 ${d.daysInterval} 天</td><td>${d.days} 天</td><td>${d.overdue?'逾期 '+d.overdue+' 天':'待安排'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">目前沒有照護缺口</td></tr>'}</tbody></table></div></div><div class="glass panel"><h2>近七週照護完成率</h2><p class="description">依活動日期計算；無活動的週顯示 0%</p><svg class="line-chart" viewBox="0 0 410 190" role="img" aria-label="近七週完成率：${history.map(h=>h.n+'%').join('、')}"><path d="M25 30H385 M25 80H385 M25 130H385" stroke="#eaded9" stroke-dasharray="4 4" fill="none"/><polyline points="${history.map((h,i)=>(25+i*58)+','+(150-h.n*1.2)).join(' ')}" stroke="#ee6d4a" stroke-width="3" fill="none"/>${history.map((h,i)=>`<circle cx="${25+i*58}" cy="${150-h.n*1.2}" r="4" fill="#ee6d4a"/><text x="${25+i*58}" y="${140-h.n*1.2}" text-anchor="middle" font-size="10" fill="#674c47">${h.n}%</text><text x="${25+i*58}" y="178" text-anchor="middle" font-size="10" fill="#7a6e6b">${fmt(h.end)}</text>`).join('')}</svg></div></div>`;
 }
 function avatarCropImageRect(){
- const img=avatarEditor.img,scale=Math.min(320/img.naturalWidth,320/img.naturalHeight);
+ const img=avatarEditor.img,scale=Math.max(224/img.naturalWidth,224/img.naturalHeight)*avatarEditor.zoom;
  const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
- return {x:(320-w)/2,y:(320-h)/2,w,h};
+ return {x:160-w/2+avatarEditor.dx,y:160-h/2+avatarEditor.dy,w,h};
+}
+function clampAvatarPosition(){
+ const r=avatarCropImageRect();
+ avatarEditor.dx=Math.max(112-r.w/2,Math.min(r.w/2-112,avatarEditor.dx));
+ avatarEditor.dy=Math.max(112-r.h/2,Math.min(r.h/2-112,avatarEditor.dy));
 }
 function drawAvatarEditor(){
  const canvas=document.querySelector('#avatar-crop-canvas');
  if(!canvas||!avatarEditor)return;
- const ctx=canvas.getContext('2d'),r=avatarCropImageRect(),c=avatarEditor.crop;
+ const ctx=canvas.getContext('2d'),r=avatarCropImageRect();
  ctx.clearRect(0,0,320,320);
- ctx.fillStyle='#f3eeeb';ctx.fillRect(0,0,320,320);
+ ctx.fillStyle='#e8e3e0';ctx.fillRect(0,0,320,320);
  ctx.drawImage(avatarEditor.img,r.x,r.y,r.w,r.h);
- ctx.fillStyle='rgba(30,24,23,.58)';
- ctx.beginPath();ctx.rect(0,0,320,320);ctx.rect(c.x,c.y,c.size,c.size);ctx.fill('evenodd');
- ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(c.x,c.y,c.size,c.size);
- ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
- for(let i=1;i<3;i++){const v=c.size*i/3;ctx.beginPath();ctx.moveTo(c.x+v,c.y);ctx.lineTo(c.x+v,c.y+c.size);ctx.moveTo(c.x,c.y+v);ctx.lineTo(c.x+c.size,c.y+v);ctx.stroke();}
- const points=[[c.x,c.y],[c.x+c.size/2,c.y],[c.x+c.size,c.y],[c.x+c.size,c.y+c.size/2],[c.x+c.size,c.y+c.size],[c.x+c.size/2,c.y+c.size],[c.x,c.y+c.size],[c.x,c.y+c.size/2]];
- ctx.fillStyle='#fff';for(const [x,y] of points)ctx.fillRect(x-5,y-5,10,10);
+ ctx.fillStyle='rgba(20,20,20,.66)';
+ ctx.beginPath();ctx.rect(0,0,320,320);ctx.arc(160,160,112,0,Math.PI*2,true);ctx.fill('evenodd');
+ ctx.beginPath();ctx.arc(160,160,112,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;
+ for(const offset of [-112/3,112/3]){
+  const chord=Math.sqrt(112*112-offset*offset);
+  ctx.beginPath();ctx.moveTo(160+offset,160-chord);ctx.lineTo(160+offset,160+chord);
+  ctx.moveTo(160-chord,160+offset);ctx.lineTo(160+chord,160+offset);ctx.stroke();
+ }
 }
 function saveAvatarCrop(){
  if(!avatarEditor)return;
- const r=avatarCropImageRect(),c=avatarEditor.crop,img=avatarEditor.img;
+ const r=avatarCropImageRect(),img=avatarEditor.img;
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
- canvas.getContext('2d').drawImage(img,(c.x-r.x)/r.w*img.naturalWidth,(c.y-r.y)/r.h*img.naturalHeight,c.size/r.w*img.naturalWidth,c.size/r.h*img.naturalHeight,0,0,256,256);
- pendingProfilePhoto=canvas.toDataURL('image/jpeg',.85);
+ const ctx=canvas.getContext('2d');
+ ctx.beginPath();ctx.arc(128,128,128,0,Math.PI*2);ctx.clip();
+ ctx.drawImage(img,(48-r.x)/r.w*img.naturalWidth,(48-r.y)/r.h*img.naturalHeight,224/r.w*img.naturalWidth,224/r.h*img.naturalHeight,0,0,256,256);
+ pendingProfilePhoto=canvas.toDataURL('image/png');
  const avatar=document.querySelector('.profile-photo-picker .person-avatar');
  if(avatar)avatar.innerHTML=`<img src="${pendingProfilePhoto}" alt="大頭貼預覽">`;
  const holder=document.querySelector('#avatar-crop-editor');if(holder){holder.replaceChildren();holder.hidden=true;}
@@ -327,45 +336,23 @@ function saveAvatarCrop(){
 }
 function resetAvatarCrop(){
  if(!avatarEditor)return;
- const r=avatarCropImageRect(),size=Math.min(r.w,r.h)*.78;
- avatarEditor.crop={x:r.x+(r.w-size)/2,y:r.y+(r.h-size)/2,size};
+ avatarEditor.zoom=1;avatarEditor.dx=0;avatarEditor.dy=0;
+ const slider=document.querySelector('#avatar-crop-zoom');if(slider)slider.value='1';
  drawAvatarEditor();
 }
 function openAvatarEditor(img){
- avatarEditor={img,crop:null};
+ avatarEditor={img,zoom:1,dx:0,dy:0};
  const holder=document.querySelector('#avatar-crop-editor');if(!holder)return;
  holder.hidden=false;
- holder.innerHTML=`<p class="description">拖曳方框移動剪裁位置，拖曳白色控制點調整範圍。框外會變暗，完成後自動套用為圓形大頭貼。</p><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="可拖曳移動與縮放的方形大頭貼剪裁框"></canvas><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">套用剪裁</button></div>`;
- const canvas=holder.querySelector('canvas');let drag=null;
+ holder.innerHTML=`<p class="description">拖曳照片調整位置，使用下方滑桿放大或縮小。圓形內為最後的大頭貼範圍。</p><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="圓形大頭貼剪裁預覽，可拖曳照片調整位置"></canvas><label class="avatar-zoom-label" for="avatar-crop-zoom">縮放照片 <input id="avatar-crop-zoom" type="range" min="1" max="3" step=".01" value="1"></label><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">套用剪裁</button></div>`;
+ const canvas=holder.querySelector('canvas');canvas.style.touchAction='none';canvas.style.cursor='grab';canvas.style.maxWidth='100%';
+ let drag=null;
  const point=e=>{const rect=canvas.getBoundingClientRect();return {x:(e.clientX-rect.left)*320/rect.width,y:(e.clientY-rect.top)*320/rect.height};};
- const handles=c=>[[c.x,c.y],[c.x+c.size/2,c.y],[c.x+c.size,c.y],[c.x+c.size,c.y+c.size/2],[c.x+c.size,c.y+c.size],[c.x+c.size/2,c.y+c.size],[c.x,c.y+c.size],[c.x,c.y+c.size/2]];
- canvas.addEventListener('pointerdown',e=>{
-  if(!avatarEditor)return;const p=point(e),c=avatarEditor.crop;
-  const hit=handles(c).findIndex(([x,y])=>Math.abs(p.x-x)<14&&Math.abs(p.y-y)<14);
-  if(hit<0&&(p.x<c.x||p.x>c.x+c.size||p.y<c.y||p.y>c.y+c.size))return;
-  e.preventDefault();drag={id:e.pointerId,hit,p,c:{...c}};canvas.setPointerCapture(e.pointerId);
- });
- canvas.addEventListener('pointermove',e=>{
-  if(!drag||drag.id!==e.pointerId||!avatarEditor)return;
-  const p=point(e),dx=p.x-drag.p.x,dy=p.y-drag.p.y,r=avatarCropImageRect(),old=drag.c;
-  if(drag.hit<0){
-   avatarEditor.crop.x=Math.max(r.x,Math.min(r.x+r.w-old.size,old.x+dx));
-   avatarEditor.crop.y=Math.max(r.y,Math.min(r.y+r.h-old.size,old.y+dy));
-  }else{
-   const opposite=[[old.x+old.size,old.y+old.size],[old.x+old.size/2,old.y+old.size],[old.x,old.y+old.size],[old.x,old.y+old.size/2],[old.x,old.y],[old.x+old.size/2,old.y],[old.x+old.size,old.y],[old.x+old.size,old.y+old.size/2]][drag.hit];
-   const corner=drag.hit%2===0;
-   const signX=drag.hit===0||drag.hit===6||drag.hit===7?-1:1;
-   const signY=drag.hit===0||drag.hit===1||drag.hit===2?-1:1;
-   const wanted=corner?Math.max(Math.abs(p.x-opposite[0]),Math.abs(p.y-opposite[1])):Math.abs((drag.hit===1||drag.hit===5)?p.y-opposite[1]:p.x-opposite[0]);
-   const maxX=signX>0?r.x+r.w-opposite[0]:opposite[0]-r.x;
-   const maxY=signY>0?r.y+r.h-opposite[1]:opposite[1]-r.y;
-   const size=Math.max(40,Math.min(wanted,maxX,maxY));
-   avatarEditor.crop={x:signX>0?opposite[0]:opposite[0]-size,y:signY>0?opposite[1]:opposite[1]-size,size};
-  }
-  drawAvatarEditor();
- });
- canvas.addEventListener('pointerup',()=>drag=null);
- canvas.addEventListener('pointercancel',()=>drag=null);
+ canvas.addEventListener('pointerdown',e=>{if(!avatarEditor)return;e.preventDefault();drag={id:e.pointerId,p:point(e),dx:avatarEditor.dx,dy:avatarEditor.dy};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';});
+ canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||!avatarEditor)return;const p=point(e);avatarEditor.dx=drag.dx+p.x-drag.p.x;avatarEditor.dy=drag.dy+p.y-drag.p.y;clampAvatarPosition();drawAvatarEditor();});
+ const stop=()=>{drag=null;canvas.style.cursor='grab';};
+ canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+ holder.querySelector('#avatar-crop-zoom').addEventListener('input',e=>{if(!avatarEditor)return;avatarEditor.zoom=Number(e.target.value);clampAvatarPosition();drawAvatarEditor();});
  resetAvatarCrop();
 }
 function modalMarkup(){
