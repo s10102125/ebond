@@ -692,7 +692,21 @@ document.addEventListener('click',async e=>{
   e.preventDefault();e.stopImmediatePropagation();
   const btn=e.target.closest('button');btn.disabled=true;
   try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();const credential=await sdk.signInWithPopup(sdk.auth,provider);
-   const googleEmail=credential.user.providerData?.find(p=>p.providerId==='google.com')?.email||credential.user.email||'';
+   let googleEmail=credential.user.providerData?.find(p=>p.providerId==='google.com')?.email||credential.user.email||'';
+   // Firebase multi-account-per-email mode may omit email. Read it from
+   // Google's authenticated userinfo endpoint using this sign-in's OAuth token.
+   if(!googleEmail){
+    try{
+     const googleCredential=sdk.GoogleAuthProvider.credentialFromResult(credential);
+     if(googleCredential?.accessToken){
+      const response=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+googleCredential.accessToken},signal:AbortSignal.timeout(8000)});
+      if(response.ok){
+       const profile=await response.json();
+       if(profile.email_verified===true&&typeof profile.email==='string')googleEmail=profile.email;
+      }
+     }
+    }catch(err){console.warn('Google email lookup unavailable',err);}
+   }
    await firebaseSession(credential.user,'google.com',googleEmail);}
   catch(err){const message=firebaseMessage(err);const error=document.querySelector('.auth-error');if(error)error.textContent=message;btn.disabled=false;}
   return;
