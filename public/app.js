@@ -255,7 +255,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-action]');if(!el)return;
  const a=el.dataset.action,v=el.dataset.value,ix=el.dataset.id;
- const handled=['delete-entity','reset','confirm-action','staff-add','staff-back','staff-detail','staff-edit','staff-filter','week-prev','week-next','day-tasks','add-date','edit-schedule','profile-tab','profile-edit','settings-open','backup-open','toggle-key','test-gemini','clear-key','notifications','profile-photo-remove'];
+ const handled=['delete-entity','reset','confirm-action','staff-add','staff-back','staff-detail','staff-edit','staff-filter','week-prev','week-next','day-tasks','add-date','edit-schedule','profile-tab','profile-edit','settings-open','backup-open','toggle-key','test-gemini','clear-key','notifications','profile-photo-remove','avatar-crop-save','avatar-crop-cancel'];
  if(a==='goto'){view='';pendingPhoto='';}
  if(a==='section'){view='';}
  if(a==='new-task'){if(!db.dogs.length||!db.staff.length){e.stopImmediatePropagation();notify('請先新增狗狗與照護人員');return;}scheduleDate=today;}
