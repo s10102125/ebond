@@ -492,3 +492,7 @@ button.user-mini[aria-current="page"] .avatar {
  .weekly-card .week-day{background:rgba(255,255,255,.9);-webkit-backdrop-filter:none;backdrop-filter:none}
  .weekly-card .week-day.today{background:rgba(245,217,128,.65)}
 }
+
+/* Directly editable task status; retain existing status badge colors. */
+.task-status-select.badge-status{appearance:auto;-webkit-appearance:auto;cursor:pointer;border:1px solid rgba(111,88,73,.14);font-family:inherit;line-height:1.4;padding:6px 9px;max-width:115px;min-width:88px}
+.task-status-select.badge-status:focus-visible{outline:2px solid #a47759;outline-offset:2px}
