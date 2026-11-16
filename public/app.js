@@ -88,13 +88,20 @@ function volunteerOnboarding(profile){
  if(!app)return;
  app.innerHTML=`<main class="auth-screen"><section class="auth-card glass" style="max-width:540px;width:94vw"><h1>一伴一伴</h1><p>${profile?'申請已送出，等待管理員審核':'首次登入 · 建立志工個人資料'}</p>${profile?`<div style="padding:20px;background:#fff7ef;border-radius:16px">姓名：${safe(profile.name)}<p>管理員核准後，點選下方按鈕即可進入。</p></div><button class="btn yellow" data-action="volunteer-refresh">重新檢查審核結果</button>`:`<form id="volunteer-application" style="display:grid;gap:14px;text-align:left"><label>姓名<input name="name" maxlength="40" required value="${safe(signedInAccount?.name||'')}"></label><label>暱稱（選填）<input name="nickname" maxlength="30"></label><label>電話（選填）<input name="phone" type="tel" maxlength="25"></label><label>照護專長（選填）<select name="skill"><option value="">請選擇</option><option>散步</option><option>陪伴互動</option><option>環境清潔</option><option>餵食</option><option>其他</option></select></label><button class="btn yellow" type="submit">建立資料並送出審核</button></form>`}<p class="auth-error" id="volunteer-error"></p></section></main>`;
 }
+let applicationLoadError='';
 async function loadApplications(){
  if(!cloud||!cloudAdmin)return;
  try{
-  const snap=await cloud.sdk.getDocs(cloud.sdk.collection(cloud.fs,'teams','ebond-main','applications'));
+  const snap=await cloud.sdk.getDocsFromServer(cloud.sdk.collection(cloud.fs,'teams','ebond-main','applications'));
   cloudApplications=snap.docs.filter(d=>d.data().status==='pending').map(d=>({uid:d.id,...d.data()}));
+  applicationLoadError='';
+ }catch(err){
+  applicationLoadError='讀取待審核申請失敗：'+err.message;
+  console.error('E-BOND applications fetch failed',err);
+  notify(applicationLoadError);
+ }finally{
   if(page==='個人資料'&&profileTab==='團隊管理')render();
- }catch(err){notify('待審核清單讀取失敗：'+err.message);}
+ }
 }
 async function approveApplication(uid,role){
  if(!cloudAdmin||!cloud)throw Error('僅管理員可審核');
@@ -464,7 +471,7 @@ function profile(){
 @media(max-width:720px){.eb-team .eb-two{grid-template-columns:1fr}.eb-team .eb-member{grid-template-columns:1fr}.eb-team .eb-member .eb-role-options{padding-left:0}.eb-team .eb-heading{flex-wrap:wrap}.eb-team .eb-primary{width:100%}}
 </style>
 <div class="eb-team">
- <section class="eb-surface"><div class="eb-heading"><div><h2>待審核申請</h2><p class="eb-muted">志工首次登入後自行建立資料，管理員直接核准，不需 UID。</p></div><span class="eb-count">${cloudApplications.length} 筆</span></div><div class="eb-member-list">${cloudApplications.map(p=>`<article class="eb-member"><div><strong class="eb-name">${safe(p.name)}</strong><div class="eb-meta">${safe(p.email||'')} · ${safe(p.skill||'未填專長')}</div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select data-review-role="${safe(p.uid)}"><option value="member">一般成員</option><option value="admin">管理員</option></select><button type="button" class="eb-primary" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div></article>`).join('')||'<p class="eb-muted">目前沒有待審核申請</p>'}</div></section>
+ <section class="eb-surface"><div class="eb-heading"><div><h2>待審核申請</h2><p class="eb-muted">志工首次登入後自行建立資料，管理員直接核准，不需 UID。</p></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="eb-count">${cloudApplications.length} 筆</span><button type="button" class="btn" data-action="volunteer-reload" style="padding:8px 15px;border-radius:999px">重新整理申請</button></div></div>${applicationLoadError?`<p role="alert" style="color:#a33b35;margin:0 0 16px;overflow-wrap:anywhere">${safe(applicationLoadError)}</p>`:''}<div class="eb-member-list">${cloudApplications.map(p=>`<article class="eb-member"><div><strong class="eb-name">${safe(p.name)}</strong><div class="eb-meta">${safe(p.email||'')} · ${safe(p.skill||'未填專長')}</div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select data-review-role="${safe(p.uid)}"><option value="member">一般成員</option><option value="admin">管理員</option></select><button type="button" class="eb-primary" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div></article>`).join('')||'<p class="eb-muted">目前沒有待審核申請</p>'}</div></section>
  <section class="eb-surface">
   <div class="eb-heading"><div><h2>團隊成員</h2><p class="eb-muted">可直接切換角色；帳號識別碼收合顯示，讓名單更容易閱讀。</p></div><span class="eb-count">${cloudMembers.length} 位成員</span></div>
   <div class="eb-member-list">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定志工';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結志工資料':'尚未連結志工資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-role-options"><label><input type="radio" name="role-${safe(m.uid)}" value="member" ${m.role==='member'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 成員</label><label><input type="radio" name="role-${safe(m.uid)}" value="admin" ${m.role==='admin'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 管理員</label></div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
@@ -945,9 +952,10 @@ document.addEventListener('submit',async e=>{
  }catch(err){document.getElementById('volunteer-error').textContent='送出失敗：'+err.message;btn.disabled=false;}
 });
 document.addEventListener('click',async e=>{
- const el=e.target.closest('[data-action="volunteer-refresh"],[data-action="volunteer-approve"]');if(!el)return;
+ const el=e.target.closest('[data-action="volunteer-refresh"],[data-action="volunteer-approve"],[data-action="volunteer-reload"]');if(!el)return;
  e.preventDefault();
  if(el.dataset.action==='volunteer-refresh'){connectCloud();return;}
+ if(el.dataset.action==='volunteer-reload'){el.disabled=true;await loadApplications();return;}
  if(!confirm('確定核准這位志工加入？'))return;
  el.disabled=true;
  try{await approveApplication(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');notify('已核准志工');}
