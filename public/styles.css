@@ -669,3 +669,12 @@ body{scrollbar-width:auto}
 
 /* The All option has no status color dot. */
 .staff-status-option .staff-status-dot.status-0{display:none}
+
+
+/* Clear, understated volunteer search matching the cream/brown UI. */
+.volunteer-tools .volunteer-search-box{display:flex;align-items:center;gap:10px;box-sizing:border-box;flex:1 1 300px;min-width:0;min-height:46px;padding:0 15px;border:1.5px solid #e6cfc1;border-radius:16px;background:#fffcf9;box-shadow:0 3px 10px rgba(99,69,56,.055);transition:border-color .18s,box-shadow .18s}
+.volunteer-tools .volunteer-search-box>svg{flex:none;color:#76564c}
+.volunteer-tools .volunteer-search-box:focus-within{border-color:#b98b77;box-shadow:0 0 0 3px rgba(185,139,119,.12)}
+.volunteer-tools .volunteer-search-box .search{flex:1;min-width:0;width:100%;max-width:none;height:44px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;color:#674c43;font-size:14px}
+.volunteer-tools .volunteer-search-box .search::placeholder{color:#967e74;opacity:1}
+@media(max-width:600px){.volunteer-tools .volunteer-search-box{flex:1 1 180px}}
