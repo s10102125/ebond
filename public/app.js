@@ -485,6 +485,17 @@ function profile(){
 .eb-team .eb-review-choice input{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;pointer-events:none!important}
 .eb-team .eb-review-choice label:has(input:checked){background:#fff!important;color:#6b4e46!important;box-shadow:0 1px 6px #79544819}
 .eb-team .eb-review-choice label:has(input:focus-visible){outline:2px solid #bd8e7e!important;outline-offset:2px!important}
+.eb-team .eb-role-dropdown{position:relative;min-width:146px}
+.eb-team .eb-role-trigger{width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 14px 0 16px;background:#fff;border:1px solid #e7d9d1;border-radius:13px;color:#70544d;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.eb-team .eb-role-trigger:hover,.eb-team .eb-role-trigger[aria-expanded=true]{border-color:#cfaa9d;box-shadow:0 3px 12px #84625612}
+.eb-team .eb-role-trigger:focus-visible{outline:2px solid #b98b7b;outline-offset:2px}
+.eb-team .eb-role-chevron{flex-shrink:0;transition:transform .18s;color:#ab8275}
+.eb-team .eb-role-trigger[aria-expanded=true] .eb-role-chevron{transform:rotate(180deg)}
+.eb-team .eb-role-menu{position:absolute;z-index:50;top:calc(100% + 7px);left:0;right:0;padding:6px;background:#fffefa;border:1px solid #ebded7;border-radius:13px;box-shadow:0 12px 28px #604a4024}
+.eb-team .eb-role-menu[hidden]{display:none!important}
+.eb-team .eb-role-menu button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#745d54;font-size:13px;cursor:pointer}
+.eb-team .eb-role-menu button:hover,.eb-team .eb-role-menu button:focus-visible{background:#fbf0e9;outline:none}
+.eb-team .eb-role-menu button[aria-selected=true]{background:#f5e6dc;color:#855c4c;font-weight:700}
 .eb-team .eb-review-reload{display:inline-flex;align-items:center;justify-content:center;height:36px!important;padding:0 17px!important;border:1px solid #eaded8!important;border-radius:999px!important;background:#fff!important;color:#745c54!important;font-size:12px!important;font-weight:600!important;cursor:pointer}
 .eb-team .eb-review-empty{padding:34px 16px;text-align:center;color:#a18d86;font-size:13px;border:1px dashed #eadfd9;border-radius:16px}
 @media(max-width:760px){.eb-team .eb-review-card{grid-template-columns:1fr;padding:18px;gap:16px}.eb-team .eb-review-actions{justify-content:stretch}.eb-team .eb-review-role,.eb-team .eb-review-approve{flex:1;min-width:0!important}.eb-team .eb-review-person{align-items:flex-start}}
@@ -495,7 +506,7 @@ function profile(){
   ${applicationLoadError?`<p role="alert" style="color:#a33b35;margin:0 0 16px;overflow-wrap:anywhere">${safe(applicationLoadError)}</p>`:''}
   <div class="eb-review-list">${cloudApplications.map(p=>`<article class="eb-review-card">
    <div class="eb-review-person"><span class="eb-review-avatar" aria-hidden="true">${safe((p.name||'?').slice(0,1))}</span><div style="min-width:0"><div class="eb-review-name">${safe(p.name)} <span class="eb-review-status">等待審核</span></div><div class="eb-review-detail">${safe(p.email||'未提供電子郵件')}</div><div class="eb-review-detail">照護專長：${safe(p.skill||'未填寫')}${p.nickname?'　·　暱稱：'+safe(p.nickname):''}</div></div></div>
-   <div class="eb-review-actions"><div class="eb-review-choice" role="group" aria-label="設定 ${safe(p.name)} 的團隊權限"><label><input type="radio" name="review-${safe(p.uid)}" value="member" data-review-role="${safe(p.uid)}" checked><span>一般成員</span></label><label><input type="radio" name="review-${safe(p.uid)}" value="admin" data-review-role="${safe(p.uid)}"><span>管理員</span></label></div><button type="button" class="eb-primary eb-review-approve" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div>
+   <div class="eb-review-actions"><div class="eb-role-dropdown" data-review-dropdown="${safe(p.uid)}"><input type="hidden" data-review-role="${safe(p.uid)}" value="member"><button type="button" class="eb-role-trigger" data-action="review-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(p.name)} 的權限"><span class="eb-role-value">一般成員</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="true" data-action="review-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="false" data-action="review-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-primary eb-review-approve" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div>
   </article>`).join('')||'<div class="eb-review-empty">目前沒有待審核的志工申請</div>'}</div>
  </section>
  <section class="eb-surface">
@@ -977,6 +988,47 @@ document.addEventListener('submit',async e=>{
   volunteerOnboarding(data);
  }catch(err){document.getElementById('volunteer-error').textContent='送出失敗：'+err.message;btn.disabled=false;}
 });
+function closeReviewDropdowns(except){
+ document.querySelectorAll('.eb-role-dropdown').forEach(d=>{
+  if(d===except)return;
+  d.querySelector('.eb-role-menu')?.setAttribute('hidden','');
+  d.querySelector('.eb-role-trigger')?.setAttribute('aria-expanded','false');
+ });
+}
+document.addEventListener('click',e=>{
+ const toggle=e.target.closest('[data-action="review-dropdown-toggle"]');
+ const option=e.target.closest('[data-action="review-dropdown-option"]');
+ if(toggle){
+  const d=toggle.closest('.eb-role-dropdown'),menu=d.querySelector('.eb-role-menu');
+  const opening=menu.hasAttribute('hidden');
+  closeReviewDropdowns(d);
+  menu.toggleAttribute('hidden',!opening);
+  toggle.setAttribute('aria-expanded',String(opening));
+  if(opening)menu.querySelector('[aria-selected=true]')?.focus();
+  return;
+ }
+ if(option){
+  const d=option.closest('.eb-role-dropdown');
+  d.querySelector('[data-review-role]').value=option.dataset.value;
+  d.querySelector('.eb-role-value').textContent=option.textContent;
+  d.querySelectorAll('[role=option]').forEach(b=>b.setAttribute('aria-selected',String(b===option)));
+  closeReviewDropdowns();
+  d.querySelector('.eb-role-trigger')?.focus();
+  return;
+ }
+ if(!e.target.closest('.eb-role-dropdown'))closeReviewDropdowns();
+});
+document.addEventListener('keydown',e=>{
+ const d=e.target.closest('.eb-role-dropdown');
+ if(e.key==='Escape'&&d){closeReviewDropdowns();d.querySelector('.eb-role-trigger')?.focus();}
+ if(d&&['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();
+  const menu=d.querySelector('.eb-role-menu');
+  if(menu.hasAttribute('hidden')){d.querySelector('.eb-role-trigger')?.click();return;}
+  const options=[...menu.querySelectorAll('[role=option]')],idx=options.indexOf(document.activeElement);
+  options[(idx+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();
+ }
+});
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-action="volunteer-refresh"],[data-action="volunteer-approve"],[data-action="volunteer-reload"]');if(!el)return;
  e.preventDefault();
@@ -984,7 +1036,7 @@ document.addEventListener('click',async e=>{
  if(el.dataset.action==='volunteer-reload'){el.disabled=true;await loadApplications();return;}
  if(!confirm('確定核准這位志工加入？'))return;
  el.disabled=true;
- try{await approveApplication(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]:checked')?.value||'member');notify('已核准志工');}
+ try{await approveApplication(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');notify('已核准志工');}
  catch(err){notify('審核失敗：'+err.message);el.disabled=false;}
 });
 document.addEventListener('change',async e=>{
