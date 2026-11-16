@@ -701,3 +701,14 @@ body{scrollbar-width:auto}
 .volunteer-list .volunteer-table th:nth-child(3),
 .volunteer-list .volunteer-table td:nth-child(3){width:28%;box-sizing:border-box}
 .volunteer-list .volunteer-table td:nth-child(3){overflow-wrap:anywhere}
+
+/* Volunteer availability: select weekdays by clicking the whole card. */
+.availability-grid .availability-day{position:relative;display:flex;align-items:center;justify-content:center;min-height:76px;padding:12px 8px;border:1px solid #e9d9cb;border-radius:16px;background:#fffaf4;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s;user-select:none}
+.availability-grid .availability-day strong{display:block;margin:0;padding:0;background:transparent;border-radius:0;font-size:15px;color:#70564b;text-align:center}
+.availability-grid .availability-day input[type="checkbox"]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.availability-grid .availability-day .availability-selected{position:absolute;right:9px;top:8px;display:none;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#946f63;color:#fff;font-size:12px;font-weight:800;pointer-events:none}
+.availability-grid .availability-day:has(input:checked){background:#fce1eb;border-color:#e7b4c8;box-shadow:inset 0 0 0 1px #f4c5d6}
+.availability-grid .availability-day:has(input:checked) .availability-selected{display:flex}
+.availability-grid .availability-day:hover{border-color:#cba99d}
+.availability-grid .availability-day:has(input:focus-visible){outline:3px solid #a87968;outline-offset:3px}
+@media(max-width:1200px){.availability-grid .availability-day{min-width:92px}}
