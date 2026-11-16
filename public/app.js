@@ -480,6 +480,11 @@ function profile(){
 .eb-team .eb-review-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
 .eb-team .eb-review-role{height:40px!important;min-width:138px!important;max-width:100%!important;border:1px solid #e8ddd8!important;border-radius:999px!important;background:#fff!important;color:#70554c!important;padding:0 16px!important;font-size:13px!important;font-weight:600!important;cursor:pointer}
 .eb-team .eb-review-approve{height:40px!important;padding:0 22px!important;border-radius:999px!important;background:#f4d783!important;color:#644d35!important;font-size:13px!important;white-space:nowrap}
+.eb-team .eb-review-choice{display:inline-flex;align-items:center;gap:3px;padding:4px;border-radius:14px;background:#f6f1ee;border:1px solid #efe5df}
+.eb-team .eb-review-choice label{position:relative;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:86px!important;height:34px!important;padding:0 13px!important;margin:0!important;border-radius:10px!important;cursor:pointer!important;font-size:13px!important;font-weight:600!important;white-space:nowrap!important;color:#8e7970!important;line-height:1!important;writing-mode:horizontal-tb!important}
+.eb-team .eb-review-choice input{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;pointer-events:none!important}
+.eb-team .eb-review-choice label:has(input:checked){background:#fff!important;color:#6b4e46!important;box-shadow:0 1px 6px #79544819}
+.eb-team .eb-review-choice label:has(input:focus-visible){outline:2px solid #bd8e7e!important;outline-offset:2px!important}
 .eb-team .eb-review-reload{display:inline-flex;align-items:center;justify-content:center;height:36px!important;padding:0 17px!important;border:1px solid #eaded8!important;border-radius:999px!important;background:#fff!important;color:#745c54!important;font-size:12px!important;font-weight:600!important;cursor:pointer}
 .eb-team .eb-review-empty{padding:34px 16px;text-align:center;color:#a18d86;font-size:13px;border:1px dashed #eadfd9;border-radius:16px}
 @media(max-width:760px){.eb-team .eb-review-card{grid-template-columns:1fr;padding:18px;gap:16px}.eb-team .eb-review-actions{justify-content:stretch}.eb-team .eb-review-role,.eb-team .eb-review-approve{flex:1;min-width:0!important}.eb-team .eb-review-person{align-items:flex-start}}
@@ -490,7 +495,7 @@ function profile(){
   ${applicationLoadError?`<p role="alert" style="color:#a33b35;margin:0 0 16px;overflow-wrap:anywhere">${safe(applicationLoadError)}</p>`:''}
   <div class="eb-review-list">${cloudApplications.map(p=>`<article class="eb-review-card">
    <div class="eb-review-person"><span class="eb-review-avatar" aria-hidden="true">${safe((p.name||'?').slice(0,1))}</span><div style="min-width:0"><div class="eb-review-name">${safe(p.name)} <span class="eb-review-status">等待審核</span></div><div class="eb-review-detail">${safe(p.email||'未提供電子郵件')}</div><div class="eb-review-detail">照護專長：${safe(p.skill||'未填寫')}${p.nickname?'　·　暱稱：'+safe(p.nickname):''}</div></div></div>
-   <div class="eb-review-actions"><select class="eb-review-role" data-review-role="${safe(p.uid)}" aria-label="設定 ${safe(p.name)} 的團隊權限"><option value="member">一般成員</option><option value="admin">管理員</option></select><button type="button" class="eb-primary eb-review-approve" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div>
+   <div class="eb-review-actions"><div class="eb-review-choice" role="group" aria-label="設定 ${safe(p.name)} 的團隊權限"><label><input type="radio" name="review-${safe(p.uid)}" value="member" data-review-role="${safe(p.uid)}" checked><span>一般成員</span></label><label><input type="radio" name="review-${safe(p.uid)}" value="admin" data-review-role="${safe(p.uid)}"><span>管理員</span></label></div><button type="button" class="eb-primary eb-review-approve" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div>
   </article>`).join('')||'<div class="eb-review-empty">目前沒有待審核的志工申請</div>'}</div>
  </section>
  <section class="eb-surface">
@@ -979,7 +984,7 @@ document.addEventListener('click',async e=>{
  if(el.dataset.action==='volunteer-reload'){el.disabled=true;await loadApplications();return;}
  if(!confirm('確定核准這位志工加入？'))return;
  el.disabled=true;
- try{await approveApplication(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');notify('已核准志工');}
+ try{await approveApplication(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]:checked')?.value||'member');notify('已核准志工');}
  catch(err){notify('審核失敗：'+err.message);el.disabled=false;}
 });
 document.addEventListener('change',async e=>{
