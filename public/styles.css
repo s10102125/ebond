@@ -690,3 +690,14 @@ body{scrollbar-width:auto}
 .volunteer-summary-link>.compact-metric{height:100%}
 .volunteer-summary-link:focus-visible{outline:3px solid #bd8d79;outline-offset:4px}
 #volunteer-list-target{scroll-margin-top:24px}
+
+
+/* Keep volunteer table columns aligned even when a filter has zero rows. */
+.volunteer-list .volunteer-table{table-layout:fixed}
+.volunteer-list .volunteer-table th:nth-child(1),
+.volunteer-list .volunteer-table td:nth-child(1){width:52%;box-sizing:border-box}
+.volunteer-list .volunteer-table th:nth-child(2),
+.volunteer-list .volunteer-table td:nth-child(2){width:20%;box-sizing:border-box}
+.volunteer-list .volunteer-table th:nth-child(3),
+.volunteer-list .volunteer-table td:nth-child(3){width:28%;box-sizing:border-box}
+.volunteer-list .volunteer-table td:nth-child(3){overflow-wrap:anywhere}
