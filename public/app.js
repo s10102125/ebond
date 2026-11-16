@@ -30,12 +30,18 @@ const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤']
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudSession=0;
 const sharedFields=['dogs','staff','tasks','records','history'];
+let cloudIndicatorTimer=null;
 function cloudIndicator(message){
  cloudStatus=message;
  let el=document.getElementById('cloud-sync-indicator');
- if(!el){el=document.createElement('div');el.id='cloud-sync-indicator';el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:16px;left:16px;z-index:99999;background:#fff;color:#493e36;border:1px solid #c8bdb3;border-radius:10px;padding:9px 13px;max-width:min(360px,85vw);font:13px system-ui;box-shadow:0 3px 14px #0002';document.body.appendChild(el);}
+ if(!el){el=document.createElement('div');el.id='cloud-sync-indicator';el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:16px;left:16px;z-index:99999;background:#fff;color:#493e36;border:1px solid #c8bdb3;border-radius:10px;padding:9px 13px;max-width:min(360px,85vw);font:13px system-ui;box-shadow:0 3px 14px #0002;transition:opacity .2s ease';document.body.appendChild(el);}
+ clearTimeout(cloudIndicatorTimer);
  el.textContent='雲端同步：'+message;
+ el.style.opacity='1';el.style.pointerEvents='auto';
+ const important=/失敗|衝突|未連線|錯誤|停止|無資料/.test(message);
+ if(!important)cloudIndicatorTimer=setTimeout(()=>{el.style.opacity='0';el.style.pointerEvents='none';},message.includes('正在')?12000:3500);
 }
+
 function cloudVersion(data){return typeof data.revision==='number'?data.revision:0;}
 function applyCloudData(data){
  if(!sharedFields.every(k=>Array.isArray(data[k])))throw Error('雲端資料格式不完整');
