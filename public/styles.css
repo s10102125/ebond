@@ -683,3 +683,10 @@ body{scrollbar-width:auto}
 /* Rounded volunteer-list header, preserving column alignment and table layout. */
 .volunteer-list .volunteer-table thead th:first-child{border-radius:12px 0 0 12px}
 .volunteer-list .volunteer-table thead th:last-child{border-radius:0 12px 12px 0}
+
+
+/* Summary cards link to the volunteer list without changing their visual design. */
+.volunteer-summary-link{display:block;width:100%;min-width:0;padding:0;border:0;border-radius:24px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.volunteer-summary-link>.compact-metric{height:100%}
+.volunteer-summary-link:focus-visible{outline:3px solid #bd8d79;outline-offset:4px}
+#volunteer-list-target{scroll-margin-top:24px}
