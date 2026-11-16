@@ -1029,15 +1029,67 @@ document.addEventListener('keydown',e=>{
   options[(idx+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();
  }
 });
+function closeVolunteerApprovalModal(){
+ const modal=document.getElementById('eb-approval-modal');
+ if(!modal)return;
+ const focusId=modal.dataset.focusId;
+ modal.remove();
+ document.body.style.overflow=modal.dataset.oldOverflow||'';
+ if(focusId)document.querySelector('[data-action="volunteer-approve"][data-id="'+CSS.escape(focusId)+'"]')?.focus();
+}
+function openVolunteerApprovalModal(uid,role){
+ const p=cloudApplications.find(x=>x.uid===uid);
+ if(!p){notify('找不到申請，請重新整理');return;}
+ closeVolunteerApprovalModal();
+ const overlay=document.createElement('div');
+ overlay.id='eb-approval-modal';
+ overlay.dataset.focusId=uid;
+ overlay.dataset.oldOverflow=document.body.style.overflow;
+ overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(48,36,33,.42);display:grid;place-items:center;padding:20px;backdrop-filter:blur(5px)';
+ overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="eb-approval-title" aria-describedby="eb-approval-desc" style="width:min(100%,440px);background:#fffdfa;border:1px solid #f0e4dd;border-radius:24px;padding:30px;box-shadow:0 24px 70px #39251d30;color:#624a43">
+  <div style="width:48px;height:48px;display:grid;place-items:center;background:#f9ece6;border-radius:16px;margin-bottom:18px;color:#a47566;font-size:23px" aria-hidden="true">✓</div>
+  <h2 id="eb-approval-title" style="margin:0 0 9px;font-size:22px;line-height:1.4;color:#654b44">確認核准志工</h2>
+  <p id="eb-approval-desc" style="margin:0 0 22px;font-size:13px;line-height:1.8;color:#98857d">請確認申請者與帳號權限，核准後將建立對應的志工資料。</p>
+  <div style="padding:17px 18px;border:1px solid #efe4de;border-radius:16px;background:#fff8f3;display:grid;gap:11px">
+   <div style="display:flex;justify-content:space-between;gap:14px;align-items:center"><span style="font-size:12px;color:#a18a80">申請者</span><strong id="eb-approval-name" style="font-size:15px"></strong></div>
+   <div style="height:1px;background:#f0e3dc"></div>
+   <div style="display:flex;justify-content:space-between;gap:14px;align-items:center"><span style="font-size:12px;color:#a18a80">核准權限</span><strong id="eb-approval-role" style="font-size:14px"></strong></div>
+  </div>
+  ${role==='admin'?'<p style="font-size:12px;color:#a05b48;margin:14px 0 0;line-height:1.6">管理員可管理團隊成員與權限，請確認這是你要授予的角色。</p>':''}
+  <p id="eb-approval-error" role="alert" style="font-size:12px;color:#a23d37;min-height:16px;margin:12px 0 0"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">
+   <button type="button" data-modal-cancel style="height:43px;padding:0 23px;border-radius:12px;border:1px solid #e8dcd5;background:white;color:#80665c;font-weight:600;cursor:pointer">取消</button>
+   <button type="button" data-modal-confirm style="height:43px;padding:0 23px;border-radius:12px;border:0;background:#f2d483;color:#624a35;font-weight:700;cursor:pointer">確認核准</button>
+  </div>
+ </section>`;
+ overlay.querySelector('#eb-approval-name').textContent=p.name||'未提供姓名';
+ overlay.querySelector('#eb-approval-role').textContent=role==='admin'?'管理員':'一般成員';
+ overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('[data-modal-cancel]'))closeVolunteerApprovalModal();});
+ overlay.querySelector('[data-modal-confirm]').addEventListener('click',async()=>{
+  const btn=overlay.querySelector('[data-modal-confirm]'),cancel=overlay.querySelector('[data-modal-cancel]');
+  btn.disabled=true;cancel.disabled=true;btn.textContent='正在核准…';
+  try{await approveApplication(uid,role);closeVolunteerApprovalModal();notify('已核准志工');}
+  catch(err){overlay.querySelector('#eb-approval-error').textContent='核准失敗：'+err.message;btn.disabled=false;cancel.disabled=false;btn.textContent='重新確認核准';}
+ });
+ overlay.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();if(!overlay.querySelector('[data-modal-confirm]').disabled)closeVolunteerApprovalModal();}
+  if(e.key==='Tab'){
+   const controls=[...overlay.querySelectorAll('button:not(:disabled)')];if(!controls.length)return;
+   const idx=controls.indexOf(document.activeElement);
+   if(e.shiftKey&&idx<=0){e.preventDefault();controls[controls.length-1].focus();}
+   else if(!e.shiftKey&&idx===controls.length-1){e.preventDefault();controls[0].focus();}
+  }
+ });
+ document.body.appendChild(overlay);
+ document.body.style.overflow='hidden';
+ overlay.querySelector('[data-modal-cancel]').focus();
+}
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-action="volunteer-refresh"],[data-action="volunteer-approve"],[data-action="volunteer-reload"]');if(!el)return;
  e.preventDefault();
  if(el.dataset.action==='volunteer-refresh'){connectCloud();return;}
  if(el.dataset.action==='volunteer-reload'){el.disabled=true;await loadApplications();return;}
- if(!confirm('確定核准這位志工加入？'))return;
- el.disabled=true;
- try{await approveApplication(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');notify('已核准志工');}
- catch(err){notify('審核失敗：'+err.message);el.disabled=false;}
+ openVolunteerApprovalModal(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');
 });
 document.addEventListener('change',async e=>{
  const el=e.target.closest('[data-action="member-role"]');if(!el)return;
