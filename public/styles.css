@@ -646,3 +646,23 @@ body{scrollbar-width:auto}
 #avatar-crop-editor .avatar-zoom-label{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:min(300px,100%);margin:0 auto 18px;line-height:1.5}
 #avatar-crop-editor .avatar-zoom-label input[type=range]{width:100%;margin:0;accent-color:#ee6d4a}
 
+
+
+/* Volunteer status filter: soft floating menu instead of native blue selection. */
+.volunteer-tools{overflow:visible}
+.staff-status-picker{position:relative;flex:0 0 145px;min-width:135px;z-index:30;color:#70544d;font:inherit}
+.staff-status-picker>summary{list-style:none;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 14px;border:1px solid #ecdcd6;border-radius:16px;background:#fff;cursor:pointer;transition:border-color .16s,box-shadow .16s}
+.staff-status-picker>summary::-webkit-details-marker{display:none}
+.staff-status-picker>summary:hover,.staff-status-picker[open]>summary{border-color:#dfb2a5;box-shadow:0 0 0 3px rgba(226,151,130,.09)}
+.staff-status-picker>summary:focus-visible{outline:2px solid #df937e;outline-offset:3px}
+.staff-status-picker>summary svg{flex:none;transition:transform .16s}
+.staff-status-picker[open]>summary svg{transform:rotate(180deg)}
+.staff-status-options{position:absolute;top:calc(100% + 8px);right:0;z-index:40;width:max(100%,172px);box-sizing:border-box;padding:7px;border:1px solid #f0e2dd;border-radius:18px;background:#fff;box-shadow:0 14px 32px rgba(92,61,54,.16)}
+.staff-status-option{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:#70544d;font:inherit;text-align:left;white-space:nowrap;cursor:pointer}
+.staff-status-option:hover,.staff-status-option:focus-visible{background:#fff2ee;outline:none}
+.staff-status-option.selected{background:#fbe8e5;font-weight:700}
+.staff-status-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#a9796e}
+.staff-status-dot.status-1{background:#f4d16c}
+.staff-status-dot.status-2{background:#f38b65}
+.staff-status-dot.status-3{background:#f5a8c9}
+.staff-status-check{margin-left:auto;color:#9c6759}
