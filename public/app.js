@@ -28,7 +28,63 @@ function read(){try{const d=JSON.parse(localStorage.getItem(storeKey));if(d&&Arr
 let db=read(),page='首頁',filter='全部',scope='我的任務',section='staff',search='',modal=null,aiDraft=null,aiBusy=false,scheduleDate=today;
 const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{if(!guestMode)localStorage.setItem(storeKey,JSON.stringify(db));};
+let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve();
+const sharedFields=['dogs','staff','tasks','records','history'];
+const save=()=>{
+ if(guestMode)return;
+ try{localStorage.setItem(storeKey,JSON.stringify(db));}catch(e){notify('本機儲存失敗：'+e.message);}
+ if(!cloudReady||!cloud)return;
+ const snapshot=Object.fromEntries(sharedFields.map(k=>[k,structuredClone(db[k]||[])]));
+ cloudPending=cloudPending.catch(()=>{}).then(async()=>{
+  try{
+   await cloud.sdk.setDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','data','shared'),{...snapshot,updatedAt:cloud.sdk.serverTimestamp()},{merge:true});
+  }catch(e){console.error('Firestore save failed',e);notify('雲端儲存失敗，請檢查網路與團隊權限');}
+ });
+};
+async function connectCloud(){
+ cloudReady=false;cloudAdmin=false;cloudMembers=[];
+ try{
+  const authSdk=await firebaseAuth();await authSdk.auth.authStateReady();
+  const current=authSdk.auth.currentUser;
+  if(!current)throw Error('Firebase 登入狀態尚未建立，請重新登入');
+  const sdk=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
+  const fs=sdk.getFirestore(authSdk.auth.app);
+  const member=await sdk.getDoc(sdk.doc(fs,'teams','ebond-main','members',current.uid));
+  if(!member.exists()||member.data().active!==true||!['admin','member'].includes(member.data().role))throw Error('此帳號尚未獲得 E-BOND 團隊授權');
+  cloudAdmin=member.data().role==='admin';
+  cloud={sdk,fs,uid:current.uid};
+  const ref=sdk.doc(fs,'teams','ebond-main','data','shared');
+  const remote=await sdk.getDoc(ref);
+  if(remote.exists()){
+   const data=remote.data();
+   if(!sharedFields.every(k=>Array.isArray(data[k])))throw Error('雲端資料格式不完整，已停止同步以保護資料');
+   for(const k of sharedFields)db[k]=data[k];
+   db.demo=false;normalize();
+   try{localStorage.setItem(storeKey,JSON.stringify(db));}catch{}
+  }else{
+   // Never upload demo data automatically. Import existing data explicitly.
+   notify('雲端尚無資料，請到「資料備份」選擇首次上傳');
+  }
+  cloudReady=true;render();
+  if(cloudAdmin)await refreshCloudMembers();
+ }catch(e){cloud=null;cloudReady=false;console.warn('Cloud connection',e);notify('雲端未連線：'+e.message);}
+}
+async function refreshCloudMembers(){
+ if(!cloud||!cloudAdmin)return;
+ try{
+  const snap=await cloud.sdk.getDocs(cloud.sdk.collection(cloud.fs,'teams','ebond-main','members'));
+  cloudMembers=snap.docs.map(d=>({uid:d.id,...d.data()}));
+  if(page==='個人資料'&&profileTab==='團隊管理')render();
+ }catch(e){notify('讀取成員失敗：'+e.message);}
+}
+async function addCloudMember(uid,role){
+ if(!cloud||!cloudAdmin)throw Error('只有管理員可以管理成員');
+ if(!/^[a-zA-Z0-9_-]{8,128}$/.test(uid))throw Error('請輸入 Firebase Authentication 的使用者 UID');
+ if(!['admin','member'].includes(role))throw Error('權限無效');
+ await cloud.sdk.setDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','members',uid),{role,active:true});
+ await refreshCloudMembers();
+}
+
 const dog=id=>db.dogs.find(d=>d.id===id)||{name:'已移除的狗狗',habit:'',daysInterval:3};
 const staff=id=>db.staff.find(s=>s.id===id)||{name:'未分配'};
 const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'});
@@ -77,7 +133,7 @@ function legacyManager(){const dogs=section==='dogs';const items=(dogs?db.dogs:d
 function legacyScheduling(){const prio=priorities(),week=weekDays();const tasks=db.tasks.filter(t=>week.includes(t.date)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return `${title('一週照護排程','透過 AI 建議照護活動，並依實際狀況手動調整。',button('✦ Gemini AI 自動排程','ai','btn primary',aiBusy?'disabled':''))}<div class="notice">AI 產生的是排程建議，需由照護人員確認後才會加入。安排時應考慮狗狗需求、志工能力與休息時間。${db.demo?' 目前為示範資料。':''}</div><div class="grid-summary" style="grid-template-columns:repeat(3,1fr)">${metric('本週活動',tasks.length,'項已安排照護')}${metric('需要優先關注',prio.length,'隻尚需關注')}${metric('照護人員',db.staff.length,'位可排班')}</div><div class="glass panel"><div class="toolbar"><h2>每週活動總表</h2>${button('＋ 手動新增活動','new-task','btn yellow')}</div><div class="toolbar"><label class="field" style="margin:0;max-width:240px">查看指定日期<input type="date" id="schedule-date" value="${safe(scheduleDate)}"></label><button class="btn" data-action="all-schedule">顯示整週</button></div><div style="overflow-x:auto">${taskTable(tasks.filter(t=>scheduleDate==='all'||t.date===scheduleDate))}</div></div><div class="glass panel" style="margin-top:20px"><h2>需要優先關注的狗狗</h2><div class="list-cards">${prio.length?prio.map(d=>`<div class="entity-card"><div>${iconDog(d)}</div><div><strong>${safe(d.name)}</strong><p class="tiny muted">每 ${d.daysInterval} 天需要活動一次，距上次已 ${d.days} 天</p><button class="link-btn" data-action="new-task" data-id="${safe(d.id)}">安排活動 →</button></div></div>`).join(''):'<div class="empty">目前沒有需要優先提醒的狗狗</div>'}</div></div>${aiDraft?`<div class="glass panel" style="margin-top:20px"><h2>Gemini 建議排程（尚未套用）</h2><p class="description">${safe(aiDraft.reason||'')}</p><div style="overflow-x:auto">${taskTable(aiDraft.tasks.map((t,i)=>({...t,id:'ai-'+i,status:'待開始'})))}</div><div style="margin-top:15px;display:flex;gap:10px">${button('確認加入排程','apply-ai','btn primary')}${button('捨棄建議','discard-ai','btn')}</div></div>`:''}`}
 function records(){const all=db.tasks.filter(t=>t.date===today).sort((a,b)=>a.date.localeCompare(b.date));return `${title('紀錄今日狀況','寫下今日活動成果與特殊情況，方便夥伴接續照護。') }<div class="glass panel"><h2>今日照護活動</h2><p class="description" style="margin-bottom:18px">點選「查看任務」可更新活動狀態、完成情況與特殊備註。</p><div style="overflow-x:auto">${taskTable(all)}</div></div><div class="glass panel" style="margin-top:20px"><h2>最近紀錄</h2>${db.records.length?db.records.slice().reverse().slice(0,8).map(r=>`<div style="padding:14px 0;border-bottom:1px solid var(--line)"><strong>${safe(dog(r.dogId).name)} · ${safe(r.activity)}</strong><span class="subtext" style="margin-left:12px">${safe(r.date)}</span><p class="description">${safe(r.note||'無額外備註')}</p></div>`).join(''):'<div class="empty">尚無新增紀錄；完成活動後會顯示在這裡</div>'}</div>`}
 function legacyStatistics(){const total=db.tasks.length,done=db.tasks.filter(t=>t.status==='已完成').length,rate=total?Math.round(done/total*100):0;const assigned=db.dogs.filter(d=>db.tasks.some(t=>t.dogId===d.id&&t.date>=shift(today,-d.daysInterval+1)&&t.date<=today)).length,ratio=db.dogs.length?Math.round(assigned/db.dogs.length*100):0;const missing=db.dogs.map(d=>({...d,...dueInfo(d)})).filter(d=>d.priority);const arr=db.history||[55,62,70,68,78,81,73],points=arr.map((y,i)=>`${25+i*58},${150-y*1.3}`).join(' ');return `${title('統計資料','掌握照護完成率、照護缺口與近期活動安排。')}<div class="page-grid"><div class="glass panel"><h2>目前所有照護活動完成率</h2><div class="chart-row"><span>整體完成率</span><div class="progress"><span style="width:${rate}%"></span></div><strong>${rate}%</strong></div><p class="description">${done} / ${total} 項活動已完成</p></div><div class="glass panel"><h2>個別計畫達成比例</h2><div class="chart-row"><span>符合個別頻率</span><div class="progress"><span style="width:${ratio}%"></span></div><strong>${ratio}%</strong></div><p class="description">${assigned} / ${db.dogs.length} 隻狗狗在近期期限內有實際活動紀錄或完成安排（示範性統計）</p></div><div class="glass panel"><h2>照護缺口統計</h2><table class="schedule-table" style="width:100%"><thead><tr><th>狗狗</th><th>應活動頻率</th><th>未活動天數</th><th>提醒</th></tr></thead><tbody>${missing.map(d=>`<tr><td>${safe(d.name)}</td><td>每 ${d.daysInterval} 天</td><td>${d.days} 天</td><td>${d.overdue?'逾期 '+d.overdue+' 天':'待安排'}</td></tr>`).join('')||'<tr><td colspan="4">目前無缺口提醒</td></tr>'}</tbody></table></div><div class="glass panel"><h2>近幾週照護活動完成率</h2><p class="description">${db.demo?'示範歷史資料（非真實統計）':'歷史週完成率（可由實際紀錄更新）'}</p><svg class="line-chart" viewBox="0 0 410 175" role="img" aria-label="近七週完成率折線圖"><path d="M25 30H386 M25 80H386 M25 130H386" stroke="#eaded9" stroke-dasharray="4 4" fill="none"/><polyline points="${points}" stroke="#ee6d4a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${arr.map((y,i)=>`<circle cx="${25+i*58}" cy="${150-y*1.3}" r="4.5" fill="#ee6d4a"/><text x="${25+i*58}" y="169" text-anchor="middle" font-size="10" fill="#7a6e6b">第${i+1}週</text>`).join('')}</svg></div></div>`}
-function legacyProfile(){const mine=db.tasks.filter(t=>t.staffId==='s1'&&t.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return `${title('個人資料','查看帳號設定與分配給自己的照護任務。')}<div class="page-grid"><div class="glass panel"><h2>帳號管理</h2><form id="profile-form"><label class="field">顯示名稱<input name="name" value="${safe(db.user.name)}" required maxlength="30"></label><label class="field">角色<input name="role" value="${safe(db.user.role)}" required maxlength="30"></label><label class="field">電子郵件<input name="email" type="email" value="${safe(db.user.email)}"></label><button class="btn primary" type="submit">儲存帳號資料</button></form><p class="tiny muted" style="margin-top:15px">此版本以瀏覽器本機儲存資料，沒有真正的登入驗證。</p></div><div class="glass panel"><h2>個人任務查看</h2><p class="description">已指派給「鮪魚」的接下來活動</p>${mine.length?mine.map(t=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)"><div><strong>${safe(dog(t.dogId).name)}</strong><p class="tiny muted">${safe(t.date)} · ${safe(t.activity)}</p></div><button class="small-btn" data-action="task" data-id="${safe(t.id)}">查看</button></div>`).join(''):'<div class="empty">目前沒有指派任務</div>'}</div></div><div class="glass panel" style="margin-top:20px"><h2>本機資料管理</h2><p class="description" style="margin-bottom:16px">匯出目前資料以利備份，或匯入先前匯出的 JSON 檔。重設會清除本機異動並回復示範資料。</p><div class="toolbar">${button('匯出 JSON 備份','export','btn yellow')}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" style="display:none"></label>${button('重設示範資料','reset','btn')}</div></div>`}
+function legacyProfile(){const mine=db.tasks.filter(t=>t.staffId==='s1'&&t.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return `${title('個人資料','查看帳號設定與分配給自己的照護任務。')}<div class="page-grid"><div class="glass panel"><h2>帳號管理</h2><form id="profile-form"><label class="field">顯示名稱<input name="name" value="${safe(db.user.name)}" required maxlength="30"></label><label class="field">角色<input name="role" value="${safe(db.user.role)}" required maxlength="30"></label><label class="field">電子郵件<input name="email" type="email" value="${safe(db.user.email)}"></label><button class="btn primary" type="submit">儲存帳號資料</button></form><p class="tiny muted" style="margin-top:15px">此版本以瀏覽器本機儲存資料，沒有真正的登入驗證。</p></div><div class="glass panel"><h2>個人任務查看</h2><p class="description">已指派給「鮪魚」的接下來活動</p>${mine.length?mine.map(t=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)"><div><strong>${safe(dog(t.dogId).name)}</strong><p class="tiny muted">${safe(t.date)} · ${safe(t.activity)}</p></div><button class="small-btn" data-action="task" data-id="${safe(t.id)}">查看</button></div>`).join(''):'<div class="empty">目前沒有指派任務</div>'}</div></div><div class="glass panel" style="margin-top:20px"><h2>本機資料管理</h2><p class="description" style="margin-bottom:16px">匯出目前資料以利備份，或匯入先前匯出的 JSON 檔。重設會清除本機異動並回復示範資料。</p><div class="toolbar">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady?button('首次上傳目前資料到雲端','cloud-upload','btn'):''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" style="display:none"></label>${button('重設示範資料','reset','btn')}</div></div>`}
 const pages={'首頁':home,'資料管理':manager,'一週照護排程':scheduling,'紀錄今日狀況':records,'統計資料':statistics,'個人資料':profile};
 function legacyRender(){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><div class="brand-line"><span class="brand-mark"><img src="/assets/1794759674791.png" alt="一伴一伴 Logo"></span><span class="brand-word">一伴一伴</span></div><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name,icon])=>`<button class="nav-btn ${page===name?'active':''}" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon">${icon}</span><span class="nav-text">${name}</span></button>`).join('')}</nav><div class="user-mini"><div class="avatar">${safe((db.user.name||'照').slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${safe(db.user.role)}</div></div></div></aside><main class="main"><div class="topbar"><span>工作台　/　${safe(page)}</span><button class="bell" data-action="notifications" aria-label="通知">♧</button></div><section class="content">${pages[page]()}</section></main></div>${modal?modalMarkup():''}`}
 function input(name,label,value='',type='text',attrs=''){return `<label class="field">${label}<input name="${name}" type="${type}" value="${safe(value)}" ${attrs}></label>`}
@@ -272,9 +328,10 @@ function scheduleMetric(label,n,detail,color){return `<div class="glass schedule
 function calendarTask(t){const d=dog(t.dogId);return `<button class="calendar-task ${t.status==='已完成'?'completed':''}" draggable="true" data-task-id="${safe(t.id)}" data-action="edit-schedule" data-id="${safe(t.id)}"><span class="card-time">當日待辦 <span aria-hidden="true">⠿</span></span><span class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong></span><span class="activity-tag type-${Math.max(0,['戶外散步','陪伴互動','嗅聞遊戲','餵食照護'].indexOf(t.activity))}">${safe(t.activity)}</span><span class="card-owner">負責 ${safe(staff(t.staffId).name)} ${t.status==='進行中'?'<em>進行中</em>':''}</span></button>`;}
 function profile(){
  const mine=db.tasks.filter(t=>t.staffId==='s1'), completed=mine.filter(t=>t.status==='已完成'), thisMonth=completed.filter(t=>t.date.startsWith(today.slice(0,7)));
- const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','API 設定','資料備份'].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
+ const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','API 設定','資料備份',...(cloudAdmin?['團隊管理']:[])].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
  if(profileTab==='API 設定'||profileTab==='Gemini AI 設定')return top+geminiSettings()+weatherSettingsMarkup();
- if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
+ if(profileTab==='團隊管理'&&cloudAdmin)return top+`<div class="glass panel"><h2>團隊成員管理</h2><p class="description">成員必須先註冊 E-BOND。請從 Firebase Authentication 複製對方的 UID；只有管理員能設定權限。</p><form id="cloud-member-form"><label>Firebase UID<input name="uid" required placeholder="貼上成員的 Firebase UID"></label><label>權限<select name="role"><option value="member">一般成員（可編輯照護資料）</option><option value="admin">管理員（可管理成員）</option></select></label><button class="btn yellow" type="submit">新增／更新成員</button></form><h3>現有成員</h3><div>${cloudMembers.map(m=>`<p><code>${safe(m.uid)}</code> · ${safe(m.role)} · ${m.active?'啟用':'停用'}</p>`).join('')||'尚未載入成員'}</div></div>`;
+ if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
  return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2><p class="description">您的基本資訊與聯絡方式</p></div>${button('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><p class="description">維護帳號設定與登入資訊</p><div><small>使用帳號</small><p>${safe(db.user.email)}</p><span class="tiny muted">帳號由 Firebase Authentication 管理</span></div><div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div><div class="account-delete-section"><small>註銷帳號</small><p class="tiny muted">永久刪除 Firebase 登入帳號及此瀏覽器中的個人工作台資料。無法復原。</p><button type="button" class="btn account-delete-button" data-action="account-delete">註銷我的帳號</button></div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><p class="description">近期參與狀況與個人服務進度</p><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details><p class="footnote">一伴一伴，把每一份陪伴都好好記下。</p>`;
 }
 function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini API 設定</h2><p class="description">設定全站共用的 Gemini，讓所有照護夥伴都能使用 AI 排程。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?'讀取設定中…':apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" value="${apiSettings.configured?MASKED_API_KEY:''}" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；輸入新金鑰以更新':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.7-flash"><option value="gemini-3.5-flash"><option value="gemini-3.5-flash-lite"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'輸入框中的圓點僅代表金鑰已設定，不會顯示真正的金鑰。從此頁儲存的金鑰可能在 Render 重新部署後消失；請在 Render 設定 GEMINI_API_KEY 才能跨部署保留。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與志工可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
@@ -441,6 +498,7 @@ document.addEventListener('click',async e=>{
  if(a==='day-tasks'){modal={type:'day-tasks',date:v};render();}
  if(a==='add-date'){scheduleDate=v;modal={type:'new-task'};render();}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
+ if(a==='cloud-upload'){if(!cloudReady){notify('請先連線雲端');return;}if(!confirm('將目前瀏覽器資料覆蓋到團隊共用雲端？此操作會影響所有成員，請先匯出 JSON 備份。'))return;save();await cloudPending;notify('已提交雲端寫入，請重新登入確認');return;}
  if(a==='profile-tab'){profileTab=v;render();if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
  if(a==='profile-edit'){avatarEditor=null;pendingProfilePhoto=null;modal={type:'profile'};render();}
  if(a==='settings-open'){page='個人資料';profileTab='API 設定';render();loadSettings();loadWeatherSettings();}
@@ -727,7 +785,16 @@ function enterAccount(user){
  document.querySelector('#app').innerHTML='';
  render();
  if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定')){loadSettings();loadWeatherSettings();}
+ connectCloud();
 }
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='cloud-member-form')return;
+ e.preventDefault();
+ const form=e.target,btn=form.querySelector('[type=submit]');btn.disabled=true;
+ try{const f=new FormData(form);await addCloudMember(String(f.get('uid')||'').trim(),String(f.get('role')||''));notify('成員權限已更新');}
+ catch(err){notify('新增成員失敗：'+err.message);}
+ finally{btn.disabled=false;}
+});
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='auth-form')return;
  e.preventDefault();
