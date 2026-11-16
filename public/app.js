@@ -389,7 +389,50 @@ function profile(){
  const mine=db.tasks.filter(t=>(myStaffId()!==null&&t.staffId===myStaffId())), completed=mine.filter(t=>t.status==='已完成'), thisMonth=completed.filter(t=>t.date.startsWith(today.slice(0,7)));
  const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','API 設定','資料備份',...(cloudAdmin?['團隊管理']:[])].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
  if(profileTab==='API 設定'||profileTab==='Gemini AI 設定')return top+geminiSettings()+weatherSettingsMarkup();
- if(profileTab==='團隊管理'&&cloudAdmin)return top+`<div class="glass panel"><h2>團隊成員管理</h2><p class="description">每個帳號對應一筆志工資料。先讓成員註冊，再貼上 Firebase UID 並選擇志工。權限可直接在下方勾選變更。</p><form id="cloud-member-form" style="display:grid;gap:14px;max-width:740px"><label>Firebase UID<input name="uid" required placeholder="貼上已註冊帳號的 Firebase UID"></label><label>對應志工<select name="staffId" required><option value="">請選擇志工</option>${db.staff.map(s=>`<option value="${safe(s.id)}">${safe(s.name)}${s.authUid?'（已綁定）':''}</option>`).join('')}</select></label><fieldset style="border:1px solid #eadfd8;border-radius:12px;padding:12px"><legend>帳號權限（擇一）</legend><label style="margin-right:24px"><input type="radio" name="role" value="member" checked> 一般成員</label><label><input type="radio" name="role" value="admin"> 管理員</label></fieldset><button class="btn yellow" type="submit">儲存帳號與志工綁定</button></form><h3 style="margin-top:24px">現有成員</h3><div style="display:grid;gap:12px">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;border:1px solid #eee0d8;border-radius:12px;padding:12px"><div style="flex:1;min-width:180px"><strong>${safe(person?.name||'尚未綁定志工')}</strong><div style="font-size:12px;overflow-wrap:anywhere">${safe(m.uid)}</div><small>${m.active?'已啟用':'已停用'}</small></div><label><input type="radio" name="role-${safe(m.uid)}" value="member" ${m.role==='member'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 成員</label><label><input type="radio" name="role-${safe(m.uid)}" value="admin" ${m.role==='admin'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 管理員</label></div>`}).join('')||'尚未載入成員'}</div></div>`;
+ if(profileTab==='團隊管理'&&cloudAdmin)return top+`
+<style>
+.eb-team{display:grid;gap:24px;max-width:1120px;margin:0 auto}
+.eb-team *{box-sizing:border-box}
+.eb-team .eb-surface{background:rgba(255,255,255,.84);border:1px solid #f0e8e4;border-radius:22px;padding:clamp(20px,3vw,32px);box-shadow:0 10px 30px rgba(103,75,65,.055)}
+.eb-team .eb-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:24px}
+.eb-team h2{font-size:21px;margin:0 0 7px;color:#684c46}
+.eb-team .eb-muted{font-size:13px;color:#978681;line-height:1.7;margin:0}
+.eb-team .eb-count{border-radius:50px;background:#fff3e3;color:#a67c54;padding:7px 13px;font-size:12px;white-space:nowrap}
+.eb-team .eb-form{display:grid;gap:19px}
+.eb-team .eb-two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.eb-team .eb-field{display:grid;gap:8px;font-size:13px;font-weight:600;color:#735d57}
+.eb-team .eb-field input,.eb-team .eb-field select{width:100%;min-width:0;height:46px;border:1px solid #e9ddd7;border-radius:12px;padding:0 14px;background:#fff;color:#584844;font:inherit;font-weight:400;outline:none}
+.eb-team .eb-field input:focus,.eb-team .eb-field select:focus{border-color:#d5a9a0;box-shadow:0 0 0 3px #f6e5e2}
+.eb-team .eb-role-options{display:flex;gap:10px;flex-wrap:wrap}
+.eb-team .eb-role-options label{cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 17px;border:1px solid #eadfd9;border-radius:12px;background:#fff;font-size:13px;color:#6e5851}
+.eb-team input[type=radio]{accent-color:#c8897e}
+.eb-team .eb-primary{border:0;border-radius:12px;padding:13px 25px;background:#f4d783;color:#6a4e31;font-weight:700;cursor:pointer;justify-self:start}
+.eb-team .eb-member-list{display:grid;gap:12px}
+.eb-team .eb-member{border:1px solid #efe7e2;background:#fff;border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}
+.eb-team .eb-identity{display:flex;align-items:center;gap:13px;min-width:0}
+.eb-team .eb-avatar{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;background:#f7e5df;color:#a77569;font-weight:700}
+.eb-team .eb-name{font-weight:700;color:#634d47}
+.eb-team .eb-meta{font-size:12px;color:#a18f89;margin-top:4px}
+.eb-team details{margin-top:5px;font-size:11px;color:#a18f89}
+.eb-team summary{cursor:pointer}
+.eb-team .eb-uid{overflow-wrap:anywhere;max-width:420px;padding-top:5px}
+.eb-team .eb-member .eb-role-options label{padding:9px 12px}
+@media(max-width:720px){.eb-team .eb-two{grid-template-columns:1fr}.eb-team .eb-member{grid-template-columns:1fr}.eb-team .eb-member .eb-role-options{padding-left:0}.eb-team .eb-heading{flex-wrap:wrap}.eb-team .eb-primary{width:100%}}
+</style>
+<div class="eb-team">
+ <section class="eb-surface">
+  <div class="eb-heading"><div><h2>新增團隊成員</h2><p class="eb-muted">將已註冊帳號連結至志工資料，並指定使用權限。</p></div></div>
+  <form id="cloud-member-form" class="eb-form">
+   <div class="eb-two"><label class="eb-field">帳號 UID<input name="uid" required placeholder="貼上 Firebase Authentication UID" autocomplete="off"></label><label class="eb-field">對應志工<select name="staffId" required><option value="">選擇志工資料</option>${db.staff.map(s=>`<option value="${safe(s.id)}">${safe(s.name)}${s.authUid?' · 已綁定':''}</option>`).join('')}</select></label></div>
+   <div class="eb-field"><span>帳號權限</span><div class="eb-role-options"><label><input type="radio" name="role" value="member" checked> 一般成員</label><label><input type="radio" name="role" value="admin"> 管理員</label></div></div>
+   <button class="eb-primary" type="submit">新增並綁定帳號</button>
+  </form>
+ </section>
+ <section class="eb-surface">
+  <div class="eb-heading"><div><h2>團隊成員</h2><p class="eb-muted">可直接切換角色；帳號識別碼收合顯示，讓名單更容易閱讀。</p></div><span class="eb-count">${cloudMembers.length} 位成員</span></div>
+  <div class="eb-member-list">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定志工';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結志工資料':'尚未連結志工資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-role-options"><label><input type="radio" name="role-${safe(m.uid)}" value="member" ${m.role==='member'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 成員</label><label><input type="radio" name="role-${safe(m.uid)}" value="admin" ${m.role==='admin'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 管理員</label></div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
+ </section>
+</div>`;
  if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
  return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2><p class="description">您的基本資訊與聯絡方式</p></div>${button('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><p class="description">維護帳號設定與登入資訊</p><div><small>使用帳號</small><p>${safe(db.user.email)}</p><span class="tiny muted">帳號由 Firebase Authentication 管理</span></div><div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div><div class="account-delete-section"><small>註銷帳號</small><p class="tiny muted">永久刪除 Firebase 登入帳號及此瀏覽器中的個人工作台資料。無法復原。</p><button type="button" class="btn account-delete-button" data-action="account-delete">註銷我的帳號</button></div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><p class="description">近期參與狀況與個人服務進度</p><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details><p class="footnote">一伴一伴，把每一份陪伴都好好記下。</p>`;
 }
