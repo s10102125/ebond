@@ -28,7 +28,7 @@ function read(){try{const d=JSON.parse(localStorage.getItem(storeKey));if(d&&Arr
 let db=read(),page='首頁',filter='全部',scope='我的任務',section='staff',search='',modal=null,aiDraft=null,aiBusy=false,scheduleDate=today;
 const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudSession=0;
+let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudSession=0,cloudApplications=[];
 const sharedFields=['dogs','staff','tasks','records','history'];
 let cloudIndicatorTimer=null;
 function cloudIndicator(message){
@@ -83,6 +83,35 @@ const save=()=>{
   }
  });
 };
+function volunteerOnboarding(profile){
+ const app=document.querySelector('#app');
+ if(!app)return;
+ app.innerHTML=`<main class="auth-screen"><section class="auth-card glass" style="max-width:540px;width:94vw"><h1>一伴一伴</h1><p>${profile?'申請已送出，等待管理員審核':'首次登入 · 建立志工個人資料'}</p>${profile?`<div style="padding:20px;background:#fff7ef;border-radius:16px">姓名：${safe(profile.name)}<p>管理員核准後，點選下方按鈕即可進入。</p></div><button class="btn yellow" data-action="volunteer-refresh">重新檢查審核結果</button>`:`<form id="volunteer-application" style="display:grid;gap:14px;text-align:left"><label>姓名<input name="name" maxlength="40" required value="${safe(signedInAccount?.name||'')}"></label><label>暱稱（選填）<input name="nickname" maxlength="30"></label><label>電話（選填）<input name="phone" type="tel" maxlength="25"></label><label>照護專長（選填）<select name="skill"><option value="">請選擇</option><option>散步</option><option>陪伴互動</option><option>環境清潔</option><option>餵食</option><option>其他</option></select></label><button class="btn yellow" type="submit">建立資料並送出審核</button></form>`}<p class="auth-error" id="volunteer-error"></p></section></main>`;
+}
+async function loadApplications(){
+ if(!cloud||!cloudAdmin)return;
+ try{
+  const snap=await cloud.sdk.getDocs(cloud.sdk.collection(cloud.fs,'teams','ebond-main','applications'));
+  cloudApplications=snap.docs.filter(d=>d.data().status==='pending').map(d=>({uid:d.id,...d.data()}));
+  if(page==='個人資料'&&profileTab==='團隊管理')render();
+ }catch(err){notify('待審核清單讀取失敗：'+err.message);}
+}
+async function approveApplication(uid,role){
+ if(!cloudAdmin||!cloud)throw Error('僅管理員可審核');
+ if(!['admin','member'].includes(role))throw Error('角色不正確');
+ const sdk=cloud.sdk,ref=sdk.doc(cloud.fs,'teams','ebond-main','applications',uid);
+ const doc=await sdk.getDocFromServer(ref);
+ if(!doc.exists()||doc.data().status!=='pending')throw Error('申請不存在或已處理');
+ const p=doc.data();
+ if(db.staff.some(x=>x.authUid===uid))throw Error('帳號已綁定志工');
+ const old=structuredClone(db.staff);
+ db.staff.push({id:'vol-'+uid,name:p.name,authUid:uid,joined:today,nickname:p.nickname||'',phone:p.phone||'',skill:p.skill||''});
+ save();await cloudPending;
+ if(cloudConflict){db.staff=old;throw Error('志工資料雲端儲存失敗，請先處理同步衝突');}
+ await sdk.setDoc(sdk.doc(cloud.fs,'teams','ebond-main','members',uid),{role,active:true});
+ await sdk.updateDoc(ref,{status:'approved'});
+ await Promise.all([refreshCloudMembers(),loadApplications()]);
+}
 async function connectCloud(){
  const session=++cloudSession;
  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
@@ -94,7 +123,12 @@ async function connectCloud(){
   const sdk=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
   const fs=sdk.getFirestore(authSdk.auth.app);
   const member=await sdk.getDocFromServer(sdk.doc(fs,'teams','ebond-main','members',current.uid));
-  if(!member.exists()||member.data().active!==true||!['admin','member'].includes(member.data().role))throw Error('此帳號尚未獲得 E-BOND 團隊授權');
+  if(!member.exists()||member.data().active!==true||!['admin','member'].includes(member.data().role)){
+   const appDoc=await sdk.getDocFromServer(sdk.doc(fs,'teams','ebond-main','applications',current.uid));
+   if(session!==cloudSession)return;
+   volunteerOnboarding(appDoc.exists()?appDoc.data():null);
+   return;
+  }
   if(session!==cloudSession)return;
   cloudAdmin=member.data().role==='admin';
   cloud={sdk,fs,uid:current.uid};
@@ -119,7 +153,7 @@ async function connectCloud(){
     catch(e){cloudIndicator('同步資料格式錯誤：'+e.message);}
    }
   },err=>{if(session===cloudSession){console.error('Firestore listener failed',err);cloudIndicator('即時監聽失敗：'+err.message);}});
-  if(cloudAdmin)await refreshCloudMembers();
+  if(cloudAdmin)await Promise.all([refreshCloudMembers(),loadApplications()]);
  }catch(e){if(session!==cloudSession)return;cloud=null;cloudReady=false;console.warn('Cloud connection',e);cloudIndicator('未連線：'+e.message);notify('雲端未連線：'+e.message);}
 }
 async function refreshCloudMembers(){
@@ -428,14 +462,7 @@ function profile(){
 @media(max-width:720px){.eb-team .eb-two{grid-template-columns:1fr}.eb-team .eb-member{grid-template-columns:1fr}.eb-team .eb-member .eb-role-options{padding-left:0}.eb-team .eb-heading{flex-wrap:wrap}.eb-team .eb-primary{width:100%}}
 </style>
 <div class="eb-team">
- <section class="eb-surface">
-  <div class="eb-heading"><div><h2>新增團隊成員</h2><p class="eb-muted">將已註冊帳號連結至志工資料，並指定使用權限。</p></div></div>
-  <form id="cloud-member-form" class="eb-form">
-   <div class="eb-two"><label class="eb-field">帳號 UID<input name="uid" required placeholder="貼上 Firebase Authentication UID" autocomplete="off"></label><label class="eb-field">對應志工<select name="staffId" required><option value="">選擇志工資料</option>${db.staff.map(s=>`<option value="${safe(s.id)}">${safe(s.name)}${s.authUid?' · 已綁定':''}</option>`).join('')}</select></label></div>
-   <div class="eb-field"><span>帳號權限</span><div class="eb-role-options"><label><input type="radio" name="role" value="member" checked> 一般成員</label><label><input type="radio" name="role" value="admin"> 管理員</label></div></div>
-   <button class="eb-primary" type="submit">新增並綁定帳號</button>
-  </form>
- </section>
+ <section class="eb-surface"><div class="eb-heading"><div><h2>待審核申請</h2><p class="eb-muted">志工首次登入後自行建立資料，管理員直接核准，不需 UID。</p></div><span class="eb-count">${cloudApplications.length} 筆</span></div><div class="eb-member-list">${cloudApplications.map(p=>`<article class="eb-member"><div><strong class="eb-name">${safe(p.name)}</strong><div class="eb-meta">${safe(p.email||'')} · ${safe(p.skill||'未填專長')}</div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select data-review-role="${safe(p.uid)}"><option value="member">一般成員</option><option value="admin">管理員</option></select><button type="button" class="eb-primary" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div></article>`).join('')||'<p class="eb-muted">目前沒有待審核申請</p>'}</div></section>
  <section class="eb-surface">
   <div class="eb-heading"><div><h2>團隊成員</h2><p class="eb-muted">可直接切換角色；帳號識別碼收合顯示，讓名單更容易閱讀。</p></div><span class="eb-count">${cloudMembers.length} 位成員</span></div>
   <div class="eb-member-list">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定志工';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結志工資料':'尚未連結志工資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-role-options"><label><input type="radio" name="role-${safe(m.uid)}" value="member" ${m.role==='member'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 成員</label><label><input type="radio" name="role-${safe(m.uid)}" value="admin" ${m.role==='admin'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 管理員</label></div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
@@ -900,6 +927,30 @@ function enterAccount(user){
  if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定')){loadSettings();loadWeatherSettings();}
  connectCloud();
 }
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='volunteer-application')return;
+ e.preventDefault();
+ const form=e.target,btn=form.querySelector('[type=submit]');btn.disabled=true;
+ try{
+  const auth=await firebaseAuth(),user=auth.auth.currentUser;
+  if(!user)throw Error('請重新登入');
+  const sdk=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
+  const f=new FormData(form);
+  const data={name:String(f.get('name')||'').trim(),nickname:String(f.get('nickname')||'').trim(),phone:String(f.get('phone')||'').trim(),skill:String(f.get('skill')||''),email:user.email||'',status:'pending'};
+  if(!data.name)throw Error('請輸入姓名');
+  await sdk.setDoc(sdk.doc(sdk.getFirestore(auth.auth.app),'teams','ebond-main','applications',user.uid),data);
+  volunteerOnboarding(data);
+ }catch(err){document.getElementById('volunteer-error').textContent='送出失敗：'+err.message;btn.disabled=false;}
+});
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-action="volunteer-refresh"],[data-action="volunteer-approve"]');if(!el)return;
+ e.preventDefault();
+ if(el.dataset.action==='volunteer-refresh'){connectCloud();return;}
+ if(!confirm('確定核准這位志工加入？'))return;
+ el.disabled=true;
+ try{await approveApplication(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');notify('已核准志工');}
+ catch(err){notify('審核失敗：'+err.message);el.disabled=false;}
+});
 document.addEventListener('change',async e=>{
  const el=e.target.closest('[data-action="member-role"]');if(!el)return;
  if(!cloudAdmin||!cloud)return;
