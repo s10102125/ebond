@@ -42,7 +42,7 @@ const save=()=>{
  });
 };
 async function connectCloud(){
- cloudReady=false;cloudAdmin=false;cloudMembers=[];
+ cloud=null;cloudReady=false;cloudAdmin=false;cloudMembers=[];
  try{
   const authSdk=await firebaseAuth();await authSdk.auth.authStateReady();
   const current=authSdk.auth.currentUser;
@@ -498,7 +498,7 @@ document.addEventListener('click',async e=>{
  if(a==='day-tasks'){modal={type:'day-tasks',date:v};render();}
  if(a==='add-date'){scheduleDate=v;modal={type:'new-task'};render();}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
- if(a==='cloud-upload'){if(!cloudReady){notify('請先連線雲端');return;}if(!confirm('將目前瀏覽器資料覆蓋到團隊共用雲端？此操作會影響所有成員，請先匯出 JSON 備份。'))return;save();await cloudPending;notify('已提交雲端寫入，請重新登入確認');return;}
+ if(a==='cloud-upload'){if(!cloudReady){notify('請先連線雲端');return;}if(!confirm('將目前瀏覽器資料覆蓋到團隊共用雲端？此操作會影響所有成員，請先匯出 JSON 備份。'))return;try{const payload=Object.fromEntries(sharedFields.map(k=>[k,structuredClone(db[k]||[])]));await cloud.sdk.setDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','data','shared'),{...payload,updatedAt:cloud.sdk.serverTimestamp()});db.demo=false;localStorage.setItem(storeKey,JSON.stringify(db));notify('資料已上傳雲端');}catch(err){notify('上傳失敗：'+err.message);}return;}
  if(a==='profile-tab'){profileTab=v;render();if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
  if(a==='profile-edit'){avatarEditor=null;pendingProfilePhoto=null;modal={type:'profile'};render();}
  if(a==='settings-open'){page='個人資料';profileTab='API 設定';render();loadSettings();loadWeatherSettings();}
