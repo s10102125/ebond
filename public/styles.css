@@ -666,3 +666,6 @@ body{scrollbar-width:auto}
 .staff-status-dot.status-2{background:#f38b65}
 .staff-status-dot.status-3{background:#f5a8c9}
 .staff-status-check{margin-left:auto;color:#9c6759}
+
+/* The All option has no status color dot. */
+.staff-status-option .staff-status-dot.status-0{display:none}
