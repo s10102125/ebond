@@ -736,7 +736,7 @@ body{scrollbar-width:auto}
 .volunteer-status-field{position:relative;display:block}
 .volunteer-status-label{display:block;margin-bottom:9px;font-weight:700}
 .volunteer-status-select{position:relative;width:100%}
-.volunteer-status-select>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;box-sizing:border-box;padding:12px 18px;background:#fffdfb;border:1px solid #e5cfc6;border-radius:16px;color:#76574f;cursor:pointer;user-select:none}
+.volunteer-status-select>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;box-sizing:border-box;padding:12px 30px 12px 18px;background:#fffdfb;border:1px solid #e5cfc6;border-radius:16px;color:#76574f;cursor:pointer;user-select:none}
 .volunteer-status-select>summary::-webkit-details-marker{display:none}
 .volunteer-status-select>summary svg{flex:none;transition:transform .15s}
 .volunteer-status-select[open]>summary svg{transform:rotate(180deg)}
