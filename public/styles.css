@@ -736,7 +736,7 @@ body{scrollbar-width:auto}
 .volunteer-status-field{position:relative;display:block}
 .volunteer-status-label{display:block;margin-bottom:9px;font-weight:700}
 .volunteer-status-select{position:relative;width:100%}
-.volunteer-status-select>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;box-sizing:border-box;padding:12px 30px 12px 18px;background:#fffdfb;border:1px solid #e5cfc6;border-radius:16px;color:#76574f;cursor:pointer;user-select:none}
+.volunteer-status-select>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;box-sizing:border-box;padding:12px 18px;background:#fffdfb;border:1px solid #e5cfc6;border-radius:16px;color:#76574f;cursor:pointer;user-select:none}
 .volunteer-status-select>summary::-webkit-details-marker{display:none}
 .volunteer-status-select>summary svg{flex:none;transition:transform .15s}
 .volunteer-status-select[open]>summary svg{transform:rotate(180deg)}
@@ -750,3 +750,8 @@ body{scrollbar-width:auto}
 .volunteer-status-choice input:focus-visible+span{outline:2px solid #a87968;outline-offset:-2px}
 .volunteer-status-check{display:none;position:absolute;right:15px;top:50%;transform:translateY(-50%);color:#8c675c;font-weight:800;pointer-events:none}
 .volunteer-status-choice input:checked~.volunteer-status-check{display:block}
+
+/* Match the volunteer-list status picker: same chevron spacing and selected check. */
+.volunteer-status-select>summary{padding-right:14px}
+.volunteer-status-choice input:checked+span{background:#fbe8e5;font-weight:700}
+.volunteer-status-check{right:15px;width:17px;height:17px;color:#9c6759;font-weight:normal}
