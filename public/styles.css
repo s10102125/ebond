@@ -728,3 +728,6 @@ body{scrollbar-width:auto}
 .brand .brand-home-link{display:flex;align-items:center;gap:inherit;width:max-content;max-width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;text-align:left;cursor:pointer;appearance:none;-webkit-appearance:none}
 .brand .brand-home-link:hover,.brand .brand-home-link:active{background:transparent;border:0;box-shadow:none;transform:none}
 .brand .brand-home-link:focus-visible{outline:2px solid #98796c;outline-offset:5px;border-radius:4px}
+
+/* Keep the clickable sidebar logo looking like plain branding. */
+.brand a.brand-home-link,.brand a.brand-home-link:link,.brand a.brand-home-link:visited,.brand a.brand-home-link:hover,.brand a.brand-home-link:active{text-decoration:none;color:inherit}
