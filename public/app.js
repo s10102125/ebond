@@ -124,11 +124,22 @@ async function refreshCloudMembers(){
   if(page==='個人資料'&&profileTab==='團隊管理')render();
  }catch(e){notify('讀取成員失敗：'+e.message);}
 }
-async function addCloudMember(uid,role){
+async function addCloudMember(uid,role,staffId){
  if(!cloud||!cloudAdmin)throw Error('只有管理員可以管理成員');
  if(!/^[a-zA-Z0-9_-]{8,128}$/.test(uid))throw Error('請輸入 Firebase Authentication 的使用者 UID');
  if(!['admin','member'].includes(role))throw Error('權限無效');
- await cloud.sdk.setDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','members',uid),{role,active:true});
+ if(!db.staff.some(s=>s.id===staffId))throw Error('請選擇對應的志工資料');
+ const other=db.staff.find(s=>s.authUid===uid&&s.id!==staffId);
+ if(other)throw Error('這個帳號已綁定其他志工：'+other.name);
+ const chosen=db.staff.find(s=>s.id===staffId);
+ if(chosen.authUid&&chosen.authUid!==uid)throw Error('這位志工已綁定另一個帳號');
+ const ref=cloud.sdk.doc(cloud.fs,'teams','ebond-main','members',uid);
+ await cloud.sdk.setDoc(ref,{role,active:true});
+ const before=db.staff.map(s=>({...s}));
+ for(const s of db.staff)if(s.id===staffId)s.authUid=uid;
+ save();
+ await cloudPending;
+ if(cloudConflict){db.staff=before;throw Error('志工綁定未成功同步，請先處理雲端版本衝突');}
  await refreshCloudMembers();
 }
 
@@ -377,7 +388,7 @@ function profile(){
  const mine=db.tasks.filter(t=>t.staffId==='s1'), completed=mine.filter(t=>t.status==='已完成'), thisMonth=completed.filter(t=>t.date.startsWith(today.slice(0,7)));
  const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','API 設定','資料備份',...(cloudAdmin?['團隊管理']:[])].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
  if(profileTab==='API 設定'||profileTab==='Gemini AI 設定')return top+geminiSettings()+weatherSettingsMarkup();
- if(profileTab==='團隊管理'&&cloudAdmin)return top+`<div class="glass panel"><h2>團隊成員管理</h2><p class="description">成員必須先註冊 E-BOND。請從 Firebase Authentication 複製對方的 UID；只有管理員能設定權限。</p><form id="cloud-member-form"><label>Firebase UID<input name="uid" required placeholder="貼上成員的 Firebase UID"></label><label>權限<select name="role"><option value="member">一般成員（可編輯照護資料）</option><option value="admin">管理員（可管理成員）</option></select></label><button class="btn yellow" type="submit">新增／更新成員</button></form><h3>現有成員</h3><div>${cloudMembers.map(m=>`<p><code>${safe(m.uid)}</code> · ${safe(m.role)} · ${m.active?'啟用':'停用'}</p>`).join('')||'尚未載入成員'}</div></div>`;
+ if(profileTab==='團隊管理'&&cloudAdmin)return top+`<div class="glass panel"><h2>團隊成員管理</h2><p class="description">每個帳號對應一筆志工資料。先讓成員註冊，再貼上 Firebase UID 並選擇志工。權限可直接在下方勾選變更。</p><form id="cloud-member-form" style="display:grid;gap:14px;max-width:740px"><label>Firebase UID<input name="uid" required placeholder="貼上已註冊帳號的 Firebase UID"></label><label>對應志工<select name="staffId" required><option value="">請選擇志工</option>${db.staff.map(s=>`<option value="${safe(s.id)}">${safe(s.name)}${s.authUid?'（已綁定）':''}</option>`).join('')}</select></label><fieldset style="border:1px solid #eadfd8;border-radius:12px;padding:12px"><legend>帳號權限（擇一）</legend><label style="margin-right:24px"><input type="radio" name="role" value="member" checked> 一般成員</label><label><input type="radio" name="role" value="admin"> 管理員</label></fieldset><button class="btn yellow" type="submit">儲存帳號與志工綁定</button></form><h3 style="margin-top:24px">現有成員</h3><div style="display:grid;gap:12px">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;border:1px solid #eee0d8;border-radius:12px;padding:12px"><div style="flex:1;min-width:180px"><strong>${safe(person?.name||'尚未綁定志工')}</strong><div style="font-size:12px;overflow-wrap:anywhere">${safe(m.uid)}</div><small>${m.active?'已啟用':'已停用'}</small></div><label><input type="radio" name="role-${safe(m.uid)}" value="member" ${m.role==='member'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 成員</label><label><input type="radio" name="role-${safe(m.uid)}" value="admin" ${m.role==='admin'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 管理員</label></div>`}).join('')||'尚未載入成員'}</div></div>`;
  if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
  return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2><p class="description">您的基本資訊與聯絡方式</p></div>${button('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><p class="description">維護帳號設定與登入資訊</p><div><small>使用帳號</small><p>${safe(db.user.email)}</p><span class="tiny muted">帳號由 Firebase Authentication 管理</span></div><div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div><div class="account-delete-section"><small>註銷帳號</small><p class="tiny muted">永久刪除 Firebase 登入帳號及此瀏覽器中的個人工作台資料。無法復原。</p><button type="button" class="btn account-delete-button" data-action="account-delete">註銷我的帳號</button></div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><p class="description">近期參與狀況與個人服務進度</p><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details><p class="footnote">一伴一伴，把每一份陪伴都好好記下。</p>`;
 }
@@ -837,11 +848,24 @@ function enterAccount(user){
  if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定')){loadSettings();loadWeatherSettings();}
  connectCloud();
 }
+document.addEventListener('change',async e=>{
+ const el=e.target.closest('[data-action="member-role"]');if(!el)return;
+ if(!cloudAdmin||!cloud)return;
+ const uid=el.dataset.id,role=el.value;
+ const member=cloudMembers.find(m=>m.uid===uid);
+ if(!member||member.role===role)return;
+ if(uid===cloud.uid&&role!=='admin'){notify('不可移除自己最後的管理員權限');render();return;}
+ if(!confirm('確定將此帳號權限變更為'+(role==='admin'?'管理員':'一般成員')+'？')){render();return;}
+ try{
+  await cloud.sdk.updateDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','members',uid),{role});
+  await refreshCloudMembers();notify('成員權限已更新');
+ }catch(err){notify('權限更新失敗：'+err.message);render();}
+});
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='cloud-member-form')return;
  e.preventDefault();
  const form=e.target,btn=form.querySelector('[type=submit]');btn.disabled=true;
- try{const f=new FormData(form);await addCloudMember(String(f.get('uid')||'').trim(),String(f.get('role')||''));notify('成員權限已更新');}
+ try{const f=new FormData(form);await addCloudMember(String(f.get('uid')||'').trim(),String(f.get('role')||''),String(f.get('staffId')||''));notify('成員權限已更新');}
  catch(err){notify('新增成員失敗：'+err.message);}
  finally{btn.disabled=false;}
 });
