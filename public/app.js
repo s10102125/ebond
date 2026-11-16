@@ -403,9 +403,11 @@ function profile(){
 .eb-team .eb-field{display:grid;gap:8px;font-size:13px;font-weight:600;color:#735d57}
 .eb-team .eb-field input,.eb-team .eb-field select{width:100%;min-width:0;height:46px;border:1px solid #e9ddd7;border-radius:12px;padding:0 14px;background:#fff;color:#584844;font:inherit;font-weight:400;outline:none}
 .eb-team .eb-field input:focus,.eb-team .eb-field select:focus{border-color:#d5a9a0;box-shadow:0 0 0 3px #f6e5e2}
-.eb-team .eb-role-options{display:flex;gap:10px;flex-wrap:wrap}
-.eb-team .eb-role-options label{cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 17px;border:1px solid #eadfd9;border-radius:12px;background:#fff;font-size:13px;color:#6e5851}
-.eb-team input[type=radio]{accent-color:#c8897e}
+.eb-team .eb-role-options{display:flex;flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;width:100%}
+.eb-team .eb-role-options label{cursor:pointer;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center;gap:9px;flex:0 0 auto!important;width:auto!important;min-width:125px;max-width:none!important;min-height:46px;padding:10px 18px;border:1px solid #eadfd9;border-radius:12px;background:#fff;font-size:14px;font-weight:500;line-height:1.4;color:#6e5851;white-space:nowrap!important;writing-mode:horizontal-tb!important;word-break:keep-all!important;letter-spacing:normal!important}
+.eb-team .eb-role-options label:has(input:checked){background:#fff5ed;border-color:#d5a49b;color:#80564d}
+.eb-team .eb-role-options input[type=radio]{appearance:auto!important;accent-color:#c8897e;display:inline-block!important;position:static!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;margin:0!important;padding:0!important;flex:0 0 17px!important;vertical-align:middle}
+.eb-team .eb-member .eb-role-options{width:auto;justify-content:flex-end}
 .eb-team .eb-primary{border:0;border-radius:12px;padding:13px 25px;background:#f4d783;color:#6a4e31;font-weight:700;cursor:pointer;justify-self:start}
 .eb-team .eb-member-list{display:grid;gap:12px}
 .eb-team .eb-member{border:1px solid #efe7e2;background:#fff;border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}
