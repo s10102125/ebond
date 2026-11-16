@@ -723,3 +723,8 @@ body{scrollbar-width:auto}
 .availability-grid .availability-day:has(input:checked):hover{border-color:#76574f}
 .availability-grid .availability-day:has(input:focus-visible){outline:3px solid #a87968;outline-offset:3px}
 @media(max-width:760px){.availability-grid{gap:10px}.availability-grid .availability-day{min-width:112px;height:42px;padding:0 14px}}
+
+/* Brand acts as a home link without changing the logo appearance. */
+.brand .brand-home-link{display:flex;align-items:center;gap:inherit;width:max-content;max-width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;text-align:left;cursor:pointer;appearance:none;-webkit-appearance:none}
+.brand .brand-home-link:hover,.brand .brand-home-link:active{background:transparent;border:0;box-shadow:none;transform:none}
+.brand .brand-home-link:focus-visible{outline:2px solid #98796c;outline-offset:5px;border-radius:4px}
