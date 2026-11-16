@@ -938,8 +938,7 @@ async function startAccount(){
  }catch(err){authScreen('login','目前無法連接登入服務，請稍後重新整理。');}
 }
 
-startAccount();
-})();
+;
 
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-action="cloud-upload"]');if(!el)return;
@@ -971,3 +970,6 @@ document.addEventListener('click',async e=>{
   return;
  }
 },true);
+
+startAccount();
+})();
