@@ -712,3 +712,14 @@ body{scrollbar-width:auto}
 .availability-grid .availability-day:hover{border-color:#cba99d}
 .availability-grid .availability-day:has(input:focus-visible){outline:3px solid #a87968;outline-offset:3px}
 @media(max-width:1200px){.availability-grid .availability-day{min-width:92px}}
+
+/* Volunteer service dates: uniform pink pill buttons, aligned with care-ability choices. */
+.availability-grid{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px;overflow:visible}
+.availability-grid .availability-day{position:relative;display:inline-flex;flex:0 0 auto;min-width:126px;min-height:0;height:46px;box-sizing:border-box;align-items:center;justify-content:center;padding:0 20px;margin:0;background:#fac9dc;border:2px solid transparent;border-radius:999px;box-shadow:none;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.availability-grid .availability-day strong{margin:0;padding:0;background:transparent;color:#70564b;font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap}
+.availability-grid .availability-day input[type="checkbox"]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.availability-grid .availability-day:has(input:checked){background:#fac9dc;border-color:#76574f;box-shadow:inset 0 0 0 2px #fff7f8}
+.availability-grid .availability-day:hover{background:#f8bfd4;border-color:#b98c96}
+.availability-grid .availability-day:has(input:checked):hover{border-color:#76574f}
+.availability-grid .availability-day:has(input:focus-visible){outline:3px solid #a87968;outline-offset:3px}
+@media(max-width:760px){.availability-grid{gap:10px}.availability-grid .availability-day{min-width:112px;height:42px;padding:0 14px}}
