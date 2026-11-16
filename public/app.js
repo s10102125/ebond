@@ -28,7 +28,7 @@ function read(){try{const d=JSON.parse(localStorage.getItem(storeKey));if(d&&Arr
 let db=read(),page='首頁',filter='全部',scope='我的任務',section='staff',search='',modal=null,aiDraft=null,aiBusy=false,scheduleDate=today;
 const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve();
+let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='';
 const sharedFields=['dogs','staff','tasks','records','history'];
 const save=()=>{
  if(guestMode)return;
@@ -331,7 +331,7 @@ function profile(){
  const top=`${title('個人帳號管理','管理個人資訊與 AI 設定，讓每一次服務都安心順利。')}<div class="management-tabs">${['個人資料','API 設定','資料備份',...(cloudAdmin?['團隊管理']:[])].map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div>`;
  if(profileTab==='API 設定'||profileTab==='Gemini AI 設定')return top+geminiSettings()+weatherSettingsMarkup();
  if(profileTab==='團隊管理'&&cloudAdmin)return top+`<div class="glass panel"><h2>團隊成員管理</h2><p class="description">成員必須先註冊 E-BOND。請從 Firebase Authentication 複製對方的 UID；只有管理員能設定權限。</p><form id="cloud-member-form"><label>Firebase UID<input name="uid" required placeholder="貼上成員的 Firebase UID"></label><label>權限<select name="role"><option value="member">一般成員（可編輯照護資料）</option><option value="admin">管理員（可管理成員）</option></select></label><button class="btn yellow" type="submit">新增／更新成員</button></form><h3>現有成員</h3><div>${cloudMembers.map(m=>`<p><code>${safe(m.uid)}</code> · ${safe(m.role)} · ${m.active?'啟用':'停用'}</p>`).join('')||'尚未載入成員'}</div></div>`;
- if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin&&!cloudBusy?button('初始化 Firestore 示範資料','cloud-upload','btn primary'):''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
+ if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、志工、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
  return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2><p class="description">您的基本資訊與聯絡方式</p></div>${button('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><p class="description">維護帳號設定與登入資訊</p><div><small>使用帳號</small><p>${safe(db.user.email)}</p><span class="tiny muted">帳號由 Firebase Authentication 管理</span></div><div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div><div class="account-delete-section"><small>註銷帳號</small><p class="tiny muted">永久刪除 Firebase 登入帳號及此瀏覽器中的個人工作台資料。無法復原。</p><button type="button" class="btn account-delete-button" data-action="account-delete">註銷我的帳號</button></div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><p class="description">近期參與狀況與個人服務進度</p><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details><p class="footnote">一伴一伴，把每一份陪伴都好好記下。</p>`;
 }
 function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini API 設定</h2><p class="description">設定全站共用的 Gemini，讓所有照護夥伴都能使用 AI 排程。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?'讀取設定中…':apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" value="${apiSettings.configured?MASKED_API_KEY:''}" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；輸入新金鑰以更新':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.7-flash"><option value="gemini-3.5-flash"><option value="gemini-3.5-flash-lite"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'輸入框中的圓點僅代表金鑰已設定，不會顯示真正的金鑰。從此頁儲存的金鑰可能在 Render 重新部署後消失；請在 Render 設定 GEMINI_API_KEY 才能跨部署保留。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與志工可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
@@ -499,31 +499,7 @@ document.addEventListener('click',async e=>{
  if(a==='day-tasks'){modal={type:'day-tasks',date:v};render();}
  if(a==='add-date'){scheduleDate=v;modal={type:'new-task'};render();}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
- if(a==='cloud-upload'){
-  if(!cloudReady||!cloudAdmin){notify('請先以管理員身分連線雲端');return;}
-  if(cloudBusy){notify('雲端初始化進行中，請稍候');return;}
-  if(!confirm('確定以目前瀏覽器的示範資料初始化 Firestore？請先保留 JSON 備份。若雲端已有資料，系統不會覆蓋。'))return;
-  cloudBusy=true;render();
-  try{
-   const sdk=cloud.sdk,ref=sdk.doc(cloud.fs,'teams','ebond-main','data','shared');
-   const payload=Object.fromEntries(sharedFields.map(k=>[k,structuredClone(db[k]||[])]));
-   const marker='init-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-   const result=await sdk.runTransaction(cloud.fs,async tx=>{
-    const existing=await tx.get(ref);
-    if(existing.exists())return 'exists';
-    tx.set(ref,{...payload,updatedAt:sdk.serverTimestamp(),verificationMarker:marker});
-    return 'created';
-   });
-   const verified=await sdk.getDocFromServer(ref);
-   if(!verified.exists())throw Error('伺服器未找到共用資料文件');
-   if(result==='created'&&verified.data().verificationMarker!==marker)throw Error('伺服器資料驗證不一致，請停止操作並回報');
-   if(!sharedFields.every(k=>Array.isArray(verified.data()[k])))throw Error('伺服器資料欄位不完整');
-   if(result==='exists'){notify('已在 Firestore 伺服器找到共用資料，沒有覆蓋');}
-   else{db.demo=false;localStorage.setItem(storeKey,JSON.stringify(db));notify('Firestore 伺服器已確認初始化成功');}
-  }catch(err){console.error('Firestore initialization verification failed',err);notify('雲端初始化／驗證失敗：'+err.message);}
-  finally{cloudBusy=false;render();}
-  return;
- }
+ 
  if(a==='profile-tab'){profileTab=v;render();if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
  if(a==='profile-edit'){avatarEditor=null;pendingProfilePhoto=null;modal={type:'profile'};render();}
  if(a==='settings-open'){page='個人資料';profileTab='API 設定';render();loadSettings();loadWeatherSettings();}
@@ -964,3 +940,34 @@ async function startAccount(){
 
 startAccount();
 })();
+
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-action="cloud-upload"]');if(!el)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const a='cloud-upload';
+ if(a==='cloud-upload'){
+  if(!cloudReady||!cloudAdmin){notify('請先以管理員身分連線雲端');return;}
+  if(cloudBusy){notify('雲端初始化進行中，請稍候');return;}
+  if(!window.confirm('確定以目前瀏覽器的示範資料初始化 Firestore？請先保留 JSON 備份。若雲端已有資料，系統不會覆蓋。'))return;
+  cloudBusy=true;cloudStatus='正在連線 Firestore 伺服器…';render();
+  try{
+   const sdk=cloud.sdk,ref=sdk.doc(cloud.fs,'teams','ebond-main','data','shared');
+   const payload=Object.fromEntries(sharedFields.map(k=>[k,structuredClone(db[k]||[])]));
+   const marker='init-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+   const result=await sdk.runTransaction(cloud.fs,async tx=>{
+    const existing=await tx.get(ref);
+    if(existing.exists())return 'exists';
+    tx.set(ref,{...payload,updatedAt:sdk.serverTimestamp(),verificationMarker:marker});
+    return 'created';
+   });
+   cloudStatus='正在從伺服器驗證資料…';render();const verified=await sdk.getDocFromServer(ref);
+   if(!verified.exists())throw Error('伺服器未找到共用資料文件');
+   if(result==='created'&&verified.data().verificationMarker!==marker)throw Error('伺服器資料驗證不一致，請停止操作並回報');
+   if(!sharedFields.every(k=>Array.isArray(verified.data()[k])))throw Error('伺服器資料欄位不完整');
+   if(result==='exists'){cloudStatus='已在 Firestore 伺服器找到共用資料，沒有覆蓋';notify(cloudStatus);}
+   else{db.demo=false;localStorage.setItem(storeKey,JSON.stringify(db));cloudStatus='Firestore 伺服器已確認初始化成功';notify(cloudStatus);}
+  }catch(err){console.error('Firestore initialization verification failed',err);cloudStatus='雲端初始化／驗證失敗：'+err.message;notify(cloudStatus);}
+  finally{cloudBusy=false;render();}
+  return;
+ }
+},true);
