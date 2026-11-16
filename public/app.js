@@ -28,21 +28,59 @@ function read(){try{const d=JSON.parse(localStorage.getItem(storeKey));if(d&&Arr
 let db=read(),page='首頁',filter='全部',scope='我的任務',section='staff',search='',modal=null,aiDraft=null,aiBusy=false,scheduleDate=today;
 const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='';
+let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudSession=0;
 const sharedFields=['dogs','staff','tasks','records','history'];
+function cloudIndicator(message){
+ cloudStatus=message;
+ let el=document.getElementById('cloud-sync-indicator');
+ if(!el){el=document.createElement('div');el.id='cloud-sync-indicator';el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:16px;left:16px;z-index:99999;background:#fff;color:#493e36;border:1px solid #c8bdb3;border-radius:10px;padding:9px 13px;max-width:min(360px,85vw);font:13px system-ui;box-shadow:0 3px 14px #0002';document.body.appendChild(el);}
+ el.textContent='雲端同步：'+message;
+}
+function cloudVersion(data){return typeof data.revision==='number'?data.revision:0;}
+function applyCloudData(data){
+ if(!sharedFields.every(k=>Array.isArray(data[k])))throw Error('雲端資料格式不完整');
+ for(const k of sharedFields)db[k]=structuredClone(data[k]);
+ db.demo=false;normalize();
+ try{localStorage.setItem(storeKey,JSON.stringify(db));}catch{}
+}
 const save=()=>{
  if(guestMode)return;
  try{localStorage.setItem(storeKey,JSON.stringify(db));}catch(e){notify('本機儲存失敗：'+e.message);}
  if(!cloudReady||!cloud)return;
+ if(cloudConflict){cloudIndicator('版本衝突：請先匯出 JSON 備份，再重新整理取得最新資料');return;}
+ const session=cloudSession,client=cloud;
  const snapshot=Object.fromEntries(sharedFields.map(k=>[k,structuredClone(db[k]||[])]));
+ cloudDirty++;cloudIndicator('正在儲存…');
  cloudPending=cloudPending.catch(()=>{}).then(async()=>{
+  if(session!==cloudSession||client!==cloud)return;
   try{
-   await cloud.sdk.setDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','data','shared'),{...snapshot,updatedAt:cloud.sdk.serverTimestamp()},{merge:true});
-  }catch(e){console.error('Firestore save failed',e);notify('雲端儲存失敗，請檢查網路與團隊權限');}
+   const ref=client.sdk.doc(client.fs,'teams','ebond-main','data','shared');
+   const expected=cloudRevision;
+   const next=await client.sdk.runTransaction(client.fs,async tx=>{
+    const doc=await tx.get(ref);
+    if(!doc.exists())throw Error('共用資料不存在，已停止寫入');
+    const current=cloudVersion(doc.data());
+    if(expected===null||current!==expected){const error=Error('其他成員已更新雲端資料，為避免覆蓋已停止儲存');error.code='ebond/conflict';throw error;}
+    tx.update(ref,{...snapshot,revision:current+1,updatedAt:client.sdk.serverTimestamp()});
+    return current+1;
+   });
+   if(session!==cloudSession)return;
+   cloudRevision=next;
+   cloudDirty=Math.max(0,cloudDirty-1);
+   cloudIndicator(cloudDirty?'正在儲存…':'已同步至 Firestore');
+  }catch(e){
+   if(session!==cloudSession)return;
+   console.error('Firestore save failed',e);
+   cloudConflict=true;cloudDirty=0;
+   cloudIndicator(e.code==='ebond/conflict'?'版本衝突：請匯出 JSON 備份，重新整理後再編輯':'儲存失敗：'+e.message+'。請先匯出 JSON 備份');
+   notify('雲端未儲存，請先匯出 JSON 備份');
+  }
  });
 };
 async function connectCloud(){
- cloud=null;cloudReady=false;cloudAdmin=false;cloudMembers=[];
+ const session=++cloudSession;
+ if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
+ cloud=null;cloudReady=false;cloudAdmin=false;cloudMembers=[];cloudRevision=null;cloudDirty=0;cloudConflict=false;
  try{
   const authSdk=await firebaseAuth();await authSdk.auth.authStateReady();
   const current=authSdk.auth.currentUser;
@@ -51,23 +89,32 @@ async function connectCloud(){
   const fs=sdk.getFirestore(authSdk.auth.app);
   const member=await sdk.getDocFromServer(sdk.doc(fs,'teams','ebond-main','members',current.uid));
   if(!member.exists()||member.data().active!==true||!['admin','member'].includes(member.data().role))throw Error('此帳號尚未獲得 E-BOND 團隊授權');
+  if(session!==cloudSession)return;
   cloudAdmin=member.data().role==='admin';
   cloud={sdk,fs,uid:current.uid};
   const ref=sdk.doc(fs,'teams','ebond-main','data','shared');
   const remote=await sdk.getDocFromServer(ref);
+  if(session!==cloudSession)return;
   if(remote.exists()){
-   const data=remote.data();
-   if(!sharedFields.every(k=>Array.isArray(data[k])))throw Error('雲端資料格式不完整，已停止同步以保護資料');
-   for(const k of sharedFields)db[k]=data[k];
-   db.demo=false;normalize();
-   try{localStorage.setItem(storeKey,JSON.stringify(db));}catch{}
+   applyCloudData(remote.data());
+   cloudRevision=cloudVersion(remote.data());
+   cloudIndicator('已連線，資料已載入');
   }else{
-   // Never upload demo data automatically. Import existing data explicitly.
+   cloudIndicator('雲端尚無資料，請由管理員初始化');
    notify('雲端尚無資料，請到「資料備份」選擇首次上傳');
   }
   cloudReady=true;render();
+  cloudUnsubscribe=sdk.onSnapshot(ref,{includeMetadataChanges:false},snap=>{
+   if(session!==cloudSession||!snap.exists()||snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
+   const data=snap.data(),revision=cloudVersion(data);
+   if(cloudDirty||cloudConflict)return;
+   if(cloudRevision===null||revision>cloudRevision){
+    try{applyCloudData(data);cloudRevision=revision;cloudIndicator('已收到其他裝置的更新');render();}
+    catch(e){cloudIndicator('同步資料格式錯誤：'+e.message);}
+   }
+  },err=>{if(session===cloudSession){console.error('Firestore listener failed',err);cloudIndicator('即時監聽失敗：'+err.message);}});
   if(cloudAdmin)await refreshCloudMembers();
- }catch(e){cloud=null;cloudReady=false;console.warn('Cloud connection',e);notify('雲端未連線：'+e.message);}
+ }catch(e){if(session!==cloudSession)return;cloud=null;cloudReady=false;console.warn('Cloud connection',e);cloudIndicator('未連線：'+e.message);notify('雲端未連線：'+e.message);}
 }
 async function refreshCloudMembers(){
  if(!cloud||!cloudAdmin)return;
