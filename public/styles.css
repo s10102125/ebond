@@ -839,3 +839,12 @@ body{scrollbar-width:auto}
 .dog-photo-info{flex:1;min-width:190px}
 .dog-photo-info .description{line-height:1.7;margin:0 0 12px}
 .dog-photo-picker:focus-within .dog-photo-preview{outline:2px solid #9c6759;outline-offset:3px}
+
+/* Keep the dog management page anchored exactly like care personnel management. */
+.dog-management-page{position:relative;isolation:isolate;padding-bottom:10px;color:#674c47}
+.dog-management-page>.heading,.figma-volunteer>.heading{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 22px;padding:0;gap:20px}
+.dog-management-page>.heading h1,.figma-volunteer>.heading h1{font-size:36px;line-height:1.4;font-weight:800;margin:0 0 2px}
+.dog-management-page>.heading p:empty,.figma-volunteer>.heading p:empty{display:none}
+.dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{display:flex;align-items:center;gap:8px;margin:0 0 26px;padding:0}
+.dog-management-page>.dog-management-panel{margin-top:0}
+@media(max-width:600px){.dog-management-page>.heading,.figma-volunteer>.heading{margin-bottom:18px}.dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{margin-bottom:18px}}
