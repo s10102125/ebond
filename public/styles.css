@@ -848,3 +848,7 @@ body{scrollbar-width:auto}
 .dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{display:flex;align-items:center;gap:8px;margin:0 0 26px;padding:0}
 .dog-management-page>.dog-management-panel{margin-top:0}
 @media(max-width:600px){.dog-management-page>.heading,.figma-volunteer>.heading{margin-bottom:18px}.dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{margin-bottom:18px}}
+
+/* Match dog content's vertical start to care personnel summary cards. */
+@media(min-width:801px){.dog-management-page>.dog-management-panel{margin-top:32px}}
+@media(max-width:800px){.dog-management-page>.dog-management-panel{margin-top:14px}}
