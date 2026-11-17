@@ -860,3 +860,8 @@ html{scrollbar-gutter:stable}
  .app[data-page="資料管理"]>.main{margin-left:232px;min-width:0;}
  .app[data-page="資料管理"]>.sidebar .brand,.app[data-page="資料管理"]>.sidebar .nav,.app[data-page="資料管理"]>.sidebar .user-mini{margin-left:0;margin-right:0}
 }
+
+/* Uniform single-line control height in add/edit dog dialog. */
+#entity-form .field input:not([type="hidden"]),#entity-form .field select,#entity-form .dog-size-select>summary{height:52px;min-height:52px;box-sizing:border-box;border-radius:16px;padding-top:0;padding-bottom:0;display:flex;align-items:center}
+#entity-form .field textarea{height:auto;min-height:85px}
+#entity-form .dog-size-select>summary{padding-left:18px;padding-right:18px}
