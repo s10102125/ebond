@@ -755,3 +755,6 @@ body{scrollbar-width:auto}
 .volunteer-status-select>summary{padding-right:14px}
 .volunteer-status-choice input:checked+span{background:#fbe8e5;font-weight:700}
 .volunteer-status-check{right:15px;width:17px;height:17px;color:#9c6759;font-weight:normal}
+
+/* Emphasize the sidebar brand name without changing layout or link behavior. */
+.sidebar .brand-home-link .brand-word{font-weight:700}
