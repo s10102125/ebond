@@ -758,3 +758,41 @@ body{scrollbar-width:auto}
 
 /* Emphasize the sidebar brand name without changing layout or link behavior. */
 .sidebar .brand-home-link .brand-word{font-weight:700}
+
+/* Figma AI for pets / 資料管理｜志工資料｜Desktop 1440.
+   Visual-only overrides: preserve filtering, forms, navigation, statistics and data. */
+.figma-volunteer{--figma-ink:#674c47;--figma-muted:#7a6e6b;--figma-track:#f0e5e0;color:var(--figma-ink);position:relative;isolation:isolate;padding-bottom:10px}
+.figma-volunteer:before{content:"";position:absolute;inset:-24px -24px 0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 85% 12%,rgba(245,217,128,.18),transparent 32%),radial-gradient(circle at 12% 67%,rgba(254,189,216,.17),transparent 30%)}
+.figma-volunteer .summary-four{grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin:32px 0 28px}
+.figma-volunteer .volunteer-summary-link{border-radius:16px}
+.figma-volunteer .compact-metric{height:104px;min-height:104px;box-sizing:border-box;border:1.4px solid rgba(255,255,255,.9);border-radius:16px;background:rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(102,77,71,.10);padding:13px 17px}
+.figma-volunteer .compact-metric.dark{background:rgba(255,255,255,.7);color:var(--figma-ink)}
+.figma-volunteer .compact-metric-top{gap:10px;align-items:flex-start}
+.figma-volunteer .compact-metric-top>strong{font-size:33px;line-height:1.3;color:var(--figma-ink);min-width:72px}
+.figma-volunteer .compact-metric-top b{font-size:14px;color:var(--figma-ink)}
+.figma-volunteer .compact-metric-top p{font-size:11px;color:var(--figma-muted);margin-top:7px}
+.figma-volunteer .compact-metric .progress{height:6px;background:var(--figma-track);border-radius:6px;margin-top:11px}
+.figma-volunteer .volunteer-layout{grid-template-columns:minmax(0,720fr) minmax(0,334fr);gap:26px;align-items:start;margin-bottom:28px}
+.figma-volunteer .volunteer-list{margin-top:46px;min-height:550px;padding:0 0 24px;border:1.4px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(102,77,71,.1)}
+.figma-volunteer .volunteer-list .panel-heading{padding:18px 24px 12px;align-items:center}
+.figma-volunteer .volunteer-list .panel-heading h2{font-size:20px;line-height:1.4}
+.figma-volunteer .volunteer-list .panel-heading .btn{min-height:38px;padding:8px 19px;border-radius:13px;font-size:13px}
+.figma-volunteer .volunteer-tools{gap:14px;padding:20px 24px 0;align-items:center}
+.figma-volunteer .volunteer-search-box{min-height:40px;flex:0 1 300px;border-radius:12px}
+.figma-volunteer .volunteer-tools .search{max-width:none;width:100%;font-size:12px}
+.figma-volunteer .staff-status-picker{flex:0 0 148px}
+.figma-volunteer .staff-status-picker>summary{min-height:40px;border-radius:12px}
+.figma-volunteer .filter-bar{padding:18px 24px 10px;gap:10px}
+.figma-volunteer .volunteer-table{font-size:12px}
+.figma-volunteer .volunteer-table th{height:36px;font-weight:600;font-size:11px;background:rgba(248,242,233,.68);color:var(--figma-muted)}
+.figma-volunteer .volunteer-table td{height:72px}
+.figma-volunteer .person-link{gap:15px}
+.figma-volunteer .person-link strong{font-size:14px}
+.figma-volunteer .side-stack{gap:20px}
+.figma-volunteer .side-card{border:1.4px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(102,77,71,.1);padding:20px}
+.figma-volunteer .side-card h2{font-size:18px;color:var(--figma-ink)}
+.figma-volunteer .priority-row{margin-top:17px}
+.figma-volunteer .weekly-card{border:1.4px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(102,77,71,.1);padding:22px 24px}
+@media(max-width:1100px){.figma-volunteer .summary-four{gap:14px}.figma-volunteer .volunteer-layout{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:18px}.figma-volunteer .volunteer-list{margin-top:24px}}
+@media(max-width:800px){.figma-volunteer .summary-four{grid-template-columns:repeat(2,minmax(0,1fr))}.figma-volunteer .volunteer-layout{grid-template-columns:1fr}.figma-volunteer .volunteer-list{margin-top:0}.figma-volunteer .volunteer-tools{flex-wrap:wrap}.figma-volunteer .volunteer-search-box{flex:1 1 220px}.figma-volunteer .side-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.figma-volunteer .summary-four{gap:10px}.figma-volunteer .compact-metric{padding:11px;height:104px}.figma-volunteer .compact-metric-top>strong{font-size:27px;min-width:0}.figma-volunteer .compact-metric-top b{font-size:12px}.figma-volunteer .side-stack{grid-template-columns:1fr}.figma-volunteer .volunteer-tools{padding:12px 15px 0}.figma-volunteer .volunteer-list .panel-heading{padding:15px}.figma-volunteer .filter-bar{padding-left:15px;padding-right:15px}}
