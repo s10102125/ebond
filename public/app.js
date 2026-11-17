@@ -506,13 +506,13 @@ function profile(){
 .eb-team .eb-role-menu button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#745d54;font-size:13px;cursor:pointer}
 .eb-team .eb-role-menu button:hover,.eb-team .eb-role-menu button:focus-visible{background:#fbf0e9;outline:none}
 .eb-team .eb-role-menu button[aria-selected=true]{background:#f5e6dc;color:#855c4c;font-weight:700}
-.eb-team .eb-review-reload{display:inline-flex;align-items:center;justify-content:center;height:36px!important;padding:0 17px!important;border:1px solid #eaded8!important;border-radius:999px!important;background:#fff!important;color:#745c54!important;font-size:12px!important;font-weight:600!important;cursor:pointer}
+.eb-team .eb-review-reload{display:inline-flex;align-items:center;justify-content:center;width:38px!important;height:38px!important;padding:0!important;border:1px solid #eaded8!important;border-radius:999px!important;background:#fff!important;color:#745c54!important;font-size:12px!important;font-weight:600!important;cursor:pointer}
 .eb-team .eb-review-empty{padding:34px 16px;text-align:center;color:#a18d86;font-size:13px;border:1px dashed #eadfd9;border-radius:16px}
 @media(max-width:760px){.eb-team .eb-review-card{grid-template-columns:1fr;padding:18px;gap:16px}.eb-team .eb-review-actions{justify-content:stretch}.eb-team .eb-review-role,.eb-team .eb-review-approve{flex:1;min-width:0!important}.eb-team .eb-review-person{align-items:flex-start}}
 </style>
 <div class="eb-team">
  <section class="eb-surface">
-  <div class="eb-heading"><div><h2>待審核申請</h2><p class="eb-muted">新照護人員的申請會顯示在這裡，選擇權限後即可核准。</p></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="eb-count">${cloudApplications.length} 筆待審核</span><button type="button" class="eb-review-reload" data-action="volunteer-reload">重新整理</button></div></div>
+  <div class="eb-heading"><div><h2>待審核申請</h2><p class="eb-muted">新照護人員的申請會顯示在這裡，選擇權限後即可核准。</p></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="eb-count">${cloudApplications.length} 筆待審核</span><button type="button" class="eb-review-reload" data-action="volunteer-reload" aria-label="重新整理待審核申請" title="重新整理待審核申請"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6.1"/><path d="M20 4v7h-7"/></svg></button></div></div>
   ${applicationLoadError?`<p role="alert" style="color:#a33b35;margin:0 0 16px;overflow-wrap:anywhere">${safe(applicationLoadError)}</p>`:''}
   <div class="eb-review-list">${cloudApplications.map(p=>`<article class="eb-review-card">
    <div class="eb-review-person"><span class="eb-review-avatar" aria-hidden="true">${safe((p.name||'?').slice(0,1))}</span><div style="min-width:0"><div class="eb-review-name">${safe(p.name)} <span class="eb-review-status">等待審核</span></div><div class="eb-review-detail">${safe(p.email||'未提供電子郵件')}</div><div class="eb-review-detail">照護專長：${safe(p.skill||'未填寫')}${p.nickname?'　·　暱稱：'+safe(p.nickname):''}</div></div></div>
