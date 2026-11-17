@@ -99,6 +99,8 @@ async function loadApplications(){
   const snap=await cloud.sdk.getDocsFromServer(cloud.sdk.collection(cloud.fs,'teams','ebond-main','applications'));
   cloudApplications=snap.docs.filter(d=>d.data().status==='pending').map(d=>({uid:d.id,...d.data()}));
   applicationLoadError='';
+  updateReviewNotificationBadge();
+  paintNotificationPopover();
  }catch(err){
   applicationLoadError='讀取待審核申請失敗：'+err.message;
   console.error('E-BOND applications fetch failed',err);
@@ -880,25 +882,53 @@ function closeNotificationPopover(){
  document.querySelector('#notification-popover')?.remove();
  document.querySelectorAll('.bell[data-action="notifications"]').forEach(b=>b.setAttribute('aria-expanded','false'));
 }
+function updateReviewNotificationBadge(){
+ const bell=document.querySelector('.bell[data-action="notifications"]');
+ if(!bell)return;
+ let badge=bell.querySelector('.eb-review-badge');
+ if(!cloudAdmin||!cloudApplications.length){badge?.remove();return;}
+ if(!badge){badge=document.createElement('span');badge.className='eb-review-badge';bell.appendChild(badge);}
+ badge.textContent=cloudApplications.length>9?'9+':String(cloudApplications.length);
+ bell.setAttribute('aria-label','通知，'+cloudApplications.length+' 筆待審核申請');
+}
+function paintNotificationPopover(){
+ const panel=document.querySelector('#notification-popover');
+ if(!panel)return;
+ const items=priorities();
+ const pending=cloudAdmin?cloudApplications:[];
+ panel.innerHTML='<div class="notification-popover-heading"><strong>通知中心</strong><button type="button" class="notification-popover-close" aria-label="關閉通知">×</button></div>'+
+ (cloudAdmin?'<div class="eb-notice-section"><div class="eb-notice-title">團隊申請 <span>'+pending.length+' 筆待審核</span></div>'+
+ (pending.length?pending.map(p=>'<button type="button" class="eb-review-notice" data-review-jump="true"><span class="eb-notice-dot"></span><span><strong>'+safe(p.name||'新志工')+' 申請加入團隊</strong><small>待管理員審核 · 點擊前往團隊管理</small></span><span aria-hidden="true">›</span></button>').join(''):'<p class="notification-popover-empty">目前沒有待審核申請。</p>')+'</div>':'')+
+ '<div class="eb-notice-section"><div class="eb-notice-title">狗狗照護提醒 <span>'+items.length+' 筆</span></div>'+
+ (items.length?items.map(d=>'<div class="notification-popover-item">'+iconDog(d,true)+'<div><strong>'+safe(d.name)+'</strong><p>距上次陪伴 '+d.days+' 天，預設每 '+d.daysInterval+' 天</p></div></div>').join(''):'<p class="notification-popover-empty">所有狗狗都有適當的陪伴安排。</p>')+'</div>';
+}
 function toggleNotificationPopover(button){
  const existing=document.querySelector('#notification-popover');
  if(existing){closeNotificationPopover();return;}
  const panel=document.createElement('section');
  panel.id='notification-popover';panel.className='notification-popover';
  panel.setAttribute('role','region');panel.setAttribute('aria-label','通知');
- const items=priorities();
- panel.innerHTML='<div class="notification-popover-heading"><strong>需要多一點關心</strong><button type="button" class="notification-popover-close" aria-label="關閉通知">×</button></div>'+
- (items.length?items.map(d=>'<div class="notification-popover-item">'+iconDog(d,true)+'<div><strong>'+safe(d.name)+'</strong><p>距上次陪伴 '+d.days+' 天，預設每 '+d.daysInterval+' 天</p></div></div>').join(''):'<p class="notification-popover-empty">所有狗狗都有適當的陪伴安排。</p>');
  document.body.appendChild(panel);
- const rect=button.getBoundingClientRect(),width=Math.min(360,window.innerWidth-24);
+ paintNotificationPopover();
+ const rect=button.getBoundingClientRect(),width=Math.min(380,window.innerWidth-24);
  panel.style.width=width+'px';
  panel.style.left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12))+'px';
  panel.style.top=Math.min(rect.bottom+10,window.innerHeight-20)+'px';
+ panel.style.maxHeight='min(540px,calc(100vh - '+Math.ceil(rect.bottom+24)+'px))';
+ panel.style.overflowY='auto';
  button.setAttribute('aria-expanded','true');
+ if(cloudAdmin&&cloud)void loadApplications().then(()=>{updateReviewNotificationBadge();paintNotificationPopover();});
 }
+(function(){
+ const style=document.createElement('style');
+ style.textContent='.bell{position:relative}.eb-review-badge{position:absolute;right:-5px;top:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#bf7768;color:white;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 7px #9b6d6340}.eb-notice-section{padding:10px 16px 15px;border-top:1px solid #f0e7e2}.eb-notice-title{display:flex;justify-content:space-between;gap:12px;font-weight:700;color:#73554e;padding:6px 0 12px}.eb-notice-title span{font-size:12px;font-weight:500;color:#a48b83}.eb-review-notice{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #f0e5df;background:#fffaf7;border-radius:14px;padding:13px 12px;margin-bottom:8px;color:#6f514a;cursor:pointer;font:inherit}.eb-review-notice:hover,.eb-review-notice:focus-visible{background:#f9eee8;border-color:#e3bdb0}.eb-review-notice span:nth-child(2){flex:1;min-width:0}.eb-review-notice strong{display:block;font-size:14px}.eb-review-notice small{display:block;margin-top:5px;font-size:12px;color:#9b8077}.eb-notice-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#d48e7b}.notification-popover-empty{margin:4px 0 8px}';
+ document.head.appendChild(style);
+})();
+
 document.addEventListener('click',e=>{
  const bell=e.target.closest('.bell[data-action="notifications"]');
  if(bell){e.preventDefault();e.stopImmediatePropagation();toggleNotificationPopover(bell);return;}
+ if(e.target.closest('[data-review-jump]')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();if(!cloudAdmin)return;page='個人資料';profileTab='團隊管理';view='';render();void loadApplications();return;}
  if(e.target.closest('.notification-popover-close')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();return;}
  if(!e.target.closest('#notification-popover'))closeNotificationPopover();
 },true);
