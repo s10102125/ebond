@@ -796,3 +796,12 @@ body{scrollbar-width:auto}
 @media(max-width:1100px){.figma-volunteer .summary-four{gap:14px}.figma-volunteer .volunteer-layout{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:18px}.figma-volunteer .volunteer-list{margin-top:24px}}
 @media(max-width:800px){.figma-volunteer .summary-four{grid-template-columns:repeat(2,minmax(0,1fr))}.figma-volunteer .volunteer-layout{grid-template-columns:1fr}.figma-volunteer .volunteer-list{margin-top:0}.figma-volunteer .volunteer-tools{flex-wrap:wrap}.figma-volunteer .volunteer-search-box{flex:1 1 220px}.figma-volunteer .side-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.figma-volunteer .summary-four{gap:10px}.figma-volunteer .compact-metric{padding:11px;height:104px}.figma-volunteer .compact-metric-top>strong{font-size:27px;min-width:0}.figma-volunteer .compact-metric-top b{font-size:12px}.figma-volunteer .side-stack{grid-template-columns:1fr}.figma-volunteer .volunteer-tools{padding:12px 15px 0}.figma-volunteer .volunteer-list .panel-heading{padding:15px}.figma-volunteer .filter-bar{padding-left:15px;padding-right:15px}}
+
+/* Unified management header hierarchy and dog size filtering. */
+.dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{margin-top:22px;margin-bottom:26px}
+.dog-management-page>.heading,.figma-volunteer>.heading{margin-top:0;margin-bottom:26px}
+.dog-management-page>.heading h1,.figma-volunteer>.heading h1{margin-top:0}
+.dog-management-panel .dog-management-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.dog-size-tabs{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.dog-size-tabs .tab{white-space:nowrap}
+@media(max-width:600px){.dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{margin-top:12px;margin-bottom:18px}.dog-management-panel .dog-management-toolbar{align-items:flex-start}}
