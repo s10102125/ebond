@@ -65,8 +65,8 @@ async function gemini(text, structured = false) {
       }
     } } }
   } } : { maxOutputTokens: 80 };
-  const fallback = 'gemini-2.5-flash-lite';
-  const models = [s.model, ...(s.model === fallback ? [] : [fallback])];
+  const fallbackModels = ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
+  const models = [s.model, ...fallbackModels.filter(model => model !== s.model)];
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   let lastError;
   for (const [index, model] of models.entries()) {
