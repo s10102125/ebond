@@ -805,3 +805,7 @@ body{scrollbar-width:auto}
 .dog-size-tabs{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .dog-size-tabs .tab{white-space:nowrap}
 @media(max-width:600px){.dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{margin-top:12px;margin-bottom:18px}.dog-management-panel .dog-management-toolbar{align-items:flex-start}}
+
+/* Both management pages: title first, then the top-level section switcher. */
+.dog-management-page>.heading,.figma-volunteer>.heading{margin-top:0;margin-bottom:22px}
+.dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{margin-top:0;margin-bottom:26px}
