@@ -852,3 +852,11 @@ body{scrollbar-width:auto}
 /* Match dog content's vertical start to care personnel summary cards. */
 @media(min-width:801px){.dog-management-page>.dog-management-panel{margin-top:32px}}
 @media(max-width:800px){.dog-management-page>.dog-management-panel{margin-top:14px}}
+
+/* Stabilize desktop sidebar alignment across management views and scrollbar states. */
+html{scrollbar-gutter:stable}
+@media(min-width:981px){
+ .app[data-page="資料管理"]>.sidebar{box-sizing:border-box;width:232px;flex:0 0 232px;left:max(0px,calc((100% - 1600px)/2));}
+ .app[data-page="資料管理"]>.main{margin-left:232px;min-width:0;}
+ .app[data-page="資料管理"]>.sidebar .brand,.app[data-page="資料管理"]>.sidebar .nav,.app[data-page="資料管理"]>.sidebar .user-mini{margin-left:0;margin-right:0}
+}
