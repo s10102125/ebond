@@ -809,3 +809,23 @@ body{scrollbar-width:auto}
 /* Both management pages: title first, then the top-level section switcher. */
 .dog-management-page>.heading,.figma-volunteer>.heading{margin-top:0;margin-bottom:22px}
 .dog-management-page>.management-tabs,.figma-volunteer>.management-tabs{margin-top:0;margin-bottom:26px}
+
+/* Dog size selector: matches the custom care-personnel status dropdown. */
+.dog-size-field{position:relative;display:block}
+.dog-size-label{display:block;margin-bottom:9px;font-weight:700}
+.dog-size-select{position:relative;width:100%}
+.dog-size-select>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;box-sizing:border-box;padding:12px 14px 12px 18px;background:#fffdfb;border:1px solid #e5cfc6;border-radius:16px;color:#76574f;cursor:pointer;user-select:none}
+.dog-size-select>summary::-webkit-details-marker{display:none}
+.dog-size-select>summary svg{flex:none;transition:transform .15s}
+.dog-size-select[open]>summary svg{transform:rotate(180deg)}
+.dog-size-select>summary:focus-visible{outline:2px solid #a87968;outline-offset:3px}
+.dog-size-select[open]>summary{border-color:#d4a79c;border-radius:16px 16px 10px 10px}
+.dog-size-menu{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:50;padding:6px;background:#fffdfb;border:1px solid #e6d3ca;border-radius:14px;box-shadow:0 12px 24px rgba(100,70,62,.12)}
+.dog-size-choice{display:block;position:relative;cursor:pointer}
+.dog-size-choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.dog-size-choice>span{display:block;padding:12px 40px 12px 15px;border-radius:10px;color:#76574f}
+.dog-size-choice:hover>span,.dog-size-choice input:checked+span{background:#fbe8e5}
+.dog-size-choice input:checked+span{font-weight:700}
+.dog-size-choice input:focus-visible+span{outline:2px solid #a87968;outline-offset:-2px}
+.dog-size-check{display:none;position:absolute;right:15px;top:50%;transform:translateY(-50%);color:#9c6759;pointer-events:none}
+.dog-size-choice input:checked~.dog-size-check{display:block}
