@@ -86,7 +86,11 @@ const save=()=>{
 function volunteerOnboarding(profile){
  const app=document.querySelector('#app');
  if(!app)return;
- app.innerHTML=`<main class="auth-screen"><section class="auth-card glass" style="max-width:540px;width:94vw"><h1>一伴一伴</h1><p>${profile?'申請已送出，等待管理員審核':'首次登入 · 建立照護人員個人資料'}</p>${profile?`<div style="padding:20px;background:#fff7ef;border-radius:16px">姓名：${safe(profile.name)}<p>管理員核准後，點選下方按鈕即可進入。</p></div><button class="btn yellow" data-action="volunteer-refresh">重新檢查審核結果</button>`:`<form id="volunteer-application" style="display:grid;gap:14px;text-align:left"><label>姓名<input name="name" maxlength="40" required value="${safe(signedInAccount?.name||'')}"></label><label>暱稱（選填）<input name="nickname" maxlength="30"></label><label>電話（選填）<input name="phone" type="tel" maxlength="25"></label><label>照護專長（選填）<select name="skill"><option value="">請選擇</option><option>散步</option><option>陪伴互動</option><option>環境清潔</option><option>餵食</option><option>其他</option></select></label><button class="btn yellow" type="submit">建立資料並送出審核</button></form>`}<p class="auth-error" id="volunteer-error"></p></section></main>`;
+ const style=document.getElementById('eb-onboard-select-style')||document.createElement('style');
+ style.id='eb-onboard-select-style';
+ style.textContent=`.eb-onboard-field{display:grid;gap:9px;position:relative;color:#6b524b;font-weight:600}.eb-skill-dropdown{position:relative}.eb-skill-trigger{width:100%;height:56px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:1px solid #e9dcd5;border-radius:16px;background:rgba(255,255,255,.84);color:#745c55;font:inherit;font-size:14px;cursor:pointer;transition:border-color .18s,box-shadow .18s}.eb-skill-trigger:hover,.eb-skill-trigger[aria-expanded=true]{border-color:#cda89b;box-shadow:0 5px 18px #805d5012}.eb-skill-trigger:focus-visible{outline:2px solid #b98b7b;outline-offset:2px}.eb-skill-trigger svg{color:#ad8275;transition:transform .18s;flex-shrink:0}.eb-skill-trigger[aria-expanded=true] svg{transform:rotate(180deg)}.eb-skill-menu{position:absolute;z-index:100;top:calc(100% + 7px);left:0;right:0;max-height:270px;overflow:auto;padding:7px;background:#fffdfa;border:1px solid #ebddd6;border-radius:16px;box-shadow:0 16px 32px #5c403022}.eb-skill-menu[hidden]{display:none!important}.eb-skill-menu button{width:100%;display:block;padding:12px 14px;border:0;border-radius:10px;background:transparent;color:#735b53;text-align:left;font:inherit;font-size:14px;cursor:pointer}.eb-skill-menu button:hover,.eb-skill-menu button:focus-visible{background:#fcf0e9;outline:none}.eb-skill-menu button[aria-selected=true]{background:#f6e8df;color:#80584a;font-weight:700}`;
+ if(!style.isConnected)document.head.appendChild(style);
+ app.innerHTML=`<main class="auth-screen"><section class="auth-card glass" style="max-width:540px;width:94vw"><h1>一伴一伴</h1><p>${profile?'申請已送出，等待管理員審核':'首次登入 · 建立照護人員個人資料'}</p>${profile?`<div style="padding:20px;background:#fff7ef;border-radius:16px">姓名：${safe(profile.name)}<p>管理員核准後，點選下方按鈕即可進入。</p></div><button class="btn yellow" data-action="volunteer-refresh">重新檢查審核結果</button>`:`<form id="volunteer-application" style="display:grid;gap:14px;text-align:left"><label>姓名<input name="name" maxlength="40" required value="${safe(signedInAccount?.name||'')}"></label><label>暱稱（選填）<input name="nickname" maxlength="30"></label><label>電話（選填）<input name="phone" type="tel" maxlength="25"></label><div class="eb-onboard-field"><label id="eb-skill-label">照護專長（選填）</label><div class="eb-skill-dropdown"><input type="hidden" name="skill" value=""><button type="button" class="eb-skill-trigger" aria-labelledby="eb-skill-label eb-skill-current" aria-haspopup="listbox" aria-expanded="false" data-action="eb-skill-toggle"><span id="eb-skill-current">請選擇照護專長</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-skill-menu" role="listbox" aria-labelledby="eb-skill-label" hidden>${['','散步','陪伴互動','環境清潔','餵食','其他'].map((v,i)=>`<button type="button" role="option" data-action="eb-skill-option" data-value="${v}" aria-selected="${i===0}">${v||'不指定'}</button>`).join('')}</div></div></div><button class="btn yellow" type="submit">建立資料並送出審核</button></form>`}<p class="auth-error" id="volunteer-error"></p></section></main>`;
 }
 let applicationLoadError='';
 async function loadApplications(){
@@ -994,6 +998,46 @@ document.addEventListener('submit',async e=>{
   await sdk.setDoc(sdk.doc(sdk.getFirestore(auth.auth.app),'teams','ebond-main','applications',user.uid),data);
   volunteerOnboarding(data);
  }catch(err){document.getElementById('volunteer-error').textContent='送出失敗：'+err.message;btn.disabled=false;}
+});
+function closeOnboardSkillMenu(){
+ const d=document.querySelector('.eb-skill-dropdown');
+ if(!d)return;
+ d.querySelector('.eb-skill-menu')?.setAttribute('hidden','');
+ d.querySelector('.eb-skill-trigger')?.setAttribute('aria-expanded','false');
+}
+document.addEventListener('click',e=>{
+ const trigger=e.target.closest('[data-action="eb-skill-toggle"]');
+ const option=e.target.closest('[data-action="eb-skill-option"]');
+ if(trigger){
+  const menu=trigger.closest('.eb-skill-dropdown').querySelector('.eb-skill-menu');
+  const opening=menu.hasAttribute('hidden');
+  menu.toggleAttribute('hidden',!opening);
+  trigger.setAttribute('aria-expanded',String(opening));
+  if(opening)menu.querySelector('[aria-selected=true]')?.focus();
+  return;
+ }
+ if(option){
+  const d=option.closest('.eb-skill-dropdown');
+  d.querySelector('input[name="skill"]').value=option.dataset.value;
+  d.querySelector('#eb-skill-current').textContent=option.dataset.value||'不指定';
+  d.querySelectorAll('[role="option"]').forEach(b=>b.setAttribute('aria-selected',String(b===option)));
+  closeOnboardSkillMenu();
+  d.querySelector('.eb-skill-trigger')?.focus();
+  return;
+ }
+ if(!e.target.closest('.eb-skill-dropdown'))closeOnboardSkillMenu();
+});
+document.addEventListener('keydown',e=>{
+ const d=e.target.closest('.eb-skill-dropdown');
+ if(!d)return;
+ if(e.key==='Escape'){e.preventDefault();closeOnboardSkillMenu();d.querySelector('.eb-skill-trigger')?.focus();}
+ if(['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();
+  const menu=d.querySelector('.eb-skill-menu');
+  if(menu.hasAttribute('hidden')){d.querySelector('.eb-skill-trigger')?.click();return;}
+  const options=[...menu.querySelectorAll('[role="option"]')],idx=options.indexOf(document.activeElement);
+  options[(idx+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();
+ }
 });
 function closeReviewDropdowns(except){
  document.querySelectorAll('.eb-role-dropdown').forEach(d=>{
