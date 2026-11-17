@@ -478,6 +478,7 @@ function profile(){
 .eb-team .eb-uid{overflow-wrap:anywhere;max-width:420px;padding-top:5px}
 .eb-team .eb-member .eb-role-options label{padding:9px 12px}
 @media(max-width:720px){.eb-team .eb-two{grid-template-columns:1fr}.eb-team .eb-member{grid-template-columns:1fr}.eb-team .eb-member .eb-role-options{padding-left:0}.eb-team .eb-heading{flex-wrap:wrap}.eb-team .eb-primary{width:100%}}
+.eb-team .eb-member-controls{display:flex;align-items:center;gap:10px;justify-content:flex-end}.eb-team .eb-member-dropdown{min-width:145px}.eb-team .eb-member-save{height:40px;min-width:74px;padding:0 17px;border:0;border-radius:12px;background:#f3d780;color:#684f39;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .15s,background .15s}.eb-team .eb-member-save:hover:not(:disabled){background:#ecc96b}.eb-team .eb-member-save:disabled{background:#f4efeb;color:#b8aaa3;cursor:default;box-shadow:none}.eb-team .eb-member-save:focus-visible{outline:2px solid #ad826e;outline-offset:2px}@media(max-width:720px){.eb-team .eb-member-controls{justify-content:flex-start;flex-wrap:wrap}}
 .eb-team .eb-review-list{display:grid;gap:14px}
 .eb-team .eb-review-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 24px;border:1px solid #f0e6e1;border-radius:20px;background:linear-gradient(115deg,#fff 70%,#fffaf6);transition:border-color .2s,box-shadow .2s}
 .eb-team .eb-review-card:hover{border-color:#e8d1c7;box-shadow:0 7px 20px #7953480b}
@@ -520,7 +521,7 @@ function profile(){
  </section>
  <section class="eb-surface">
   <div class="eb-heading"><div><h2>團隊成員</h2><p class="eb-muted">可直接切換角色；帳號識別碼收合顯示，讓名單更容易閱讀。</p></div><span class="eb-count">${cloudMembers.length} 位成員</span></div>
-  <div class="eb-member-list">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定照護人員';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結照護人員資料':'尚未連結照護人員資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-role-options"><label><input type="radio" name="role-${safe(m.uid)}" value="member" ${m.role==='member'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 成員</label><label><input type="radio" name="role-${safe(m.uid)}" value="admin" ${m.role==='admin'?'checked':''} data-action="member-role" data-id="${safe(m.uid)}"> 管理員</label></div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
+  <div class="eb-member-list">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定照護人員';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結照護人員資料':'尚未連結照護人員資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-member-controls"><div class="eb-role-dropdown eb-member-dropdown" data-member-dropdown="${safe(m.uid)}"><input type="hidden" data-member-role="${safe(m.uid)}" value="${safe(m.role)}"><button type="button" class="eb-role-trigger" data-action="member-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(name)} 的帳號權限"><span class="eb-role-value">${m.role==='admin'?'管理員':'一般成員'}</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="${m.role==='member'}" data-action="member-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="${m.role==='admin'}" data-action="member-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-member-save" data-action="member-role-save" data-id="${safe(m.uid)}" disabled>儲存</button></div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
  </section>
 </div>`;
  if(profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、照護人員、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
@@ -1143,18 +1144,63 @@ document.addEventListener('click',async e=>{
  if(el.dataset.action==='volunteer-reload'){el.disabled=true;await loadApplications();return;}
  openVolunteerApprovalModal(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');
 });
-document.addEventListener('change',async e=>{
- const el=e.target.closest('[data-action="member-role"]');if(!el)return;
- if(!cloudAdmin||!cloud)return;
- const uid=el.dataset.id,role=el.value;
- const member=cloudMembers.find(m=>m.uid===uid);
- if(!member||member.role===role)return;
- if(uid===cloud.uid&&role!=='admin'){notify('不可移除自己最後的管理員權限');render();return;}
- if(!confirm('確定將此帳號權限變更為'+(role==='admin'?'管理員':'一般成員')+'？')){render();return;}
- try{
-  await cloud.sdk.updateDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','members',uid),{role});
-  await refreshCloudMembers();notify('成員權限已更新');
- }catch(err){notify('權限更新失敗：'+err.message);render();}
+document.addEventListener('click',async e=>{
+ const toggle=e.target.closest('[data-action="member-dropdown-toggle"]');
+ const option=e.target.closest('[data-action="member-dropdown-option"]');
+ const saveButton=e.target.closest('[data-action="member-role-save"]');
+ if(toggle){
+  const d=toggle.closest('.eb-member-dropdown'),menu=d.querySelector('.eb-role-menu');
+  const opening=menu.hasAttribute('hidden');
+  closeMemberDropdowns(d);menu.toggleAttribute('hidden',!opening);
+  toggle.setAttribute('aria-expanded',String(opening));
+  if(opening)menu.querySelector('[aria-selected=true]')?.focus();
+  return;
+ }
+ if(option){
+  const d=option.closest('.eb-member-dropdown');
+  const uid=d.dataset.memberDropdown,member=cloudMembers.find(m=>m.uid===uid);
+  d.querySelector('[data-member-role]').value=option.dataset.value;
+  d.querySelector('.eb-role-value').textContent=option.textContent;
+  d.querySelectorAll('[role=option]').forEach(b=>b.setAttribute('aria-selected',String(b===option)));
+  d.closest('.eb-member-controls').querySelector('[data-action="member-role-save"]').disabled=!member||member.role===option.dataset.value;
+  closeMemberDropdowns();d.querySelector('.eb-role-trigger')?.focus();
+  return;
+ }
+ if(saveButton){
+  if(!cloudAdmin||!cloud)return;
+  const uid=saveButton.dataset.id;
+  const role=saveButton.closest('.eb-member-controls').querySelector('[data-member-role]').value;
+  const member=cloudMembers.find(m=>m.uid===uid);
+  if(!member||member.role===role){saveButton.disabled=true;return;}
+  if(uid===cloud.uid&&role!=='admin'){notify('不可移除自己的管理員權限');render();return;}
+  if(!confirm('確定將此帳號權限變更為'+(role==='admin'?'管理員':'一般成員')+'？'))return;
+  saveButton.disabled=true;saveButton.textContent='儲存中…';
+  try{
+   await cloud.sdk.updateDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','members',uid),{role});
+   await refreshCloudMembers();notify('成員權限已儲存');
+  }catch(err){notify('權限更新失敗：'+err.message);saveButton.disabled=false;saveButton.textContent='儲存';}
+  return;
+ }
+ if(!e.target.closest('.eb-member-dropdown'))closeMemberDropdowns();
+});
+function closeMemberDropdowns(except){
+ document.querySelectorAll('.eb-member-dropdown').forEach(d=>{
+  if(d===except)return;
+  d.querySelector('.eb-role-menu')?.setAttribute('hidden','');
+  d.querySelector('.eb-role-trigger')?.setAttribute('aria-expanded','false');
+ });
+}
+document.addEventListener('keydown',e=>{
+ const d=e.target.closest('.eb-member-dropdown');
+ if(!d)return;
+ if(e.key==='Escape'){e.preventDefault();closeMemberDropdowns();d.querySelector('.eb-role-trigger')?.focus();}
+ if(['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();
+  const menu=d.querySelector('.eb-role-menu');
+  if(menu.hasAttribute('hidden')){d.querySelector('.eb-role-trigger')?.click();return;}
+  const options=[...menu.querySelectorAll('[role=option]')],idx=options.indexOf(document.activeElement);
+  options[(idx+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();
+ }
 });
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='cloud-member-form')return;
