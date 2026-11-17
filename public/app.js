@@ -1184,11 +1184,16 @@ document.addEventListener('click',async e=>{
    const button=e.target.closest('button');button.disabled=true;
    try{
     const sdk=await firebaseAuth();
-    const provider=new sdk.GoogleAuthProvider();
-    provider.addScope('email');provider.addScope('profile');
-    provider.setCustomParameters({prompt:'select_account',...(item.email?{login_hint:item.email}:{})});
-    const credential=await sdk.signInWithPopup(sdk.auth,provider);
-    const current=credential.user;
+    await sdk.auth.authStateReady();
+    let current=sdk.auth.currentUser;
+    const matchesSavedAccount=current&&(item.firebaseUid?current.uid===item.firebaseUid:!!item.email&&current.email?.toLowerCase()===item.email.toLowerCase());
+    if(!matchesSavedAccount){
+     const provider=new sdk.GoogleAuthProvider();
+     provider.addScope('email');provider.addScope('profile');
+     provider.setCustomParameters({prompt:'select_account',...(item.email?{login_hint:item.email}:{})});
+     const credential=await sdk.signInWithPopup(sdk.auth,provider);
+     current=credential.user;
+    }
     const knownUid=String(item.firebaseUid||'');
     if(knownUid&&current.uid!==knownUid){await sdk.signOut(sdk.auth);throw new Error('選取的 Google 帳號與曾登入的紀錄不同，請重新選擇。');}
     const result=await authRequest('firebase','POST',{idToken:await current.getIdToken()});
