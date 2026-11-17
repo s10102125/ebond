@@ -65,24 +65,42 @@ async function gemini(text, structured = false) {
       }
     } } }
   } } : { maxOutputTokens: 80 };
-  let response;
-  try { response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.model)}:generateContent`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig }), signal: AbortSignal.timeout(45000)
-  }); } catch (err) {
-    const timeout=err?.name==='TimeoutError'||err?.name==='AbortError';
-    console.error('[Gemini] Request failed:',err?.name||'NetworkError',err?.cause?.code||'');
-    throw Object.assign(new Error(timeout?'Gemini 超過 45 秒仍未回應，請稍後再試':'伺服器無法連接 Google Gemini（網路或 DNS 連線問題），請檢查 Render Logs'), { status: 502 });
+  const fallback = 'gemini-2.5-flash-lite';
+  const models = [s.model, ...(s.model === fallback ? [] : [fallback])];
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  let lastError;
+  for (const [index, model] of models.entries()) {
+    const attempts = index === 0 ? 2 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      let response;
+      try {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig }),
+          signal: AbortSignal.timeout(45000)
+        });
+      } catch (err) {
+        const timeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+        console.error('[Gemini] Request failed:', model, err?.name || 'NetworkError', err?.cause?.code || '');
+        lastError = Object.assign(new Error(timeout ? 'Gemini 超過 45 秒仍未回應' : '伺服器無法連接 Google Gemini，請檢查 Render Logs'), { status: 502 });
+        if (timeout && (attempt + 1 < attempts || index + 1 < models.length)) { await wait(1200); continue; }
+        throw lastError;
+      }
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const output = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+        if (!output) throw Object.assign(new Error('Gemini 沒有回傳內容，請重試'), { status: 502 });
+        if (model !== s.model) console.info('[Gemini] Fallback model succeeded:', model);
+        return output;
+      }
+      console.error('[Gemini] API returned status:', response.status, 'model:', model, 'reason:', String(data.error?.message || '').slice(0, 350));
+      const errors = { 400: '金鑰、模型或請求不受支援，請檢查設定', 401: 'API 金鑰無效', 403: '此金鑰沒有存取權限，請檢查 Google AI Studio 設定', 404: '找不到此模型，請修改模型名稱', 429: 'Gemini 配額已用完或請求過於頻繁，請稍後再試' };
+      lastError = Object.assign(new Error(response.status === 503 ? 'Gemini 模型忙碌，已嘗試重試與備援模型' : errors[response.status] || 'Gemini 服務暫時無法使用'), { status: 502 });
+      if (![500, 502, 503, 504].includes(response.status)) throw lastError;
+      if (attempt + 1 < attempts || index + 1 < models.length) await wait(1200);
+    }
   }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error('[Gemini] API returned status:',response.status,'model:',s.model,'reason:',String(data.error?.message||'').slice(0,350));
-    const errors = { 400: '金鑰、模型或請求不受支援，請檢查設定', 401: 'API 金鑰無效', 403: '此金鑰沒有存取權限，請檢查 Google AI Studio 設定', 404: '找不到此模型，請修改模型名稱', 429: 'Gemini 配額已用完或請求過於頻繁，請稍後再試' };
-    throw Object.assign(new Error(errors[response.status] || 'Gemini 服務暫時無法使用'), { status: 502 });
-  }
-  const output = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
-  if (!output) throw Object.assign(new Error('Gemini 沒有回傳內容，請重試'), { status: 502 });
-  return output;
+  throw lastError || Object.assign(new Error('Gemini 服務暫時無法使用'), { status: 502 });
 }
 async function schedule(data) {
   const validEntities = (a, max) => Array.isArray(a) && a.length <= max && a.every(x => x && typeof x === 'object' && typeof x.id === 'string' && typeof x.name === 'string');
