@@ -868,4 +868,4 @@ html{scrollbar-gutter:stable}
 
 /* Keep all return-to-list actions on the left, below the page heading. */
 .heading:has(> .back-link){display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
-.heading:has(> .back-link) > .back-link{align-self:flex-start;margin:0;text-align:left}
+.heading:has(> .back-link) > .back-link{order:-1;align-self:flex-start;margin:0 0 4px;text-align:left}
