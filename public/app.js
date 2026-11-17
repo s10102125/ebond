@@ -1184,15 +1184,15 @@ document.addEventListener('click',async e=>{
    const button=e.target.closest('button');button.disabled=true;
    try{
     const sdk=await firebaseAuth();
-    await sdk.auth.authStateReady();
-    const current=sdk.auth.currentUser;
-    if(!current)throw new Error('此 Google 帳號的登入狀態已結束，請使用上方「使用 Google 帳號登入」重新驗證一次。');
-    const token=await current.getIdTokenResult();
-    if(token.claims?.firebase?.sign_in_provider!=='google.com')throw new Error('目前保留的是其他登入方式，請使用上方 Google 登入按鈕。');
+    const provider=new sdk.GoogleAuthProvider();
+    provider.addScope('email');provider.addScope('profile');
+    provider.setCustomParameters({prompt:'select_account',...(item.email?{login_hint:item.email}:{})});
+    const credential=await sdk.signInWithPopup(sdk.auth,provider);
+    const current=credential.user;
     const knownUid=String(item.firebaseUid||'');
-    if(knownUid&&current.uid!==knownUid)throw new Error('目前保留的是另一個 Google 帳號，請使用上方 Google 登入按鈕切換。');
+    if(knownUid&&current.uid!==knownUid){await sdk.signOut(sdk.auth);throw new Error('選取的 Google 帳號與曾登入的紀錄不同，請重新選擇。');}
     const result=await authRequest('firebase','POST',{idToken:await current.getIdToken()});
-    if(result.user?.id!==item.id)throw new Error('登入帳號與選取的紀錄不同，請使用上方 Google 登入按鈕。');
+    if(result.user?.id!==item.id){await sdk.signOut(sdk.auth);throw new Error('登入帳號與選取的紀錄不同，請重新選擇。');}
     enterAccount(result.user);
     rememberLogin({...result.user,email:current.email||item.email||''},'google.com',current.uid);
    }catch(err){const error=document.querySelector('.auth-error');if(error)error.textContent=err.message;button.disabled=false;}
@@ -1202,7 +1202,7 @@ document.addEventListener('click',async e=>{
  if(action==='firebase-google'){
   e.preventDefault();e.stopImmediatePropagation();
   const btn=e.target.closest('button');btn.disabled=true;
-  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();provider.addScope('email');provider.addScope('profile');const credential=await sdk.signInWithPopup(sdk.auth,provider);
+  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();provider.addScope('email');provider.addScope('profile');provider.setCustomParameters({prompt:'select_account'});const credential=await sdk.signInWithPopup(sdk.auth,provider);
    let googleEmail=credential.user.providerData?.find(p=>p.providerId==='google.com')?.email||credential.user.email||'';
    // Firebase multi-account-per-email mode may omit email. Read it from
    // Google's authenticated userinfo endpoint using this sign-in's OAuth token.
