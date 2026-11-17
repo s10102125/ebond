@@ -865,3 +865,7 @@ html{scrollbar-gutter:stable}
 #entity-form .field input:not([type="hidden"]),#entity-form .field select,#entity-form .dog-size-select>summary{height:52px;min-height:52px;box-sizing:border-box;border-radius:16px;padding-top:0;padding-bottom:0;display:flex;align-items:center}
 #entity-form .field textarea{height:auto;min-height:85px}
 #entity-form .dog-size-select>summary{padding-left:18px;padding-right:18px}
+
+/* Keep all return-to-list actions on the left, below the page heading. */
+.heading:has(> .back-link){display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
+.heading:has(> .back-link) > .back-link{align-self:flex-start;margin:0;text-align:left}
