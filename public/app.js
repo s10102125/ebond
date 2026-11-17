@@ -766,7 +766,7 @@ document.addEventListener('submit',async e=>{
   setSettingsBusy(true);settingsFeedback('正在儲存設定…');
   try{await api('/api/settings','PUT',{apiKey:v('apiKey')===MASKED_API_KEY?'':v('apiKey'),model:v('model')});apiSettings=await api('/api/settings');settingsLoaded=true;settingsMessage=apiSettings.configured?'Gemini 金鑰已儲存並由伺服器確認，可以測試連線。':'模型設定已儲存，但尚未設定 Gemini 金鑰。';settingsBusy=false;render();}catch(err){settingsFeedback('儲存失敗：'+err.message);}finally{setSettingsBusy(false);}return;
  }
- if(form.id==='volunteer-form'){
+ if(form.id==='volunteer-form'){if(!cloudAdmin&&selectedStaff!==myStaffId()){notify('只能編輯自己的資料');return;}
   const availableDates=f.getAll('availability').map(String);const availability={};for(const date of availableDates)availability[date]=[{allDay:true}];
   if((v('leaveStart')&&!v('leaveEnd'))||(!v('leaveStart')&&v('leaveEnd'))){notify('請同時填寫請假開始與結束日期');return;}
   if(v('leaveStart')&&v('leaveEnd')<v('leaveStart')){notify('請假結束日期不可早於開始日期');return;}
