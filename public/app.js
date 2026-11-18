@@ -1311,7 +1311,7 @@ document.addEventListener('click',async e=>{
     if(!matchesSavedAccount){
      const provider=new sdk.GoogleAuthProvider();
      provider.addScope('email');provider.addScope('profile');
-     provider.setCustomParameters({prompt:'select_account',...(item.email?{login_hint:item.email}:{})});
+     provider.setCustomParameters(item.email?{login_hint:item.email}:{});
      const credential=await sdk.signInWithPopup(sdk.auth,provider);
      current=credential.user;
     }
