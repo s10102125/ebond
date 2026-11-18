@@ -896,3 +896,78 @@ html{scrollbar-gutter:stable}
 .profile-settings-label.profile-category-button { appearance:none; border:0; background:transparent; padding:4px 2px; margin:0; font:inherit; font-size:13px; font-weight:700; color:#846d66; cursor:pointer; pointer-events:auto; border-radius:6px; }
 .profile-settings-label.profile-category-button:hover { color:#694e48; text-decoration:underline; }
 .profile-settings-label.profile-category-button:focus-visible { outline:2px solid #b98065; outline-offset:3px; }
+
+/* Refined account-settings navigation: grouped cards and soft selected states. */
+.profile-settings-navigation {
+  display:flex;
+  align-items:stretch;
+  flex-wrap:wrap;
+  gap:16px;
+  margin:24px 0 28px;
+  position:relative;
+  z-index:5;
+}
+.profile-settings-group {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:14px;
+  padding:16px 18px;
+  background:rgba(255,255,255,.66);
+  border:1px solid #f0e7e2;
+  border-radius:18px;
+  box-shadow:0 4px 18px rgba(102,76,70,.035);
+  min-width:0;
+}
+.profile-settings-group .management-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  margin:0;
+  min-height:40px;
+}
+.profile-settings-label.profile-category-button {
+  appearance:none;
+  display:inline-flex;
+  align-items:center;
+  min-height:36px;
+  padding:7px 14px;
+  border:1px solid #eadbd4;
+  border-radius:999px;
+  background:#fff9f5;
+  color:#795e56;
+  font-size:13px;
+  font-weight:700;
+  line-height:1.3;
+  text-decoration:none;
+  cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.profile-settings-label.profile-category-button:hover {
+  background:#fbece8;
+  border-color:#e8c7be;
+  color:#694b44;
+  text-decoration:none;
+}
+.profile-settings-label.profile-category-button.is-current {
+  background:#f9e2e8;
+  border-color:#f4cbd6;
+  color:#784c59;
+  text-decoration:none;
+}
+.profile-settings-label.profile-category-button:focus-visible {
+  outline:2px solid #c88e9e;
+  outline-offset:3px;
+}
+.profile-settings-group .management-tabs .tab {
+  min-height:40px;
+  padding:9px 15px;
+  border-radius:999px;
+  text-decoration:none;
+}
+.profile-settings-group .management-tabs .tab:hover { text-decoration:none; }
+@media(max-width:640px) {
+  .profile-settings-navigation { flex-direction:column; gap:12px; }
+  .profile-settings-group { width:100%; padding:14px; }
+}
