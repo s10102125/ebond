@@ -623,7 +623,7 @@ function render(){
  const nav=document.querySelectorAll('.nav-btn');nav.forEach(b=>{b.classList.toggle('active',b.dataset.value===page);b.setAttribute('aria-current',b.dataset.value===page?'page':'false');});
  document.querySelector('#breadcrumbs').textContent='工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':page)+(view==='staff-form'?' / 新增照護人員':view==='staff-detail'?' / 照護人員資料 / '+staff(selectedStaff).name:'');
  document.querySelector('.user-mini').setAttribute('aria-current',page==='個人資料'?'page':'false');
- document.querySelector('.user-mini').innerHTML=`<div class="avatar">${db.user.photo?`<img src="${safe(db.user.photo)}" alt="個人大頭貼">`:safe(db.user.name.slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${safe(db.user.role)}</div></div>`;
+ document.querySelector('.user-mini').innerHTML=`<div class="avatar">${db.user.photo?`<img src="${safe(db.user.photo)}" alt="個人大頭貼">`:safe(db.user.name.slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${cloudAdmin?'管理員':'照護人員'}</div></div>`;
  const bg=document.querySelector('.page-background');
  const screen=page==='個人資料'?'104-118':view==='staff-form'?'211-162':view==='staff-detail'?'186-590':page==='資料管理'?'volunteers':page==='一週照護排程'?'228-108':'51-254';
  const background= ['51-254','228-108'].includes(screen)?`<img class="full-background" src="${asset('img',screen)}" alt="">`:[0,1,2].map((n)=>`<img class="halo halo-${n}" src="${asset('img'+(n||''),screen)}" alt="">`).join('');
