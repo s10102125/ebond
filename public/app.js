@@ -622,6 +622,11 @@ function render(){
  shell.dataset.page=page; shell.dataset.view=view;
  const nav=document.querySelectorAll('.nav-btn');nav.forEach(b=>{b.classList.toggle('active',b.dataset.value===page);b.setAttribute('aria-current',b.dataset.value===page?'page':'false');});
  document.querySelector('#breadcrumbs').textContent='工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':page)+(view==='staff-form'?' / 新增照護人員':view==='staff-detail'?' / 照護人員資料 / '+staff(selectedStaff).name:'');
+ const accountMenu=document.querySelector('#account-options');
+ if(accountMenu){
+  accountMenu.innerHTML=`<button type="button" data-action="account-open" data-value="個人資料">帳號管理</button>${cloudAdmin?'<button type="button" data-action="account-open" data-value="Gemini AI 設定">AI 設定</button><button type="button" data-action="account-open" data-value="資料備份">資料備份</button>':''}<button type="button" data-action="account-switch">切換帳號</button><button type="button" data-action="account-logout">登出</button>`;
+  accountMenu.hidden=true;
+ }
  document.querySelector('.user-mini').setAttribute('aria-current',page==='個人資料'?'page':'false');
  document.querySelector('.user-mini').innerHTML=`<div class="avatar">${db.user.photo?`<img src="${safe(db.user.photo)}" alt="個人大頭貼">`:safe(db.user.name.slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${cloudAdmin?'管理員':'照護人員'}</div></div>`;
  const bg=document.querySelector('.page-background');
