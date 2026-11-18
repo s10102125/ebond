@@ -891,3 +891,8 @@ html{scrollbar-gutter:stable}
 .profile-settings-group .management-tabs { position:relative; z-index:2; min-height:42px; }
 .profile-settings-group .management-tabs .tab { position:relative; z-index:3; display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:9px 16px; cursor:pointer; pointer-events:auto; touch-action:manipulation; }
 .profile-settings-label { display:block; line-height:1.5; pointer-events:none; }
+
+/* Category headings are now actual navigation buttons. */
+.profile-settings-label.profile-category-button { appearance:none; border:0; background:transparent; padding:4px 2px; margin:0; font:inherit; font-size:13px; font-weight:700; color:#846d66; cursor:pointer; pointer-events:auto; border-radius:6px; }
+.profile-settings-label.profile-category-button:hover { color:#694e48; text-decoration:underline; }
+.profile-settings-label.profile-category-button:focus-visible { outline:2px solid #b98065; outline-offset:3px; }
