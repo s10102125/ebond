@@ -255,7 +255,7 @@ function input(name,label,value='',type='text',attrs=''){return `<label class="f
 function optionList(arr,selected){return arr.map(o=>`<option value="${safe(o.id)}" ${o.id===selected?'selected':''}>${safe(o.name)}</option>`).join('')}
 function careSelect(name,items,selected){
  const current=items.find(x=>x.id===selected)||items[0];
- return `<details class="care-select" data-care-select><summary><span class="care-select-current">${safe(current?.name||'請選擇')}</span><span class="care-select-arrow" aria-hidden="true">⌄</span></summary><input type="hidden" name="${name}" value="${safe(current?.id||'')}"><div class="care-select-options" role="group" aria-label="${name==='dogId'?'選擇狗狗':'選擇負責人'}">${items.map(item=>`<button type="button" class="care-select-option ${item.id===current?.id?'selected':''}" data-care-option="${safe(item.id)}" aria-pressed="${item.id===current?.id}"><span>${safe(item.name)}</span><span aria-hidden="true">✓</span></button>`).join('')}</div></details>`;
+ return `<details class="care-select" data-care-select><summary><span class="care-select-current">${safe(current?.name||'請選擇')}</span><span class="care-select-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><input type="hidden" name="${name}" value="${safe(current?.id||'')}"><div class="care-select-options" role="group" aria-label="${name==='dogId'?'選擇狗狗':'選擇負責人'}">${items.map(item=>`<button type="button" class="care-select-option ${item.id===current?.id?'selected':''}" data-care-option="${safe(item.id)}" aria-pressed="${item.id===current?.id}"><span>${safe(item.name)}</span><span aria-hidden="true">✓</span></button>`).join('')}</div></details>`;
 }
 function legacyModalMarkup(){if(!modal)return '';let body='',head='';const t=db.tasks.find(t=>t.id===modal.id),kind=modal.kind,entity=(kind==='dogs'?db.dogs:db.staff).find(x=>x.id===modal.id);
 if(modal.type==='entity'){const isDog=kind==='dogs';head=entity?'編輯'+(isDog?'狗狗':'照護人員'):'新增'+(isDog?'狗狗':'照護人員');body=`<form id="entity-form">${isDog?`<div class="dog-photo-editor"><label class="dog-photo-picker" for="dog-photo-upload"><span class="dog-photo-preview">${entity?.photo?`<img src="${safe(entity.photo)}" alt="狗狗大頭貼">`:safe(entity?.name?.slice(0,1)||'🐶')}</span><span class="dog-photo-overlay">更換照片</span></label><div class="dog-photo-info"><input id="dog-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="dog-photo-remove">移除大頭貼</button></div><input type="hidden" name="photo" value="${safe(entity?.photo||'')}"></div>`:``}${input('name','名字 *',entity?.name||'','text','required maxlength="30"')}<div class="two-cols">${isDog?`${input('age','年齡',entity?.age||1,'number','min="0" max="40"')}${input('daysInterval','每幾天帶出去一次',entity?.daysInterval||2,'number','min="1" max="60"')}`:''}</div>${isDog?`<div class="field dog-size-field"><span class="dog-size-label">狗狗體型</span><details class="dog-size-select"><summary aria-label="選擇狗狗體型" aria-required="true"><span class="dog-size-current">${safe(entity?.size||'請選擇體型')}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dog-size-menu" role="group" aria-label="狗狗體型選項">${['大型犬','中型犬','小型犬'].map(size=>`<label class="dog-size-choice"><input type="radio" name="size" value="${size}" ${entity?.size===size?'checked':''}><span>${size}</span><svg class="dog-size-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></label>`).join('')}</div></details></div>${input('lastActivity','上次娛樂時間',entity?.lastActivity||today,'date')}<label class="field">習慣<textarea name="habit">${safe(entity?.habit||'')}</textarea></label>`:`<label class="field">能力（逗號分隔）<textarea name="ability">${safe(entity?.ability||'')}</textarea></label><label class="field">排班日（可複選）<div class="tabs">${['日','一','二','三','四','五','六'].map((x,i)=>`<label class="tiny"><input type="checkbox" name="shift" value="${i}" ${(entity?.shifts||[1,2,3,4,5]).includes(i)?'checked':''}>週${x}</label>`).join('')}</div></label>`}<div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">儲存資料</button></div></form>`}
@@ -1433,14 +1433,53 @@ document.addEventListener('click',async e=>{
 startAccount();
 })();
 
-// Custom care dropdowns keep the site's visual language across browsers.
+// Keep dropdown lists outside the scroll-clipped modal and position them in the viewport.
+let floatingCare=null;
+function closeCareSelect(){
+ if(!floatingCare)return;
+ const {picker,menu}=floatingCare;
+ menu.remove();
+ picker.appendChild(menu);
+ picker.open=false;
+ floatingCare=null;
+}
+function placeCareSelect(){
+ if(!floatingCare)return;
+ const {picker,menu}=floatingCare,rect=picker.querySelector('summary').getBoundingClientRect();
+ if(!rect.width||!rect.height){closeCareSelect();return;}
+ const roomBelow=innerHeight-rect.bottom-14,roomAbove=rect.top-14;
+ const available=Math.max(roomBelow,roomAbove);
+ const height=Math.min(224,Math.max(96,available-8));
+ const above=roomBelow<Math.min(210,roomAbove)&&roomAbove>roomBelow;
+ menu.style.position='fixed';
+ menu.style.zIndex='100000';
+ menu.style.width=rect.width+'px';
+ menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-rect.width-8))+'px';
+ menu.style.maxHeight=height+'px';
+ menu.style.top=(above?Math.max(8,rect.top-height-6):rect.bottom+6)+'px';
+}
+document.addEventListener('toggle',e=>{
+ const picker=e.target;
+ if(!picker.matches?.('[data-care-select]'))return;
+ if(!picker.open){if(floatingCare?.picker===picker)closeCareSelect();return;}
+ if(floatingCare&&floatingCare.picker!==picker)closeCareSelect();
+ const menu=picker.querySelector('.care-select-options');
+ if(!menu)return;
+ floatingCare={picker,menu};
+ document.body.appendChild(menu);
+ placeCareSelect();
+},true);
 document.addEventListener('click',e=>{
  const choice=e.target.closest('[data-care-option]');
- if(choice){const picker=choice.closest('[data-care-select]');if(!picker)return;
+ if(choice&&floatingCare?.menu.contains(choice)){
+  const {picker,menu}=floatingCare;
   picker.querySelector('input[type="hidden"]').value=choice.dataset.careOption;
   picker.querySelector('.care-select-current').textContent=choice.querySelector('span').textContent;
-  picker.querySelectorAll('[data-care-option]').forEach(x=>{const on=x===choice;x.classList.toggle('selected',on);x.setAttribute('aria-pressed',String(on));});
-  picker.open=false;return;
+  menu.querySelectorAll('[data-care-option]').forEach(x=>{const on=x===choice;x.classList.toggle('selected',on);x.setAttribute('aria-pressed',String(on));});
+  closeCareSelect();return;
  }
- document.querySelectorAll('[data-care-select][open]').forEach(picker=>{if(!picker.contains(e.target))picker.open=false;});
+ if(floatingCare&&!floatingCare.picker.contains(e.target)&&!floatingCare.menu.contains(e.target))closeCareSelect();
 });
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCareSelect();});
+window.addEventListener('resize',placeCareSelect);
+document.addEventListener('scroll',e=>{if(floatingCare&&!floatingCare.menu.contains(e.target))placeCareSelect();},true);
