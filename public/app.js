@@ -603,7 +603,7 @@ function openAvatarEditor(img,target='profile'){
  avatarEditor={img,zoom:1,dx:0,dy:0};
  const holder=document.querySelector('#avatar-crop-editor');if(!holder)return;
  holder.hidden=false;
- holder.innerHTML=`<p class="description">拖曳照片調整位置，圓圈代表大頭貼範圍；圓圈外的部分不會儲存。</p><div class="avatar-crop-circle"><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="圓形大頭貼剪裁預覽，可拖曳照片調整位置"></canvas></div><div class="avatar-zoom-controls" aria-label="調整照片大小"><button type="button" class="avatar-zoom-btn" data-avatar-zoom="-1" aria-label="縮小照片">−</button><span class="avatar-zoom-hint">調整照片大小</span><button type="button" class="avatar-zoom-btn" data-avatar-zoom="1" aria-label="放大照片">＋</button></div><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">儲存照片</button></div>`;
+ holder.innerHTML=`<p class="description">拖曳照片調整位置，使用滑鼠滾輪縮放。中央圓圈為大頭貼範圍，圓圈外不會儲存。</p><div class="avatar-crop-circle"><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="圓形大頭貼剪裁預覽，可拖曳照片調整位置"></canvas></div><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">儲存照片</button></div>`;
  const canvas=holder.querySelector('canvas');canvas.style.touchAction='none';canvas.style.cursor='grab';canvas.style.maxWidth='100%';
  let drag=null;
  const point=e=>{const rect=canvas.getBoundingClientRect();return {x:(e.clientX-rect.left)*320/rect.width,y:(e.clientY-rect.top)*320/rect.height};};
@@ -612,7 +612,6 @@ function openAvatarEditor(img,target='profile'){
  const stop=()=>{drag=null;canvas.style.cursor='grab';};
  canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
  const changeZoom=delta=>{if(!avatarEditor)return;avatarEditor.zoom=Math.max(1,Math.min(3,Math.round((avatarEditor.zoom+delta)*100)/100));clampAvatarPosition();drawAvatarEditor();};
- holder.querySelectorAll('[data-avatar-zoom]').forEach(button=>button.addEventListener('click',()=>changeZoom(Number(button.dataset.avatarZoom)*.15)));
  canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(e.deltaY<0?.08:-.08);},{passive:false});
  resetAvatarCrop();
 }
