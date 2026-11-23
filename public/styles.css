@@ -962,3 +962,6 @@ html{scrollbar-gutter:stable}
 .care-select-options .care-select-option.selected span:last-child {visibility:visible}
 .care-select-options .care-select-option:hover {background:#fff0dc}
 .care-select-options .care-select-option:focus-visible {outline:2px solid #bb826d;outline-offset:-2px}
+
+/* Uniform brown checkmark across selection menus. */
+.care-select-options .care-select-option svg,.activity-options .activity-check svg,.task-status-check svg{width:19px;height:19px;stroke:#a66b57;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
