@@ -258,7 +258,7 @@ function careSelect(name,items,selected){
  return `<details class="care-select" data-care-select><summary><span class="care-select-current">${safe(current?.name||'請選擇')}</span><span class="care-select-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><input type="hidden" name="${name}" value="${safe(current?.id||'')}"><div class="care-select-options" role="group" aria-label="${name==='dogId'?'選擇狗狗':'選擇負責人'}">${items.map(item=>`<button type="button" class="care-select-option ${item.id===current?.id?'selected':''}" data-care-option="${safe(item.id)}" aria-pressed="${item.id===current?.id}"><span>${safe(item.name)}</span><span aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span></button>`).join('')}</div></details>`;
 }
 function legacyModalMarkup(){if(!modal)return '';let body='',head='';const t=db.tasks.find(t=>t.id===modal.id),kind=modal.kind,entity=(kind==='dogs'?db.dogs:db.staff).find(x=>x.id===modal.id);
-if(modal.type==='entity'){const isDog=kind==='dogs';head=entity?'編輯'+(isDog?'狗狗':'照護人員'):'新增'+(isDog?'狗狗':'照護人員');body=`<form id="entity-form">${isDog?`<div class="dog-photo-editor"><label class="dog-photo-picker" for="dog-photo-upload"><span class="dog-photo-preview">${entity?.photo?`<img src="${safe(entity.photo)}" alt="狗狗大頭貼">`:safe(entity?.name?.slice(0,1)||'🐶')}</span><span class="dog-photo-overlay">更換照片</span></label><div class="dog-photo-info"><input id="dog-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="dog-photo-remove">移除大頭貼</button></div><input type="hidden" name="photo" value="${safe(entity?.photo||'')}"></div>`:``}${input('name','名字 *',entity?.name||'','text','required maxlength="30"')}<div class="two-cols">${isDog?`${input('age','年齡',entity?.age||1,'number','min="0" max="40"')}${input('daysInterval','每幾天帶出去一次',entity?.daysInterval||2,'number','min="1" max="60"')}`:''}</div>${isDog?`<div class="field dog-size-field"><span class="dog-size-label">狗狗體型</span><details class="dog-size-select"><summary aria-label="選擇狗狗體型" aria-required="true"><span class="dog-size-current">${safe(entity?.size||'請選擇體型')}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dog-size-menu" role="group" aria-label="狗狗體型選項">${['大型犬','中型犬','小型犬'].map(size=>`<label class="dog-size-choice"><input type="radio" name="size" value="${size}" ${entity?.size===size?'checked':''}><span>${size}</span><svg class="dog-size-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></label>`).join('')}</div></details></div>${input('lastActivity','上次娛樂時間',entity?.lastActivity||today,'date')}<label class="field">習慣<textarea name="habit">${safe(entity?.habit||'')}</textarea></label>`:`<label class="field">能力（逗號分隔）<textarea name="ability">${safe(entity?.ability||'')}</textarea></label><label class="field">排班日（可複選）<div class="tabs">${['日','一','二','三','四','五','六'].map((x,i)=>`<label class="tiny"><input type="checkbox" name="shift" value="${i}" ${(entity?.shifts||[1,2,3,4,5]).includes(i)?'checked':''}>週${x}</label>`).join('')}</div></label>`}<div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">儲存資料</button></div></form>`}
+if(modal.type==='entity'){const isDog=kind==='dogs';head=entity?'編輯'+(isDog?'狗狗':'照護人員'):'新增'+(isDog?'狗狗':'照護人員');body=`<form id="entity-form">${isDog?`<div class="dog-photo-editor"><label class="dog-photo-picker" for="dog-photo-upload"><span class="dog-photo-preview">${entity?.photo?`<img src="${safe(entity.photo)}" alt="狗狗大頭貼">`:safe(entity?.name?.slice(0,1)||'🐶')}</span><span class="avatar-camera" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3"/></svg></span></label><div class="dog-photo-info"><input id="dog-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="dog-photo-remove">移除大頭貼</button></div><input type="hidden" name="photo" value="${safe(entity?.photo||'')}"></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>`:``}${input('name','名字 *',entity?.name||'','text','required maxlength="30"')}<div class="two-cols">${isDog?`${input('age','年齡',entity?.age||1,'number','min="0" max="40"')}${input('daysInterval','每幾天帶出去一次',entity?.daysInterval||2,'number','min="1" max="60"')}`:''}</div>${isDog?`<div class="field dog-size-field"><span class="dog-size-label">狗狗體型</span><details class="dog-size-select"><summary aria-label="選擇狗狗體型" aria-required="true"><span class="dog-size-current">${safe(entity?.size||'請選擇體型')}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dog-size-menu" role="group" aria-label="狗狗體型選項">${['大型犬','中型犬','小型犬'].map(size=>`<label class="dog-size-choice"><input type="radio" name="size" value="${size}" ${entity?.size===size?'checked':''}><span>${size}</span><svg class="dog-size-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></label>`).join('')}</div></details></div>${input('lastActivity','上次娛樂時間',entity?.lastActivity||today,'date')}<label class="field">習慣<textarea name="habit">${safe(entity?.habit||'')}</textarea></label>`:`<label class="field">能力（逗號分隔）<textarea name="ability">${safe(entity?.ability||'')}</textarea></label><label class="field">排班日（可複選）<div class="tabs">${['日','一','二','三','四','五','六'].map((x,i)=>`<label class="tiny"><input type="checkbox" name="shift" value="${i}" ${(entity?.shifts||[1,2,3,4,5]).includes(i)?'checked':''}>週${x}</label>`).join('')}</div></label>`}<div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">儲存資料</button></div></form>`}
 else if(modal.type==='task'&&t){const d=dog(t.dogId);head='照護任務 · '+d.name;body=`<p>${safe(t.date)} · ${safe(t.activity)} · ${safe(staff(t.staffId).name)}</p><form id="task-update-form"><label class="field">活動狀態<select name="status">${['待開始','進行中','已完成','延期'].map(x=>`<option ${x===t.status?'selected':''}>${x}</option>`).join('')}</select></label><label class="field">完成情況 / 特殊狀況備註<textarea name="note" placeholder="記錄今天的互動、活動完成情況及需要注意的事">${safe(t.note||'')}</textarea></label><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button type="submit" class="btn primary">儲存紀錄</button></div></form>`}
 else if(modal.type==='delay'&&t){head='調整照護任務';body=`<p>留下調整原因，讓接手的夥伴了解狀況。</p><div class="notice delay-summary">${iconDog(dog(t.dogId))}<div>${safe(dog(t.dogId).name)} · ${safe(t.activity)}<br>原定 ${safe(t.date)} · 負責人 ${safe(staff(t.staffId).name)}</div></div><form id="delay-form"><div class="two-cols">${input('date','延期至 *',shift(t.date,1),'date','required')}</div><label class="field">延期原因 *<select name="reason" required><option>天候不佳</option><option>人力不足</option><option>狗狗當日不適合活動</option><option>其他原因</option></select></label><label class="field">補充說明<textarea name="note" placeholder="例如：戶外場地積水，改至明天進行。"></textarea></label><p class="tiny muted">延期後保留原任務與調整紀錄，完成前仍列入待完成。</p><div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">確認延期</button></div></form>`}
 else if(modal.type==='new-task'){head='新增照護活動';body=`<form id="new-task-form"><div class="field"><span>狗狗</span>${careSelect("dogId",db.dogs,modal.id)}</div><div class="field"><span>負責人</span>${careSelect("staffId",db.staff,"s1")}</div><div class="two-cols">${input('date','活動日期',scheduleDate==='all'?today:scheduleDate,'date','required')}</div><div class="two-cols"><div class="field activity-field"><span>活動內容</span><input type="hidden" name="activity" value="戶外散步"><details class="activity-picker"><summary><span class="activity-selected">戶外散步</span><span class="activity-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="activity-options" role="group" aria-label="活動內容選項">${[["戶外散步","walk"],["餵食照護","food"],["陪伴互動","heart"],["嗅聞遊戲","search"],["室內遊戲","game"],["沐浴清潔","bath"],["指甲修護","nails"]].map(([name,icon])=>`<button type="button" class="activity-option ${name==="戶外散步"?"selected":""}" data-activity-choice="${name}" aria-pressed="${name==="戶外散步"}"><span class="activity-icon" aria-hidden="true">${activityIcon(icon)}</span><span>${name}</span><span class="activity-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span></button>`).join("")}</div></details></div>${input('minutes','分鐘',30,'number','min="15" max="120" required')}</div><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button class="btn primary" type="submit">新增活動</button></div></form>`}
@@ -370,6 +370,7 @@ let view = '', selectedStaff = '', staffFilter = '全部', weekOffset = 0, profi
 const MASKED_API_KEY = '••••••••';
 let apiSettings = {configured:false, model:'gemini-3.5-flash-lite', token:''}, settingsLoaded = false, settingsBusy = false;
 let avatarEditor = null;
+let avatarTarget = "profile";
 let settingsMessage = '', pendingPhoto = '', pendingProfilePhoto = null, lastView = '', modalTrigger = null, keyboardInput = false;
 const weekdays = ['日','一','二','三','四','五','六'];
 const allAbilities = ['餵食照護','散步遛狗','陪伴互動','嗅聞遊戲','室內遊戲'];
@@ -435,7 +436,7 @@ function serviceProgress(label,n,color='orange'){return `<div class="service-pro
 function choiceGroup(label,name,values,checked=[]){return `<fieldset class="choices"><legend>${label}</legend>${values.map((v,i)=>`<label class="choice color-${i%3}"><input type="checkbox" name="${name}" value="${safe(v)}" ${checked.includes(v)?'checked':''}><span>${safe(v)}</span></label>`).join('')}</fieldset>`;}
 function volunteerForm(){
  const s=db.staff.find(s=>s.id===selectedStaff)||{};
- return `${title(s.id?'編輯照護人員':'新增照護人員','填寫基本資料、可服務日期與照護能力，建立新的照護人員資料。',button('← 返回照護人員名單','staff-back','link-btn back-link'))}<form id="volunteer-form"><div class="glass panel"><h2>基本資料</h2><p class="description">請填寫照護人員聯絡資訊，帶 * 為必填欄位</p><div class="volunteer-basic"><label class="photo-upload">${s.photo?`<img id="upload-preview" src="${safe(s.photo)}" alt="照護人員照片">`:'<span id="upload-preview">＋</span>'}<input id="photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><small>上傳個人照片</small></label><div class="two-cols">${input('name','姓名 *',s.name||'','text','required maxlength="30" placeholder="請輸入真實姓名"')}${input('phone','電話 *',s.phone||'','tel','required maxlength="30" placeholder="例如：0912-345-678"')}${input('email','電子郵件 *',s.email||'','email','required placeholder="example@email.com"')}${input('emergency','緊急聯絡人（選填）',s.emergency||'','text','maxlength="100" placeholder="姓名與聯絡電話"')}</div></div></div>
+ return `${title(s.id?'編輯照護人員':'新增照護人員','填寫基本資料、可服務日期與照護能力，建立新的照護人員資料。',button('← 返回照護人員名單','staff-back','link-btn back-link'))}<form id="volunteer-form"><div class="glass panel"><h2>基本資料</h2><p class="description">請填寫照護人員聯絡資訊，帶 * 為必填欄位</p><div class="volunteer-basic"><label class="photo-upload">${s.photo?`<img id="upload-preview" src="${safe(s.photo)}" alt="照護人員照片">`:'<span id="upload-preview">＋</span>'}<input id="photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><span class="avatar-camera" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3"/></svg></span><small>點擊更換照片</small></label><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div><div class="two-cols">${input('name','姓名 *',s.name||'','text','required maxlength="30" placeholder="請輸入真實姓名"')}${input('phone','電話 *',s.phone||'','tel','required maxlength="30" placeholder="例如：0912-345-678"')}${input('email','電子郵件 *',s.email||'','email','required placeholder="example@email.com"')}${input('emergency','緊急聯絡人（選填）',s.emergency||'','text','maxlength="100" placeholder="姓名與聯絡電話"')}</div></div></div>
  <div class="glass panel"><h2>可服務日期</h2><p class="description">請選擇可服務的日期（可複選）</p><div class="availability-grid">${weekDays().map(date=>{const day=new Date(date+'T12:00:00').getDay();const label=`${Number(date.slice(5,7))}/${Number(date.slice(8,10))}（${weekdays[day]}）`;return `<label class="availability-day"><input type="checkbox" name="availability" value="${date}" ${Array.isArray(s.availableDates)?s.availableDates.includes(date)?'checked':'':s.shifts?.includes(day)?'checked':''}><strong>${label}</strong></label>`}).join('')}</div><p class="tiny muted">顯示本週日期；若當天無法配合，請勿勾選。資料送出後可再編輯。</p></div>
  <div class="form-bottom"><div class="glass panel"><h2>照護能力</h2><p class="description">請選擇您擅長的服務項目與適合照顧的犬隻</p>${choiceGroup('擅長項目（可複選）','ability',allAbilities,(s.ability||'').split('、'))}${choiceGroup('適合對象（可複選）','sizes',['小型犬','中型犬','大型犬'],s.sizes||[])}${choiceGroup('限制條件（可複選，無限制可不選）','restrictions',['不適合膽小犬','不適合大型犬','不適合好動犬'],s.restrictions||[])}</div><div class="glass panel"><h2>補充資料</h2><p class="description">讓管理者更了解您的照護經驗</p>${input('experience','照護經驗（選填）',s.experience||'')}${input('notes','其他備註（選填）',s.notes||'')}<div class="field volunteer-status-field"><span class="volunteer-status-label">服務狀態</span><details class="volunteer-status-select"><summary aria-label="選擇服務狀態"><span class="volunteer-status-current">${safe(s.status||'新加入')}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="volunteer-status-menu" role="group" aria-label="服務狀態選項">${['新加入','服務中','暫停服務'].map(v=>`<label class="volunteer-status-choice"><input type="radio" name="status" value="${v}" ${v===(s.status||'新加入')?'checked':''}><span>${v}</span><svg class="volunteer-status-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></label>`).join('')}</div></details></div><div class="two-cols">${input('leaveStart','請假開始日期（選填）',s.leaveStart||'','date')}${input('leaveEnd','請假結束日期（選填）',s.leaveEnd||'','date')}</div><p class="tiny muted">暫停服務的照護人員若有填寫請假期間，名單會顯示日期；未填則顯示「暫停服務」。</p></div></div><div class="form-actions"><span class="tiny muted">送出後將建立照護人員資料，請確認聯絡資訊正確。</span><div>${button('取消','staff-back','btn')}<button class="btn yellow" type="submit">${s.id?'儲存變更':'建立照護人員資料'}</button></div></div></form>`;
 }
@@ -580,9 +581,20 @@ function saveAvatarCrop(){
  const ctx=canvas.getContext('2d');
  ctx.beginPath();ctx.arc(128,128,128,0,Math.PI*2);ctx.clip();
  ctx.drawImage(img,(48-r.x)/r.w*img.naturalWidth,(48-r.y)/r.h*img.naturalHeight,224/r.w*img.naturalWidth,224/r.h*img.naturalHeight,0,0,256,256);
- pendingProfilePhoto=canvas.toDataURL('image/png');
- const avatar=document.querySelector('.profile-photo-picker .person-avatar');
- if(avatar)avatar.innerHTML=`<img src="${pendingProfilePhoto}" alt="大頭貼預覽">`;
+ const cropped=canvas.toDataURL('image/png');
+ if(avatarTarget==='dog'){
+  const form=document.querySelector('#entity-form'),preview=form?.querySelector('.dog-photo-preview');
+  if(form)form.elements.photo.value=cropped;
+  if(preview)preview.innerHTML=`<img src="${cropped}" alt="狗狗大頭貼預覽">`;
+ }else if(avatarTarget==='staff'){
+  pendingPhoto=cropped;
+  const old=document.querySelector('#upload-preview');
+  if(old){const img=document.createElement('img');img.id='upload-preview';img.alt='照護人員照片預覽';img.src=cropped;old.replaceWith(img);}
+ }else{
+  pendingProfilePhoto=cropped;
+  const avatar=document.querySelector('.profile-photo-picker .person-avatar');
+  if(avatar)avatar.innerHTML=`<img src="${cropped}" alt="大頭貼預覽">`;
+ }
  const holder=document.querySelector('#avatar-crop-editor');if(holder){holder.replaceChildren();holder.hidden=true;}
  avatarEditor=null;
 }
@@ -592,7 +604,8 @@ function resetAvatarCrop(){
  const slider=document.querySelector('#avatar-crop-zoom');if(slider)slider.value='1';
  drawAvatarEditor();
 }
-function openAvatarEditor(img){
+function openAvatarEditor(img,target="profile"){
+ avatarTarget=target;
  avatarEditor={img,zoom:1,dx:0,dy:0};
  const holder=document.querySelector('#avatar-crop-editor');if(!holder)return;
  holder.hidden=false;
@@ -612,7 +625,7 @@ function modalMarkup(){
  let head='',body='';
  if(modal.type==='confirm'){head=modal.action==='reset'?'重設示範資料':'刪除資料';body=`<p>${modal.action==='reset'?'這會清除這個瀏覽器的修改並恢復示範資料。':'確定刪除此筆資料？既有歷史照護任務會保留。'}</p><div class="modal-actions">${button('取消','close','btn')}${button('確認','confirm-action','btn yellow')}</div>`;}
  else if(modal.type==='account-delete'){head='註銷帳號';body=`<p>確定要註銷你的帳號嗎？註銷後將無法再使用此帳號登入，相關個人資料也會刪除，且無法復原。</p><label class="delete-confirm-label" for="delete-account-phrase">請輸入「註銷帳號」確認</label><input id="delete-account-phrase" type="text" autocomplete="off" placeholder="註銷帳號"><p class="delete-confirm-error" role="alert" hidden></p><div class="modal-actions">${button('取消','close','btn')}${button('確認註銷','account-delete-confirm','btn yellow')}</div>`;}
- else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form"><div class="profile-photo-editor"><label class="profile-photo-picker" for="profile-photo-upload">${photo({...db.user,photo:pendingProfilePhoto??db.user.photo},88)}<span>更換照片</span></label><div><input id="profile-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="profile-photo-remove">移除大頭貼</button></div></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
+ else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form"><div class="profile-photo-editor"><label class="profile-photo-picker" for="profile-photo-upload">${photo({...db.user,photo:pendingProfilePhoto??db.user.photo},88)}<span class="avatar-camera" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3"/></svg></span></label><div><input id="profile-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="profile-photo-remove">移除大頭貼</button></div></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
  else if(modal.type==='edit-schedule') {const t=db.tasks.find(t=>t.id===modal.id);if(!t)return '';head='調整活動排程';body=`<form id="edit-schedule-form"><div class="dog-info">${iconDog(dog(t.dogId))}<strong>${safe(dog(t.dogId).name)} · ${safe(t.activity)}</strong></div><div class="two-cols">${input('date','活動日期',t.date,'date','required')}</div><label class="field">照護人員<select name="staffId">${optionList(db.staff,t.staffId)}</select></label>${input('minutes','活動分鐘',t.minutes,'number','required min="15" max="120"')}<div class="modal-actions">${button('填寫照護紀錄','task','btn','type="button" data-id="'+safe(t.id)+'"')}<button class="btn yellow" type="submit">儲存調整</button></div></form>`;}
  else if(modal.type==='day-tasks') {head=fmt(modal.date)+' 的照護活動';body=taskTable(db.tasks.filter(t=>t.date===modal.date).sort((a,b)=>a.date.localeCompare(b.date)));}
  else if(modal.type==='notifications'){head='需要多一點關心';body=priorities().map(d=>`<div class="notification-item"><div class="dog-info">${iconDog(d)}<div><strong>${safe(d.name)}</strong><p>距上次陪伴 ${d.days} 天，預設每 ${d.daysInterval} 天</p></div></div>${button('安排活動','new-task','btn yellow',`data-id="${safe(d.id)}"`)}</div>`).join('')||'<p>所有狗狗都有適當的陪伴安排。</p>';}
@@ -740,7 +753,11 @@ document.addEventListener('focusout',e=>{
  if((e.target.id==='gemini-key'&&apiSettings.configured||e.target.id==='weather-api-key'&&weatherApiStatus.configured)&&!e.target.value.trim())e.target.value=MASKED_API_KEY;
 });
 document.addEventListener('change',async e=>{
- if(e.target.id==='dog-photo-upload'){const file=e.target.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){notify('請選擇 5 MB 以下的 JPG、PNG 或 WebP 圖片');e.target.value='';return;}const reader=new FileReader();reader.onload=()=>{const form=document.querySelector('#entity-form');if(!form)return;form.elements.photo.value=String(reader.result);const preview=form.querySelector('.dog-photo-preview');if(preview){preview.replaceChildren();const img=document.createElement('img');img.src=String(reader.result);img.alt='狗狗大頭貼預覽';preview.appendChild(img);}};reader.onerror=()=>notify('照片讀取失敗，請重新選擇');reader.readAsDataURL(file);}
+ if(e.target.id==='dog-photo-upload'){
+  const file=e.target.files?.[0];if(!file)return;
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){notify('請選擇 5 MB 以下的 JPG、PNG 或 WebP 圖片');e.target.value='';return;}
+  try{const url=URL.createObjectURL(file),img=new Image();try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});openAvatarEditor(img,'dog');}finally{URL.revokeObjectURL(url);}}catch(err){notify('圖片無法讀取，請換一張照片');}
+ }
  if(e.target.id==='profile-photo-upload'){
   const file=e.target.files?.[0];if(!file)return;
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){notify('請選擇 5 MB 以下的 JPG、PNG 或 WebP 圖片');e.target.value='';return;}
@@ -753,623 +770,9 @@ document.addEventListener('change',async e=>{
  }
  if(e.target.id==='staff-filter'){staffFilter=e.target.value;render();}
  if(e.target.id==='photo-upload'){
-  const f=e.target.files[0];if(!f)return;
-  if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2*1024*1024){notify('請選擇 2 MB 以下的 PNG、JPEG 或 WebP 圖片');return;}
-  const reader=new FileReader();reader.onload=()=>{pendingPhoto=String(reader.result);const old=document.querySelector('#upload-preview');const img=document.createElement('img');img.id='upload-preview';img.alt='照護人員照片預覽';img.src=pendingPhoto;old.replaceWith(img);};reader.readAsDataURL(f);
- }
-},true);
-document.addEventListener('submit',async e=>{
- const form=e.target;
- if(form.id==='profile-form'){
-  e.preventDefault();e.stopImmediatePropagation();
-  const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
-  if(avatarEditor)saveAvatarCrop();
-  db.user={...db.user,name:v('name'),role:v('role'),email:v('email'),phone:v('phone'),organization:v('organization'),photo:pendingProfilePhoto??db.user.photo};
-  db.demo=false;pendingProfilePhoto=null;save();modal=null;render();notify('個人資料與大頭貼已更新');return;
- }
- if(form.id==='weather-api-form'){
-  e.preventDefault();e.stopImmediatePropagation();
-  const btn=form.querySelector('[type=submit]');btn.disabled=true;
-  try{const key=String(new FormData(form).get('apiKey')||'').trim();if(key===MASKED_API_KEY){weatherApiMessage='金鑰已儲存，無需再次儲存';render();return;}await api('/api/weather/settings','PUT',{apiKey:key});weatherApiStatus=await api('/api/weather/settings');if(!weatherApiStatus.configured)throw new Error('伺服器未確認金鑰設定');weatherApiMessage='天氣 API 金鑰已儲存並由伺服器確認';render();}
-  catch(err){const el=document.querySelector('#weather-feedback');if(el)el.textContent='儲存失敗：'+err.message;}
-  finally{btn.disabled=false;}return;
- }
- if(!['volunteer-form','edit-schedule-form','gemini-form'].includes(form.id)){if(form.id==='profile-form'){const data=new FormData(form);db.user.phone=String(data.get('phone')||'');db.user.organization=String(data.get('organization')||'');}return;}
- e.preventDefault();e.stopImmediatePropagation();const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
- if(form.id==='gemini-form'){
-  setSettingsBusy(true);settingsFeedback('正在儲存設定…');
-  try{await api('/api/settings','PUT',{apiKey:v('apiKey')===MASKED_API_KEY?'':v('apiKey'),model:v('model')});apiSettings=await api('/api/settings');settingsLoaded=true;settingsMessage=apiSettings.configured?'Gemini 金鑰已儲存並由伺服器確認，可以測試連線。':'模型設定已儲存，但尚未設定 Gemini 金鑰。';settingsBusy=false;render();}catch(err){settingsFeedback('儲存失敗：'+err.message);}finally{setSettingsBusy(false);}return;
- }
- if(form.id==='volunteer-form'){if(!cloudAdmin&&selectedStaff!==myStaffId()){notify('只能編輯自己的資料');return;}
-  const availableDates=f.getAll('availability').map(String);const availability={};for(const date of availableDates)availability[date]=[{allDay:true}];
-  if((v('leaveStart')&&!v('leaveEnd'))||(!v('leaveStart')&&v('leaveEnd'))){notify('請同時填寫請假開始與結束日期');return;}
-  if(v('leaveStart')&&v('leaveEnd')<v('leaveStart')){notify('請假結束日期不可早於開始日期');return;}
-  const entry=db.staff.find(s=>s.id===selectedStaff)||{id:id(),joined:today};
-  Object.assign(entry,{name:v('name'),phone:v('phone'),email:v('email'),emergency:v('emergency'),experience:v('experience'),notes:v('notes'),photo:pendingPhoto||entry.photo||'',status:v('status'),leaveStart:v('leaveStart'),leaveEnd:v('leaveEnd'),availability,availableDates,shifts:[...new Set(availableDates.map(date=>new Date(date+'T12:00:00').getDay()))],ability:f.getAll('ability').join('、'),sizes:f.getAll('sizes'),restrictions:f.getAll('restrictions')});
-  if(!db.staff.includes(entry))db.staff.push(entry);db.demo=false;save();view='';pendingPhoto='';render();notify('照護人員資料已儲存');return;
- }
- if(form.id==='edit-schedule-form'){
-  const old=db.tasks.find(t=>t.id===modal.id),next={...old,date:v('date'),staffId:v('staffId'),minutes:Number(v('minutes'))};
-  const error=validateTask(next,db.tasks);if(error){notify(error);return;}
-  db.records.push({id:id(),dogId:old.dogId,activity:old.activity,date:today,note:`調整排程：${old.date} → ${next.date}`});Object.assign(old,next);db.demo=false;save();modal=null;render();notify('排程已調整');
- }
-},true);
-let draggedId='';
-document.addEventListener('dragstart',e=>{const card=e.target.closest('.calendar-task');if(!card)return;draggedId=card.dataset.taskId;e.dataTransfer.setData('text/plain',draggedId);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});
-document.addEventListener('dragover',e=>{const day=e.target.closest('[data-drop-date]');if(!cloudAdmin||!day||!draggedId)return;e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));day.classList.add('drop-target');});
-document.addEventListener('dragend',()=>{draggedId='';document.querySelectorAll('.dragging,.drop-target').forEach(x=>x.classList.remove('dragging','drop-target'));});
-document.addEventListener('drop',e=>{
- const day=e.target.closest('[data-drop-date]');if(!day||!draggedId)return;e.preventDefault();
- const task=db.tasks.find(t=>t.id===draggedId),target=e.target.closest('.calendar-task'),other=db.tasks.find(t=>t.id===target?.dataset.taskId);
- document.querySelectorAll('.drop-target,.dragging').forEach(x=>x.classList.remove('drop-target','dragging'));draggedId='';if(!task||task===other)return;
- const next={...task,date:day.dataset.dropDate};
- const movedOther=other?{...other,date:task.date}:null;
- const rest=db.tasks.filter(t=>t.id!==task.id&&t.id!==other?.id);
- const error=validateTask(next,rest)||(movedOther?validateTask(movedOther,[...rest,next]):'');
- if(error){notify('無法移動：'+error);return;}
- db.records.push({id:id(),dogId:task.dogId,activity:task.activity,date:today,note:`拖曳調整：${task.date} → ${next.date}`});
- Object.assign(task,next);if(other)Object.assign(other,movedOther);db.demo=false;save();render();notify('排程已更新');
-});
-loadSettings(false);
-
-let driveState={configured:false,connected:false,clientId:'',secretSaved:false,redirectUri:''}, driveLoaded=false,driveBusy=false,driveMessage='',driveFiles=[],driveNext='',drivePreview=null;
-function driveMarkup(){return `<div class="glass panel drive-panel"><div class="toolbar"><div><h2>Google Drive 雲端備份</h2><p class="description">備份狗狗、照護人員、排程與照護紀錄，保留每次備份版本。</p></div><span class="badge-status ${driveState.connected?'已完成':''}">${driveLoaded?(driveState.connected?'已連接':driveState.configured?'尚未連接帳號':'尚未設定'):'尚未載入'}</span></div><p class="tiny muted">備份會包含聯絡資料與照片；Gemini 金鑰與 Google 授權資訊不會上傳。備份儲存在您授權的 Google Drive。</p><div class="backup-actions">${button(driveBusy?'處理中…':'連接 Google Drive','drive-connect','btn yellow',driveBusy?'disabled':'')}${button('立即備份','drive-upload','btn',driveBusy||!driveState.connected?'disabled':'')}${button('重新整理','drive-refresh','btn',driveBusy?'disabled':'')}${button('中斷連接','drive-disconnect','link-btn',driveBusy||!driveState.connected?'disabled':'')}</div><p class="settings-feedback" role="status">${safe(driveMessage||'首次使用請展開下方設定，填入 Google OAuth 用戶端資料，再連接帳號。')}</p>
-<details class="drive-setup" ${!driveState.configured?'open':''}><summary>Google Drive 連線設定（首次使用）</summary><form id="drive-config-form" autocomplete="off"><label class="field">Google OAuth 用戶端 ID<input name="clientId" required value="${safe(driveState.clientId)}" placeholder="…apps.googleusercontent.com" spellcheck="false"></label><label class="field">用戶端密鑰<input name="clientSecret" type="password" autocomplete="new-password" placeholder="${driveState.secretSaved?'已儲存；留空保留原值':'貼上用戶端密鑰'}"></label><button class="btn yellow" type="submit" ${driveBusy?'disabled':''}>儲存 Google 設定</button></form><ol class="drive-instructions"><li>在 <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> 建立專案並啟用 Google Drive API。</li><li>設定 Google Auth Platform 同意畫面；若使用測試模式，將自己的 Google 帳號加入測試使用者。</li><li>建立「網頁應用程式」OAuth 用戶端，授權重新導向 URI 填入：<code>${safe(driveState.redirectUri||'http://localhost:3000/oauth/google/callback')}</code></li><li>將用戶端 ID 與密鑰填入上方並儲存，然後按「連接 Google Drive」。</li></ol><p class="tiny muted">只存取透過本應用程式建立的檔案。測試模式的授權可能需要定期重新連接。設定保存在此電腦，不會包含在備份。</p></details>
-<div class="toolbar drive-list-title"><h3>雲端備份版本</h3><span class="tiny muted">每次上傳建立新版本，不覆蓋舊備份</span></div><div class="table-scroll"><table class="schedule-table"><thead><tr><th>備份名稱</th><th>建立時間</th><th>大小</th><th>操作</th></tr></thead><tbody>${driveFiles.map(f=>`<tr><td>${safe(f.name)}</td><td>${safe(new Date(f.createdTime).toLocaleString('zh-TW'))}</td><td>${Math.ceil(Number(f.size||0)/1024)} KB</td><td>${button('查看並還原','drive-preview','small-btn',`data-id="${safe(f.id)}" ${driveBusy?'disabled':''}`)}</td></tr>`).join('')||`<tr><td colspan="4" class="empty">${driveState.connected?'尚無已載入的備份，請按立即備份或重新整理。':'連接帳號後可查看備份版本。'}</td></tr>`}</tbody></table></div>${driveNext?button('載入更多備份','drive-more','btn',driveBusy?'disabled':''):''}
-${drivePreview?`<div class="drive-restore-preview"><h3>確認還原這份備份</h3><p>${safe(drivePreview.name)}</p><p>狗狗 ${drivePreview.data.dogs.length} 隻 · 照護人員 ${drivePreview.data.staff.length} 位 · 活動 ${drivePreview.data.tasks.length} 項 · 紀錄 ${drivePreview.data.records.length} 筆</p><p>還原會取代此瀏覽器的目前資料。套用前會保留一份本機還原前備份，Google 設定與 Gemini 金鑰不受影響。</p><div class="backup-actions">${button('取消','drive-cancel-restore','btn')}${button('確認還原','drive-apply-restore','btn yellow')}</div></div>`:''}<div class="backup-actions">${button('下載上次還原前備份','drive-rollback-download','link-btn')}</div></div>`;}
-function updateDriveUI(){if(page==='個人資料'&&profileTab==='資料備份'){const panel=document.querySelector('.drive-panel');if(panel)panel.outerHTML=driveMarkup();}}
-async function loadDrive(more=false){
- if(driveBusy)return;driveBusy=true;updateDriveUI();
- try{await loadSettings(false);driveState=await api('/api/drive/status');driveLoaded=true;
- if(driveState.connected){const data=await api('/api/drive/backups'+(more&&driveNext?'?pageToken='+encodeURIComponent(driveNext):''));driveFiles=more?[...driveFiles,...data.files]:data.files;driveNext=data.nextPageToken||'';driveMessage='雲端備份清單已更新。';}else{driveFiles=[];driveNext='';driveMessage='尚未連接 Google Drive。';}}
- catch(e){driveMessage=e.message;}finally{driveBusy=false;updateDriveUI();}
-}
-function downloadBackup(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-document.addEventListener('submit',async e=>{if(e.target.id!=='drive-config-form')return;e.preventDefault();e.stopImmediatePropagation();if(driveBusy)return;const form=e.target,data=new FormData(form);driveBusy=true;form.querySelector('button').disabled=true;try{await loadSettings(false);driveState=await api('/api/drive/settings','PUT',{clientId:String(data.get('clientId')).trim(),clientSecret:String(data.get('clientSecret')).trim()});driveLoaded=true;driveMessage='設定已儲存，請按「連接 Google Drive」授權。';driveFiles=[];driveNext='';}catch(err){driveMessage=err.message;}finally{driveBusy=false;updateDriveUI();}},true);
-document.addEventListener('click',async e=>{
- const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action;
- if((action==='profile-tab'&&el.dataset.value==='資料備份')||action==='backup-open')setTimeout(()=>loadDrive(),0);
- if(!action.startsWith('drive-'))return;e.preventDefault();e.stopImmediatePropagation();if(driveBusy)return;
- if(action==='drive-refresh'||action==='drive-more'){loadDrive(action==='drive-more');return;}
- if(action==='drive-cancel-restore'){drivePreview=null;updateDriveUI();return;}
- if(action==='drive-rollback-download'){const raw=localStorage.getItem(storeKey+'-before-restore');if(!raw){notify('目前沒有還原前備份');return;}try{downloadBackup(CareBackup.pack(JSON.parse(raw)),'一伴一伴-還原前備份.json');}catch{notify('還原前備份無法讀取');}return;}
- if(action==='drive-apply-restore'&&drivePreview){
-  try{const next=CareBackup.clean(drivePreview.data);localStorage.setItem(storeKey+'-before-restore',JSON.stringify(db));localStorage.setItem(storeKey,JSON.stringify(next));db=next;normalize();aiDraft=null;drivePreview=null;driveMessage='雲端備份已還原；原有資料已保留在本機還原前備份。';render();notify('雲端備份已還原');}catch(err){driveMessage='未還原：'+err.message+'。若儲存空間不足，請先匯出目前資料。';updateDriveUI();}return;
- }
- let popup;if(action==='drive-connect'){popup=window.open('about:blank','pets-google-drive','width=600,height=740');if(!popup){driveMessage='瀏覽器封鎖了授權視窗，請允許此網站開啟彈出視窗後再試。';updateDriveUI();return;}}
- driveBusy=true;updateDriveUI();
- try{
-  await loadSettings(false);
-  if(action==='drive-connect'){const data=await api('/api/drive/connect','POST',{});popup.location.href=data.url;driveMessage='請在 Google 視窗選擇帳號並授權，完成後回來按重新整理。';}
-  if(action==='drive-upload'){const result=await api('/api/drive/backups','POST',CareBackup.clean(db));driveMessage='備份成功：'+result.name;const list=await api('/api/drive/backups');driveFiles=list.files;driveNext=list.nextPageToken||'';}
-  if(action==='drive-preview'){drivePreview=await api('/api/drive/restore','POST',{id:el.dataset.id});driveMessage='已讀取備份，請確認下方摘要後再還原。';}
-  if(action==='drive-disconnect'){driveState=await api('/api/drive/disconnect','POST',{});driveFiles=[];driveNext='';drivePreview=null;driveMessage='已中斷連接，雲端現有備份仍會保留。';}
- }catch(err){popup?.close();driveMessage=err.message;}finally{driveBusy=false;updateDriveUI();document.querySelector('.drive-restore-preview')?.scrollIntoView({block:'nearest',behavior:reduceMotion.matches?'instant':'smooth'});}
-},true);
-window.addEventListener('message',e=>{if(e.origin===new URL(driveState.redirectUri||location.origin).origin&&e.data?.type==='pets-drive-auth')loadDrive();});
-if(location.hash==='#backup'){page='個人資料';profileTab='資料備份';setTimeout(()=>loadDrive(),0);}
-
-
-function closeAccountMenu(focus=false){const menu=document.querySelector('#account-options'),trigger=document.querySelector('.user-mini');if(menu)menu.hidden=true;trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus();}
-document.addEventListener('click',e=>{
- const trigger=e.target.closest('[data-action]');const action=trigger?.dataset.action;
- if(action==='account-toggle'){e.preventDefault();e.stopImmediatePropagation();const menu=document.querySelector('#account-options');const opened=menu.hidden;menu.hidden=!opened;trigger.setAttribute('aria-expanded',String(opened));if(opened&&keyboardInput)menu.querySelector('button')?.focus();return;}
- if(action==='account-open'){if(!cloudAdmin&&trigger.dataset.value!=='個人資料')return;e.preventDefault();e.stopImmediatePropagation();closeAccountMenu();page='個人資料';profileTab=trigger.dataset.value;view='';modal=null;render();if(profileTab==='資料備份')loadDrive();else if(profileTab==='API 設定'||profileTab==='Gemini AI 設定'){loadSettings();loadWeatherSettings();}else loadSettings();document.querySelector('.content h1')?.setAttribute('tabindex','-1');document.querySelector('.content h1')?.focus();return;}
- if(!e.target.closest('.account-popover,.user-mini'))closeAccountMenu();
-},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#account-options')?.hidden){e.preventDefault();closeAccountMenu(true);}},true);
-document.addEventListener('focusin',e=>{if(!e.target.closest('.account-popover,.user-mini'))closeAccountMenu();});
-
-const firebaseConfig={apiKey:'AIzaSyAwe9L18Ziitrp3182DC6llEOkIfWsC8V4',authDomain:'ebond-6ca5c.firebaseapp.com',projectId:'ebond-6ca5c',appId:'1:850266016233:web:28a4198ba76d3f7a4aa378'};
-let firebaseAuthPromise;
-function firebaseAuth(){
- return firebaseAuthPromise??=(async()=>{
-  const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}]=await Promise.all([
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')
-  ]);
-  return{auth:getAuth(initializeApp(firebaseConfig)),GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut};
- })();
-}
-async function firebaseSession(user,provider,explicitEmail=''){
- const idToken=await user.getIdToken();
- const result=await authRequest('firebase','POST',{idToken});
- enterAccount(result.user);
- const providerEmail=user.providerData?.find(p=>p.providerId===provider)?.email||'';
- rememberLogin({...result.user,email:explicitEmail||providerEmail||user.email||result.user.email||''},provider,user.uid);
-}
-function firebaseMessage(err){
- const code=err?.code||'';
- if(code==='auth/popup-closed-by-user')return '已取消 Google 登入';
- if(code==='auth/popup-blocked')return '瀏覽器阻擋了登入視窗，請允許彈出視窗';
- if(code==='auth/unauthorized-domain')return '請先將網站網域加入 Firebase Authentication 的已授權網域';
- if(code==='auth/email-already-in-use')return '此電子郵件已註冊';
- if(code==='auth/invalid-credential'||code==='auth/wrong-password')return '電子郵件或密碼不正確';
- if(code==='auth/weak-password')return '密碼強度不足';
- return err?.message||'登入失敗，請稍後再試';
-}
-
-// Notification dropdown: anchored to the bell, never a centered modal.
-function closeNotificationPopover(){
- document.querySelector('#notification-popover')?.remove();
- document.querySelectorAll('.bell[data-action="notifications"]').forEach(b=>b.setAttribute('aria-expanded','false'));
-}
-function updateReviewNotificationBadge(){
- const bell=document.querySelector('.bell[data-action="notifications"]');
- if(!bell)return;
- let badge=bell.querySelector('.eb-review-badge');
- if(!cloudAdmin||!cloudApplications.length){badge?.remove();return;}
- if(!badge){badge=document.createElement('span');badge.className='eb-review-badge';bell.appendChild(badge);}
- badge.textContent=cloudApplications.length>9?'9+':String(cloudApplications.length);
- bell.setAttribute('aria-label','通知，'+cloudApplications.length+' 筆待審核申請');
-}
-function paintNotificationPopover(){
- const panel=document.querySelector('#notification-popover');
- if(!panel)return;
- const items=priorities();
- const pending=cloudAdmin?cloudApplications:[];
- panel.innerHTML='<div class="notification-popover-heading"><strong>通知中心</strong><button type="button" class="notification-popover-close" aria-label="關閉通知">×</button></div>'+
- (cloudAdmin?'<div class="eb-notice-section"><div class="eb-notice-title">團隊申請 <span>'+pending.length+' 筆待審核</span></div>'+
- (pending.length?pending.map(p=>'<button type="button" class="eb-review-notice" data-review-jump="true"><span class="eb-notice-dot"></span><span><strong>'+safe(p.name||'新志工')+' 申請加入團隊</strong><small>待管理員審核 · 點擊前往團隊管理</small></span><span aria-hidden="true">›</span></button>').join(''):'<p class="notification-popover-empty">目前沒有待審核申請。</p>')+'</div>':'')+
- '<div class="eb-notice-section"><div class="eb-notice-title">狗狗照護提醒 <span>'+items.length+' 筆</span></div>'+
- (items.length?items.map(d=>'<div class="notification-popover-item">'+iconDog(d,true)+'<div><strong>'+safe(d.name)+'</strong><p>距上次陪伴 '+d.days+' 天，預設每 '+d.daysInterval+' 天</p></div></div>').join(''):'<p class="notification-popover-empty">所有狗狗都有適當的陪伴安排。</p>')+'</div>';
-}
-function toggleNotificationPopover(button){
- const existing=document.querySelector('#notification-popover');
- if(existing){closeNotificationPopover();return;}
- const panel=document.createElement('section');
- panel.id='notification-popover';panel.className='notification-popover';
- panel.setAttribute('role','region');panel.setAttribute('aria-label','通知');
- document.body.appendChild(panel);
- paintNotificationPopover();
- const rect=button.getBoundingClientRect(),width=Math.min(380,window.innerWidth-24);
- panel.style.width=width+'px';
- panel.style.left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12))+'px';
- panel.style.top=Math.min(rect.bottom+10,window.innerHeight-20)+'px';
- panel.style.maxHeight='min(540px,calc(100vh - '+Math.ceil(rect.bottom+24)+'px))';
- panel.style.overflowY='auto';
- button.setAttribute('aria-expanded','true');
- if(cloudAdmin&&cloud)void loadApplications().then(()=>{updateReviewNotificationBadge();paintNotificationPopover();});
-}
-(function(){
- const style=document.createElement('style');
- style.textContent='.bell{position:relative}.eb-review-badge{position:absolute;right:-5px;top:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#bf7768;color:white;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 7px #9b6d6340}.eb-notice-section{padding:10px 16px 15px;border-top:1px solid #f0e7e2}.eb-notice-title{display:flex;justify-content:space-between;gap:12px;font-weight:700;color:#73554e;padding:6px 0 12px}.eb-notice-title span{font-size:12px;font-weight:500;color:#a48b83}.eb-review-notice{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #f0e5df;background:#fffaf7;border-radius:14px;padding:13px 12px;margin-bottom:8px;color:#6f514a;cursor:pointer;font:inherit}.eb-review-notice:hover,.eb-review-notice:focus-visible{background:#f9eee8;border-color:#e3bdb0}.eb-review-notice span:nth-child(2){flex:1;min-width:0}.eb-review-notice strong{display:block;font-size:14px}.eb-review-notice small{display:block;margin-top:5px;font-size:12px;color:#9b8077}.eb-notice-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#d48e7b}.notification-popover-empty{margin:4px 0 8px}';
- document.head.appendChild(style);
-})();
-
-document.addEventListener('click',e=>{
- const bell=e.target.closest('.bell[data-action="notifications"]');
- if(bell){e.preventDefault();e.stopImmediatePropagation();toggleNotificationPopover(bell);return;}
- if(e.target.closest('[data-review-jump]')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();if(!cloudAdmin)return;page='個人資料';profileTab='團隊管理';view='';render();void loadApplications();return;}
- if(e.target.closest('.notification-popover-close')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();return;}
- if(!e.target.closest('#notification-popover'))closeNotificationPopover();
-},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNotificationPopover()},true);
-window.addEventListener('resize',closeNotificationPopover);
-window.addEventListener('scroll',closeNotificationPopover,true);
-
-let signedInAccount=null;
-let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
-function enterGuest(){
- guestMode=true;signedInAccount=null;db=structuredClone(demo);db.user={name:'訪客',role:'展示模式',email:''};normalize();
- modal=null;view='';page='首頁';profileTab='個人資料';
- try{
-  const saved=JSON.parse(sessionStorage.getItem('ebond-view-'+user.id)||'null');
-  if(saved){
-   if([...navs.map(x=>x[0]),'個人資料'].includes(saved.page))page=saved.page;
-   if(['個人資料','API 設定','Gemini AI 設定','資料備份'].includes(saved.profileTab))profileTab=saved.profileTab;
-   if(['staff','dogs'].includes(saved.section))section=saved.section;
-   if(['全部','待開始','進行中','已完成','延期'].includes(saved.filter))filter=saved.filter;
-   if(['我的任務','全所任務'].includes(saved.scope))scope=saved.scope;
-   if(Number.isInteger(saved.weekOffset)&&Math.abs(saved.weekOffset)<=52)weekOffset=saved.weekOffset;
-  }
- }catch{}
- document.querySelector('#app').innerHTML='';render();
- const banner=document.createElement('div');banner.className='guest-mode-banner';banner.innerHTML='<span>訪客展示模式 · 使用示範資料，不會儲存變更</span><button type="button" data-action="guest-exit">返回登入</button>';
- document.body.appendChild(banner);
-}
-
-const rememberedKey='ebond-known-accounts-v1';
-function knownAccountIdentity(a){
- const provider=a.provider;
- const email=String(a.email||'').trim().toLowerCase();
- const name=String(a.name||'').trim().toLocaleLowerCase();
- return provider+':'+(email?'email:'+email:provider==='google.com'&&name?'legacy-name:'+name:'id:'+a.id);
-}
-function knownAccounts(){
- try{
-  const raw=JSON.parse(localStorage.getItem(rememberedKey)||'[]');
-  if(!Array.isArray(raw))return [];
-  const seen=new Set(),list=[];
-  for(const a of raw){
-   if(!a||typeof a.id!=='string'||!['google.com','password'].includes(a.provider))continue;
-   const key=knownAccountIdentity(a);
-   const sameLegacyGoogle=a.provider==='google.com'&&String(a.name||'').trim()&&list.some(x=>x.provider==='google.com'&&String(x.name||'').trim().toLocaleLowerCase()===String(a.name).trim().toLocaleLowerCase()&&(!x.email||!a.email));
-   if(seen.has(key)||sameLegacyGoogle)continue;
-   seen.add(key);list.push(a);
-   if(list.length>=12)break;
-  }
-  // Clean up duplicates left by older versions without affecting actual Firebase accounts.
-  if(JSON.stringify(raw)!==JSON.stringify(list))localStorage.setItem(rememberedKey,JSON.stringify(list));
-  return list;
- }catch{return [];}
-}
-function rememberLogin(user,provider,firebaseUid=''){
- if(!user?.id||!['google.com','password'].includes(provider))return;
- const item={id:user.id,name:user.name||'',email:String(user.email||'').trim(),provider,firebaseUid:firebaseUid||''};
- // Replace an older Google record that was saved before the email was available.
- const previous=knownAccounts();
- const legacy=provider==='google.com'&&item.email?previous.find(a=>a.provider==='google.com'&&!a.email&&(a.id===item.id||(a.name&&a.name===item.name))):null;
- if(legacy)item.name=item.name||legacy.name;
- const identity=knownAccountIdentity(item);
- try{localStorage.setItem(rememberedKey,JSON.stringify([item,...previous.filter(a=>a.id!==item.id&&knownAccountIdentity(a)!==identity&&a!==legacy)].slice(0,12)));}catch{}
-}
-function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
-function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'請重新登入一次以更新信箱')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
-function authScreen(mode='login',message=''){
- guestLogoClicks=0;
- const register=mode==='register';
- document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><button type="button" class="guest-logo-trigger" data-action="guest-logo" aria-label="一伴一伴 Logo"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"></button><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="${register?6:1}" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><svg class="google-logo" viewBox="0 0 48 48" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.8 7.18l7.73 6C44.38 38.03 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.41 14.41 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.88 23.88 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button>${!register?knownAccountMarkup():''}</section></main>`;
-}
-async function authRequest(path,method='GET',data){
- const response=await fetch('/api/auth/'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
- const result=await response.json();if(!response.ok)throw Error(result.error||'操作失敗');return result;
-}
-function enterAccount(user){
- guestMode=false;document.querySelector('.guest-mode-banner')?.remove();signedInAccount=user;
- storeKey='yibanyiban-v1-account-'+user.id;
- db=read();
- db.user={...db.user,name:user.name,email:user.email};
- normalize();
- modal=null;view='';page='首頁';profileTab='個人資料';
- document.querySelector('#app').innerHTML='';
- render();
- if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定')){loadSettings();loadWeatherSettings();}
- connectCloud();
-}
-document.addEventListener('submit',async e=>{
- if(e.target.id!=='volunteer-application')return;
- e.preventDefault();
- const form=e.target,btn=form.querySelector('[type=submit]');btn.disabled=true;
- try{
-  const auth=await firebaseAuth(),user=auth.auth.currentUser;
-  if(!user)throw Error('請重新登入');
-  const sdk=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
-  const f=new FormData(form);
-  const data={name:String(f.get('name')||'').trim(),nickname:String(f.get('nickname')||'').trim(),phone:String(f.get('phone')||'').trim(),skill:String(f.get('skill')||''),email:user.email||'',status:'pending'};
-  if(!data.name)throw Error('請輸入姓名');
-  if(!['志工','照護人員'].includes(data.skill))throw Error('請選擇身份');
-  await sdk.setDoc(sdk.doc(sdk.getFirestore(auth.auth.app),'teams','ebond-main','applications',user.uid),data);
-  volunteerOnboarding(data);
- }catch(err){document.getElementById('volunteer-error').textContent='送出失敗：'+err.message;btn.disabled=false;}
-});
-function closeOnboardSkillMenu(){
- const d=document.querySelector('.eb-skill-dropdown');
- if(!d)return;
- d.querySelector('.eb-skill-menu')?.setAttribute('hidden','');
- d.querySelector('.eb-skill-trigger')?.setAttribute('aria-expanded','false');
-}
-document.addEventListener('click',e=>{
- const trigger=e.target.closest('[data-action="eb-skill-toggle"]');
- const option=e.target.closest('[data-action="eb-skill-option"]');
- if(trigger){
-  const menu=trigger.closest('.eb-skill-dropdown').querySelector('.eb-skill-menu');
-  const opening=menu.hasAttribute('hidden');
-  menu.toggleAttribute('hidden',!opening);
-  trigger.setAttribute('aria-expanded',String(opening));
-  if(opening)menu.querySelector('[aria-selected=true]')?.focus();
-  return;
- }
- if(option){
-  const d=option.closest('.eb-skill-dropdown');
-  d.querySelector('input[name="skill"]').value=option.dataset.value;
-  d.querySelector('#eb-skill-current').textContent=option.dataset.value||'請選擇身份';
-  d.querySelectorAll('[role="option"]').forEach(b=>b.setAttribute('aria-selected',String(b===option)));
-  closeOnboardSkillMenu();
-  d.querySelector('.eb-skill-trigger')?.focus();
-  return;
- }
- if(!e.target.closest('.eb-skill-dropdown'))closeOnboardSkillMenu();
-});
-document.addEventListener('keydown',e=>{
- const d=e.target.closest('.eb-skill-dropdown');
- if(!d)return;
- if(e.key==='Escape'){e.preventDefault();closeOnboardSkillMenu();d.querySelector('.eb-skill-trigger')?.focus();}
- if(['ArrowDown','ArrowUp'].includes(e.key)){
-  e.preventDefault();
-  const menu=d.querySelector('.eb-skill-menu');
-  if(menu.hasAttribute('hidden')){d.querySelector('.eb-skill-trigger')?.click();return;}
-  const options=[...menu.querySelectorAll('[role="option"]')],idx=options.indexOf(document.activeElement);
-  options[(idx+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();
- }
-});
-function closeReviewDropdowns(except){
- document.querySelectorAll('.eb-role-dropdown').forEach(d=>{
-  if(d===except)return;
-  d.querySelector('.eb-role-menu')?.setAttribute('hidden','');
-  d.querySelector('.eb-role-trigger')?.setAttribute('aria-expanded','false');
- });
-}
-document.addEventListener('click',e=>{
- const toggle=e.target.closest('[data-action="review-dropdown-toggle"]');
- const option=e.target.closest('[data-action="review-dropdown-option"]');
- if(toggle){
-  const d=toggle.closest('.eb-role-dropdown'),menu=d.querySelector('.eb-role-menu');
-  const opening=menu.hasAttribute('hidden');
-  closeReviewDropdowns(d);
-  menu.toggleAttribute('hidden',!opening);
-  toggle.setAttribute('aria-expanded',String(opening));
-  if(opening)menu.querySelector('[aria-selected=true]')?.focus();
-  return;
- }
- if(option){
-  const d=option.closest('.eb-role-dropdown');
-  d.querySelector('[data-review-role]').value=option.dataset.value;
-  d.querySelector('.eb-role-value').textContent=option.textContent;
-  d.querySelectorAll('[role=option]').forEach(b=>b.setAttribute('aria-selected',String(b===option)));
-  closeReviewDropdowns();
-  d.querySelector('.eb-role-trigger')?.focus();
-  return;
- }
- if(!e.target.closest('.eb-role-dropdown'))closeReviewDropdowns();
-});
-document.addEventListener('keydown',e=>{
- const d=e.target.closest('.eb-role-dropdown');
- if(e.key==='Escape'&&d){closeReviewDropdowns();d.querySelector('.eb-role-trigger')?.focus();}
- if(d&&['ArrowDown','ArrowUp'].includes(e.key)){
-  e.preventDefault();
-  const menu=d.querySelector('.eb-role-menu');
-  if(menu.hasAttribute('hidden')){d.querySelector('.eb-role-trigger')?.click();return;}
-  const options=[...menu.querySelectorAll('[role=option]')],idx=options.indexOf(document.activeElement);
-  options[(idx+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();
- }
-});
-function closeVolunteerApprovalModal(){
- const modal=document.getElementById('eb-approval-modal');
- if(!modal)return;
- const focusId=modal.dataset.focusId;
- modal.remove();
- document.body.style.overflow=modal.dataset.oldOverflow||'';
- if(focusId)document.querySelector('[data-action="volunteer-approve"][data-id="'+CSS.escape(focusId)+'"]')?.focus();
-}
-function openVolunteerApprovalModal(uid,role){
- const p=cloudApplications.find(x=>x.uid===uid);
- if(!p){notify('找不到申請，請重新整理');return;}
- closeVolunteerApprovalModal();
- const overlay=document.createElement('div');
- overlay.id='eb-approval-modal';
- overlay.dataset.focusId=uid;
- overlay.dataset.oldOverflow=document.body.style.overflow;
- overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(48,36,33,.42);display:grid;place-items:center;padding:20px;backdrop-filter:blur(5px)';
- overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="eb-approval-title" aria-describedby="eb-approval-desc" style="width:min(100%,440px);background:#fffdfa;border:1px solid #f0e4dd;border-radius:24px;padding:30px;box-shadow:0 24px 70px #39251d30;color:#624a43">
-  <div style="width:48px;height:48px;display:grid;place-items:center;background:#f9ece6;border-radius:16px;margin-bottom:18px;color:#a47566;font-size:23px" aria-hidden="true">✓</div>
-  <h2 id="eb-approval-title" style="margin:0 0 9px;font-size:22px;line-height:1.4;color:#654b44">確認核准照護人員</h2>
-  <p id="eb-approval-desc" style="margin:0 0 22px;font-size:13px;line-height:1.8;color:#98857d">請確認申請者與帳號權限，核准後將建立對應的照護人員資料。</p>
-  <div style="padding:17px 18px;border:1px solid #efe4de;border-radius:16px;background:#fff8f3;display:grid;gap:11px">
-   <div style="display:flex;justify-content:space-between;gap:14px;align-items:center"><span style="font-size:12px;color:#a18a80">申請者</span><strong id="eb-approval-name" style="font-size:15px"></strong></div>
-   <div style="height:1px;background:#f0e3dc"></div>
-   <div style="display:flex;justify-content:space-between;gap:14px;align-items:center"><span style="font-size:12px;color:#a18a80">核准權限</span><strong id="eb-approval-role" style="font-size:14px"></strong></div>
-  </div>
-  ${role==='admin'?'<p style="font-size:12px;color:#a05b48;margin:14px 0 0;line-height:1.6">管理員可管理團隊成員與權限，請確認這是你要授予的角色。</p>':''}
-  <p id="eb-approval-error" role="alert" style="font-size:12px;color:#a23d37;min-height:16px;margin:12px 0 0"></p>
-  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">
-   <button type="button" data-modal-cancel style="height:43px;padding:0 23px;border-radius:12px;border:1px solid #e8dcd5;background:white;color:#80665c;font-weight:600;cursor:pointer">取消</button>
-   <button type="button" data-modal-confirm style="height:43px;padding:0 23px;border-radius:12px;border:0;background:#f2d483;color:#624a35;font-weight:700;cursor:pointer">確認核准</button>
-  </div>
- </section>`;
- overlay.querySelector('#eb-approval-name').textContent=p.name||'未提供姓名';
- overlay.querySelector('#eb-approval-role').textContent=role==='admin'?'管理員':'一般成員';
- overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('[data-modal-cancel]'))closeVolunteerApprovalModal();});
- overlay.querySelector('[data-modal-confirm]').addEventListener('click',async()=>{
-  const btn=overlay.querySelector('[data-modal-confirm]'),cancel=overlay.querySelector('[data-modal-cancel]');
-  btn.disabled=true;cancel.disabled=true;btn.textContent='正在核准…';
-  try{await approveApplication(uid,role);closeVolunteerApprovalModal();notify('已核准照護人員');}
-  catch(err){overlay.querySelector('#eb-approval-error').textContent='核准失敗：'+err.message;btn.disabled=false;cancel.disabled=false;btn.textContent='重新確認核准';}
- });
- overlay.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){e.preventDefault();if(!overlay.querySelector('[data-modal-confirm]').disabled)closeVolunteerApprovalModal();}
-  if(e.key==='Tab'){
-   const controls=[...overlay.querySelectorAll('button:not(:disabled)')];if(!controls.length)return;
-   const idx=controls.indexOf(document.activeElement);
-   if(e.shiftKey&&idx<=0){e.preventDefault();controls[controls.length-1].focus();}
-   else if(!e.shiftKey&&idx===controls.length-1){e.preventDefault();controls[0].focus();}
-  }
- });
- document.body.appendChild(overlay);
- document.body.style.overflow='hidden';
- overlay.querySelector('[data-modal-cancel]').focus();
-}
-document.addEventListener('click',async e=>{
- const el=e.target.closest('[data-action="volunteer-refresh"],[data-action="volunteer-approve"],[data-action="volunteer-reload"]');if(!el)return;
- e.preventDefault();
- if(el.dataset.action==='volunteer-refresh'){connectCloud();return;}
- if(el.dataset.action==='volunteer-reload'){el.disabled=true;await loadApplications();return;}
- openVolunteerApprovalModal(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');
-});
-document.addEventListener('click',async e=>{
- const toggle=e.target.closest('[data-action="member-dropdown-toggle"]');
- const option=e.target.closest('[data-action="member-dropdown-option"]');
- const saveButton=e.target.closest('[data-action="member-role-save"]');
- if(toggle){
-  const d=toggle.closest('.eb-member-dropdown'),menu=d.querySelector('.eb-role-menu');
-  const opening=menu.hasAttribute('hidden');
-  closeMemberDropdowns(d);menu.toggleAttribute('hidden',!opening);
-  toggle.setAttribute('aria-expanded',String(opening));
-  if(opening)menu.querySelector('[aria-selected=true]')?.focus();
-  return;
- }
- if(option){
-  const d=option.closest('.eb-member-dropdown');
-  const uid=d.dataset.memberDropdown,member=cloudMembers.find(m=>m.uid===uid);
-  d.querySelector('[data-member-role]').value=option.dataset.value;
-  d.querySelector('.eb-role-value').textContent=option.textContent;
-  d.querySelectorAll('[role=option]').forEach(b=>b.setAttribute('aria-selected',String(b===option)));
-  const save=d.closest('.eb-member-controls').querySelector('[data-action="member-role-save"]');save.hidden=!member||member.role===option.dataset.value;save.disabled=false;
-  closeMemberDropdowns();d.querySelector('.eb-role-trigger')?.focus();
-  return;
- }
- if(saveButton){
-  if(!cloudAdmin||!cloud)return;
-  const uid=saveButton.dataset.id;
-  const role=saveButton.closest('.eb-member-controls').querySelector('[data-member-role]').value;
-  const member=cloudMembers.find(m=>m.uid===uid);
-  if(!member||member.role===role){saveButton.disabled=true;return;}
-  if(uid===cloud.uid&&role!=='admin'){notify('不可移除自己的管理員權限');render();return;}
-  if(!confirm('確定將此帳號權限變更為'+(role==='admin'?'管理員':'一般成員')+'？'))return;
-  saveButton.disabled=true;saveButton.textContent='儲存中…';
-  try{
-   await cloud.sdk.updateDoc(cloud.sdk.doc(cloud.fs,'teams','ebond-main','members',uid),{role});
-   await refreshCloudMembers();notify('成員權限已儲存');
-  }catch(err){notify('權限更新失敗：'+err.message);saveButton.disabled=false;saveButton.textContent='儲存';}
-  return;
- }
- if(!e.target.closest('.eb-member-dropdown'))closeMemberDropdowns();
-});
-function closeMemberDropdowns(except){
- document.querySelectorAll('.eb-member-dropdown').forEach(d=>{
-  if(d===except)return;
-  d.querySelector('.eb-role-menu')?.setAttribute('hidden','');
-  d.querySelector('.eb-role-trigger')?.setAttribute('aria-expanded','false');
- });
-}
-document.addEventListener('keydown',e=>{
- const d=e.target.closest('.eb-member-dropdown');
- if(!d)return;
- if(e.key==='Escape'){e.preventDefault();closeMemberDropdowns();d.querySelector('.eb-role-trigger')?.focus();}
- if(['ArrowDown','ArrowUp'].includes(e.key)){
-  e.preventDefault();
-  const menu=d.querySelector('.eb-role-menu');
-  if(menu.hasAttribute('hidden')){d.querySelector('.eb-role-trigger')?.click();return;}
-  const options=[...menu.querySelectorAll('[role=option]')],idx=options.indexOf(document.activeElement);
-  options[(idx+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();
- }
-});
-document.addEventListener('submit',async e=>{
- if(e.target.id!=='cloud-member-form')return;
- e.preventDefault();
- const form=e.target,btn=form.querySelector('[type=submit]');btn.disabled=true;
- try{const f=new FormData(form);await addCloudMember(String(f.get('uid')||'').trim(),String(f.get('role')||''),String(f.get('staffId')||''));notify('成員權限已更新');}
- catch(err){notify('新增成員失敗：'+err.message);}
- finally{btn.disabled=false;}
-});
-document.addEventListener('submit',async e=>{
- if(e.target.id!=='auth-form')return;
- e.preventDefault();
- const form=e.target,mode=form.dataset.mode,f=new FormData(form),btn=form.querySelector('[type=submit]');
- btn.disabled=true;
- try{
-  const sdk=await firebaseAuth();
-  const email=String(f.get('email')||''),password=String(f.get('password')||'');
-  const credential=mode==='register'?await sdk.createUserWithEmailAndPassword(sdk.auth,email,password):await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
-  if(mode==='register'&&f.get('name'))await sdk.updateProfile(credential.user,{displayName:String(f.get('name')).slice(0,30)});
-  await firebaseSession(credential.user,'password');
- }catch(err){form.querySelector('.auth-error').textContent=firebaseMessage(err);btn.disabled=false;}
-},true);
-document.addEventListener('click',async e=>{
- const action=e.target.closest('[data-action]')?.dataset.action;
- if(action==='guest-logo'){
-  const now=Date.now();guestLogoClicks=now-guestLogoLastClick>2500?1:guestLogoClicks+1;guestLogoLastClick=now;
-  if(guestLogoClicks>=5){guestLogoClicks=0;enterGuest();}return;
- }
- if(action==='guest-exit'){
-  e.preventDefault();guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;
- }
-
- if(action==='account-delete'){
-  e.preventDefault();e.stopImmediatePropagation();
-  if(!signedInAccount)return;
-  modal={type:'account-delete'};render();return;
- }
- if(action==='account-delete-confirm'){
-  e.preventDefault();e.stopImmediatePropagation();
-  if(!signedInAccount||modal?.type!=='account-delete')return;
-  const overlay=document.querySelector('.modal-overlay');
-  const phrase=overlay?.querySelector('#delete-account-phrase')?.value.trim();
-  const error=overlay?.querySelector('.delete-confirm-error');
-  if(phrase!=='註銷帳號'){
-   if(error){error.textContent='請輸入「註銷帳號」後再確認。';error.hidden=false;}
-   return;
-  }
-  const btn=e.target.closest('button');btn.disabled=true;
-  try{
-   const sdk=await firebaseAuth(),user=sdk.auth.currentUser;
-   if(!user)throw Error('請先登出並重新登入，再進行註銷');
-   const idToken=await user.getIdToken(true);
-   await authRequest('delete','POST',{idToken});
-   localStorage.removeItem(storeKey);
-   forgetLogin(signedInAccount.id);
-   try{await sdk.signOut(sdk.auth);}catch{}
-   modal=null;signedInAccount=null;storeKey='yibanyiban-v1';db=structuredClone(demo);
-   document.body.classList.remove('modal-open');
-   authScreen('login');
-  }catch(err){
-   if(error){error.textContent=firebaseMessage(err);error.hidden=false;}
-   btn.disabled=false;
-  }
-  return;
- }
- if(action==='auth-toggle'){e.preventDefault();authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
- if(action==='known-forget'){e.preventDefault();e.stopImmediatePropagation();forgetLogin(e.target.closest('[data-id]')?.dataset.id);authScreen('login');return;}
- if(action==='known-login'){
-  e.preventDefault();e.stopImmediatePropagation();
-  const item=knownAccounts().find(x=>x.id===e.target.closest('[data-id]')?.dataset.id);if(!item)return;
-  if(item.provider==='google.com'){
-   const button=e.target.closest('button');button.disabled=true;
-   try{
-    const sdk=await firebaseAuth();
-    await sdk.auth.authStateReady();
-    let current=sdk.auth.currentUser;
-    const matchesSavedAccount=current&&(item.firebaseUid?current.uid===item.firebaseUid:!!item.email&&current.email?.toLowerCase()===item.email.toLowerCase());
-    if(!matchesSavedAccount){
-     const provider=new sdk.GoogleAuthProvider();
-     provider.addScope('email');provider.addScope('profile');
-     provider.setCustomParameters(item.email?{login_hint:item.email}:{});
-     const credential=await sdk.signInWithPopup(sdk.auth,provider);
-     current=credential.user;
-    }
-    const knownUid=String(item.firebaseUid||'');
-    if(knownUid&&current.uid!==knownUid){await sdk.signOut(sdk.auth);throw new Error('選取的 Google 帳號與曾登入的紀錄不同，請重新選擇。');}
-    const result=await authRequest('firebase','POST',{idToken:await current.getIdToken()});
-    if(result.user?.id!==item.id){await sdk.signOut(sdk.auth);throw new Error('登入帳號與選取的紀錄不同，請重新選擇。');}
-    enterAccount(result.user);
-    rememberLogin({...result.user,email:current.email||item.email||''},'google.com',current.uid);
-   }catch(err){const error=document.querySelector('.auth-error');if(error)error.textContent=err.message;button.disabled=false;}
-  }else{const f=document.querySelector('#auth-form');if(f){f.elements.email.value=item.email;f.elements.password.focus();}}
-  return;
- }
- if(action==='firebase-google'){
-  e.preventDefault();e.stopImmediatePropagation();
-  const btn=e.target.closest('button');btn.disabled=true;
-  try{const sdk=await firebaseAuth();const provider=new sdk.GoogleAuthProvider();provider.addScope('email');provider.addScope('profile');provider.setCustomParameters({prompt:'select_account'});const credential=await sdk.signInWithPopup(sdk.auth,provider);
-   let googleEmail=credential.user.providerData?.find(p=>p.providerId==='google.com')?.email||credential.user.email||'';
-   // Firebase multi-account-per-email mode may omit email. Read it from
-   // Google's authenticated userinfo endpoint using this sign-in's OAuth token.
-   if(!googleEmail){
-    try{
-     const googleCredential=sdk.GoogleAuthProvider.credentialFromResult(credential);
-     // Google's signed ID token is a second source when Firebase's user.email is blank.
-     if(googleCredential?.idToken){
-      const payload=JSON.parse(atob(googleCredential.idToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
-      if((payload.email_verified===true||payload.email_verified==='true')&&typeof payload.email==='string')googleEmail=payload.email;
-     }
-     if(!googleEmail&&googleCredential?.accessToken){
-      const response=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+googleCredential.accessToken},signal:AbortSignal.timeout(8000)});
-      if(response.ok){
-       const profile=await response.json();
-       if((profile.email_verified===true||profile.email_verified==='true')&&typeof profile.email==='string')googleEmail=profile.email;
-      }
-     }
-    }catch(err){console.warn('Google email lookup unavailable',err);}
-   }
-   await firebaseSession(credential.user,'google.com',googleEmail);}
-  catch(err){const message=firebaseMessage(err);const error=document.querySelector('.auth-error');if(error)error.textContent=message;btn.disabled=false;}
-  return;
- }
- if(action==='account-switch'||action==='account-logout'){
-  e.preventDefault();e.stopImmediatePropagation();
-  if(guestMode){guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;}
-  try{await authRequest('logout','POST');if(action==='account-logout'){try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}}signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
-  catch(err){notify(err.message);}
+  const file=e.target.files?.[0];if(!file)return;
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){notify('請選擇 5 MB 以下的 JPG、PNG 或 WebP 圖片');e.target.value='';return;}
+  try{const url=URL.createObjectURL(file),img=new Image();try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});openAvatarEditor(img,'staff');}finally{URL.revokeObjectURL(url);}}catch(err){notify('圖片無法讀取，請換一張照片');}
  }
 },true);
 async function startAccount(){
