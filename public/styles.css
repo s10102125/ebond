@@ -933,3 +933,20 @@ html{scrollbar-gutter:stable}
   .app[data-page="個人資料"] .profile-settings-navigation { margin-bottom:18px; }
   .app[data-page="個人資料"] .profile-settings-navigation .tab { min-height:40px; padding:9px 14px; }
 }
+
+/* Consistent care activity form dropdowns */
+#new-task-form .care-select { position:relative; width:100%; }
+#new-task-form .care-select summary { list-style:none; display:flex; align-items:center; justify-content:space-between; min-height:60px; padding:14px 20px; border:1px solid #ecd8cf; border-radius:17px; background:#fffdfb; color:#674c47; cursor:pointer; font-size:16px; }
+#new-task-form .care-select summary::-webkit-details-marker {display:none}
+#new-task-form .care-select[open] summary {border-color:#e6ac98;box-shadow:0 0 0 3px #fae9e2}
+#new-task-form .care-select-arrow {font-size:22px;transition:transform .2s}
+#new-task-form .care-select[open] .care-select-arrow {transform:rotate(180deg)}
+#new-task-form .care-select-options {position:absolute;z-index:100;top:calc(100% + 6px);left:0;right:0;max-height:255px;overflow-y:auto;padding:8px;background:#fffdfb;border:1px solid #eadbd4;border-radius:17px;box-shadow:0 12px 30px #674c4724}
+#new-task-form .care-select-option {width:100%;display:flex;align-items:center;justify-content:space-between;min-height:45px;padding:10px 14px;border:0;border-radius:11px;background:transparent;color:#674c47;text-align:left;cursor:pointer;font-size:15px}
+#new-task-form .care-select-option span:last-child {visibility:hidden;color:#b96c54}
+#new-task-form .care-select-option.selected {background:#f9e9e3;font-weight:700}
+#new-task-form .care-select-option.selected span:last-child {visibility:visible}
+#new-task-form .care-select-option:hover {background:#fff0dc}
+#new-task-form .care-select summary:focus-visible,#new-task-form .care-select-option:focus-visible {outline:2px solid #bb826d;outline-offset:2px}
+#new-task-form input[type="date"] {color-scheme:light;border:1px solid #ecd8cf;border-radius:17px;background:#fffdfb;min-height:60px;padding:12px 18px;color:#674c47}
+#new-task-form input[type="date"]:focus {outline:2px solid #e6ac98;outline-offset:1px}
