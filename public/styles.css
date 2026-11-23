@@ -965,3 +965,10 @@ html{scrollbar-gutter:stable}
 
 /* Uniform brown checkmark across selection menus. */
 .care-select-options .care-select-option svg,.activity-options .activity-check svg,.task-status-check svg{width:19px;height:19px;stroke:#a66b57;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Facebook-like camera affordance for all circular profile photos. */
+.photo-upload,.dog-photo-picker,.profile-photo-picker{position:relative;cursor:pointer}
+.avatar-camera{position:absolute;right:4px;bottom:23px;display:grid;place-items:center;width:32px;height:32px;border:3px solid white;border-radius:50%;background:#f6dfd5;color:#674c47;box-shadow:0 2px 8px #674c4726;pointer-events:none}
+.dog-photo-picker .avatar-camera,.profile-photo-picker .avatar-camera{bottom:0;right:0}
+.avatar-crop-editor:not([hidden]){margin:16px auto;padding:18px;border:1px solid #eedbd2;border-radius:20px;background:#fffaf7;max-width:440px}
+.avatar-crop-circle{display:flex;justify-content:center}
