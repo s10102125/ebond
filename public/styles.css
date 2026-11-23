@@ -972,3 +972,69 @@ html{scrollbar-gutter:stable}
 .dog-photo-picker .avatar-camera,.profile-photo-picker .avatar-camera{bottom:0;right:0}
 .avatar-crop-editor:not([hidden]){margin:16px auto;padding:18px;border:1px solid #eedbd2;border-radius:20px;background:#fffaf7;max-width:440px}
 .avatar-crop-circle{display:flex;justify-content:center}
+
+/* Avatar crop: enforce a true circle and a balanced editor layout. */
+#avatar-crop-editor .avatar-crop-circle {
+  display:block;
+  position:relative;
+  box-sizing:border-box;
+  width:min(320px, 78vw);
+  height:auto;
+  aspect-ratio:1 / 1;
+  flex:0 0 auto;
+  margin:20px auto 24px;
+  padding:0;
+  border-radius:50%;
+  overflow:hidden;
+  background:#f4ebe6;
+  box-shadow:0 0 0 4px #fff,0 0 0 5px #ecd8cf;
+}
+#avatar-crop-editor .avatar-crop-circle #avatar-crop-canvas {
+  position:absolute;
+  top:0;
+  left:0;
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:none;
+  aspect-ratio:1 / 1;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  object-fit:fill;
+}
+#avatar-crop-editor {
+  box-sizing:border-box;
+  width:min(100%, 580px);
+  max-width:580px;
+  margin:12px auto;
+  padding:24px;
+  border:1px solid #eedbd2;
+  border-radius:24px;
+  background:#fffaf7;
+  align-items:center;
+}
+#avatar-crop-editor>.description {
+  width:100%;
+  text-align:center;
+  color:#826b64;
+  font-size:14px;
+}
+#avatar-crop-editor .avatar-zoom-label {
+  width:min(360px,100%);
+  margin:0 auto 12px;
+}
+#avatar-crop-editor #avatar-crop-zoom {accent-color:#d88c76;}
+#avatar-crop-editor .modal-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  margin-top:10px;
+}
+@media(max-width:600px) {
+ #avatar-crop-editor {padding:16px 12px;}
+ #avatar-crop-editor .avatar-crop-circle {width:min(280px,75vw);}
+}
