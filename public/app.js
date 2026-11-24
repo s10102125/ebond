@@ -573,10 +573,10 @@ function drawAvatarEditor(){
  ctx.drawImage(avatarEditor.img,r.x,r.y,r.w,r.h);
  // Dim the photo outside the fixed circular avatar guide.
  ctx.save();
- ctx.beginPath();ctx.rect(0,0,320,320);ctx.arc(160,160,112,0,Math.PI*2,true);
+ ctx.beginPath();ctx.rect(0,0,320,320);ctx.arc(160,160,154,0,Math.PI*2,true);
  ctx.fillStyle='rgba(39,29,28,.52)';ctx.fill('evenodd');
  ctx.restore();
- ctx.beginPath();ctx.arc(160,160,112,0,Math.PI*2);
+ ctx.beginPath();ctx.arc(160,160,154,0,Math.PI*2);
  ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=2.5;ctx.stroke();
 }
 function saveAvatarCrop(){
@@ -585,7 +585,7 @@ function saveAvatarCrop(){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');
  ctx.beginPath();ctx.arc(128,128,128,0,Math.PI*2);ctx.clip();
- ctx.drawImage(img,(48-r.x)/r.w*img.naturalWidth,(48-r.y)/r.h*img.naturalHeight,224/r.w*img.naturalWidth,224/r.h*img.naturalHeight,0,0,256,256);
+ ctx.drawImage(img,(6-r.x)/r.w*img.naturalWidth,(6-r.y)/r.h*img.naturalHeight,308/r.w*img.naturalWidth,308/r.h*img.naturalHeight,0,0,256,256);
  const cropped=canvas.toDataURL('image/png');
  if(avatarTarget==='dog'){const form=document.querySelector('#entity-form'),preview=form?.querySelector('.dog-photo-preview');if(form)form.elements.photo.value=cropped;if(preview){preview.replaceChildren();const pic=document.createElement('img');pic.src=cropped;pic.alt='狗狗照片預覽';preview.appendChild(pic);}}
  else if(avatarTarget==='staff'){pendingPhoto=cropped;const preview=document.querySelector('#upload-preview');if(preview){const pic=document.createElement('img');pic.id='upload-preview';pic.src=cropped;pic.alt='照護人員照片預覽';preview.replaceWith(pic);}}
