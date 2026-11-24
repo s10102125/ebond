@@ -972,8 +972,21 @@ window.addEventListener('scroll',closeNotificationPopover,true);
 let signedInAccount=null;
 let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false;
-function enterGuest(){
- developerMode=true;guestMode=false;authScreen('login','開發者模式：請使用管理員帳號登入');
+async function enterGuest(){
+ developerMode=true;guestMode=false;
+ authScreen('login','正在檢查已授權的管理員登入狀態…');
+ try{
+  const sdk=await firebaseAuth();await sdk.auth.authStateReady();
+  const current=sdk.auth.currentUser;
+  if(current){
+   const token=await current.getIdTokenResult();
+   const provider=token.claims?.firebase?.sign_in_provider;
+   if(provider==='google.com'||provider==='password'){
+    await firebaseSession(current,provider);return;
+   }
+  }
+ }catch(err){console.warn('Developer session restore failed',err);}
+ authScreen('login','首次使用請以管理員帳號授權此裝置');
 }
 function developerBanner(){
  document.querySelector('.guest-mode-banner')?.remove();
