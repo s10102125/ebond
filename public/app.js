@@ -136,6 +136,10 @@ async function connectCloud(){
   const sdk=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
   const fs=sdk.getFirestore(authSdk.auth.app);
   const member=await sdk.getDocFromServer(sdk.doc(fs,'teams','ebond-main','members',current.uid));
+  if(session!==cloudSession)return;
+  if(developerMode&&(!member.exists()||member.data().active!==true||member.data().role!=='admin')){
+   await authSdk.signOut(authSdk.auth);signedInAccount=null;cloudAdmin=false;authScreen('login','開發者模式僅限管理員帳號');return;
+  }
   if(!member.exists()||member.data().active!==true||!['admin','member'].includes(member.data().role)){
    const appDoc=await sdk.getDocFromServer(sdk.doc(fs,'teams','ebond-main','applications',current.uid));
    if(session!==cloudSession)return;
@@ -156,7 +160,7 @@ async function connectCloud(){
    cloudIndicator('雲端尚無資料，請由管理員初始化');
    notify('雲端尚無資料，請到「資料備份」選擇首次上傳');
   }
-  cloudReady=true;render();
+  cloudReady=true;render();developerBanner();
   cloudUnsubscribe=sdk.onSnapshot(ref,{includeMetadataChanges:false},snap=>{
    if(session!==cloudSession||!snap.exists()||snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
    const data=snap.data(),revision=cloudVersion(data);
@@ -967,25 +971,16 @@ window.addEventListener('scroll',closeNotificationPopover,true);
 
 let signedInAccount=null;
 let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
+let developerMode=false;
 function enterGuest(){
- guestMode=true;guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'示範志工'}];signedInAccount=null;db=structuredClone(demo);db.user={name:'訪客',role:'展示模式',email:''};normalize();
- modal=null;view='';page='首頁';profileTab='個人資料';
- try{
-  const saved=JSON.parse(sessionStorage.getItem('ebond-view-'+user.id)||'null');
-  if(saved){
-   if([...navs.map(x=>x[0]),'個人資料'].includes(saved.page))page=saved.page;
-   if(['個人資料','API 設定','Gemini AI 設定','資料備份'].includes(saved.profileTab))profileTab=saved.profileTab;
-   if(['staff','dogs'].includes(saved.section))section=saved.section;
-   if(['全部','待開始','進行中','已完成','延期'].includes(saved.filter))filter=saved.filter;
-   if(['我的任務','全所任務'].includes(saved.scope))scope=saved.scope;
-   if(Number.isInteger(saved.weekOffset)&&Math.abs(saved.weekOffset)<=52)weekOffset=saved.weekOffset;
-  }
- }catch{}
- document.querySelector('#app').innerHTML='';render();
- const banner=document.createElement('div');banner.className='guest-mode-banner';banner.innerHTML='<span>訪客展示模式 · 使用示範資料，不會儲存變更</span><button type="button" data-action="guest-exit">返回登入</button>';
+ developerMode=true;guestMode=false;authScreen('login','開發者模式：請使用管理員帳號登入');
+}
+function developerBanner(){
+ document.querySelector('.guest-mode-banner')?.remove();
+ if(!developerMode||!cloudAdmin||!cloudReady)return;
+ const banner=document.createElement('div');banner.className='guest-mode-banner';banner.textContent='開發者模式 · 正式資料庫';
  document.body.appendChild(banner);
 }
-
 const rememberedKey='ebond-known-accounts-v1';
 function knownAccountIdentity(a){
  const provider=a.provider;
@@ -1025,8 +1020,8 @@ function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(k
 function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'請重新登入一次以更新信箱')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
  guestLogoClicks=0;
- const register=mode==='register';
- document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><button type="button" class="guest-logo-trigger" data-action="guest-logo" aria-label="一伴一伴 Logo"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"></button><h1>一伴一伴</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="${register?6:1}" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><svg class="google-logo" viewBox="0 0 48 48" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.8 7.18l7.73 6C44.38 38.03 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.41 14.41 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.88 23.88 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button>${!register?knownAccountMarkup():''}</section></main>`;
+ const register=mode==='register'&&!developerMode;
+ document.querySelector('#app').innerHTML=`<main class="auth-screen"><section class="auth-card glass"><button type="button" class="guest-logo-trigger" data-action="guest-logo" aria-label="一伴一伴 Logo"><img class="auth-logo" src="/assets/1794759674791.png" alt="一伴一伴 Logo"></button><h1>${developerMode?'開發者模式':'一伴一伴'}</h1><p>照護工作台 · ${register?'建立新帳號':'登入帳號'}</p><form id="auth-form" data-mode="${mode}">${register?'<label>顯示名稱<input name="name" maxlength="30" autocomplete="name" required></label>':''}<label>電子郵件<input type="email" name="email" autocomplete="email" required></label><label>密碼<input type="password" name="password" minlength="${register?6:1}" autocomplete="${register?'new-password':'current-password'}" required></label><p class="auth-error" role="alert">${safe(message)}</p><button class="btn yellow" type="submit">${register?'註冊並登入':'登入'}</button></form><button class="btn google-signin" data-action="firebase-google" type="button"><svg class="google-logo" viewBox="0 0 48 48" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.8 7.18l7.73 6C44.38 38.03 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.41 14.41 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.88 23.88 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> 使用 Google 帳號登入</button><button class="link-btn" data-action="auth-toggle" type="button">${developerMode?'返回一般登入':register?'已有帳號？前往登入':'沒有帳號？建立帳號'}</button>${!register?knownAccountMarkup():''}</section></main>`;
 }
 async function authRequest(path,method='GET',data){
  const response=await fetch('/api/auth/'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
@@ -1325,7 +1320,7 @@ document.addEventListener('click',async e=>{
   }
   return;
  }
- if(action==='auth-toggle'){e.preventDefault();authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
+ if(action==='auth-toggle'){e.preventDefault();if(developerMode){developerMode=false;authScreen('login');return;}authScreen(document.querySelector('#auth-form')?.dataset.mode==='login'?'register':'login');return;}
  if(action==='known-forget'){e.preventDefault();e.stopImmediatePropagation();forgetLogin(e.target.closest('[data-id]')?.dataset.id);authScreen('login');return;}
  if(action==='known-login'){
   e.preventDefault();e.stopImmediatePropagation();
@@ -1385,7 +1380,7 @@ document.addEventListener('click',async e=>{
  if(action==='account-switch'||action==='account-logout'){
   e.preventDefault();e.stopImmediatePropagation();
   if(guestMode){guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;}
-  try{await authRequest('logout','POST');if(action==='account-logout'){try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}}signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
+  try{await authRequest('logout','POST');if(action==='account-logout'){try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}}developerMode=false;document.querySelector('.guest-mode-banner')?.remove();signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
   catch(err){notify(err.message);}
  }
 },true);
