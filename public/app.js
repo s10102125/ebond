@@ -452,10 +452,14 @@ function scheduling(){
 }
 function scheduleMetric(label,n,detail,color){return `<div class="glass schedule-metric"><div><i class="dot ${color}"></i>${label}</div><p><strong>${n}</strong><small>${detail}</small></p></div>`;}
 function calendarTask(t){const d=dog(t.dogId);return `<button class="calendar-task ${t.status==='已完成'?'completed':''}" draggable="true" data-task-id="${safe(t.id)}" data-action="edit-schedule" data-id="${safe(t.id)}"><span class="card-time">當日待辦 <span aria-hidden="true">⠿</span></span><span class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong></span><span class="activity-tag type-${Math.max(0,['戶外散步','陪伴互動','嗅聞遊戲','餵食照護','室內遊戲','沐浴清潔','美容修護'].indexOf(t.activity))}">${safe(t.activity)}</span><span class="card-owner">負責 ${safe(staff(t.staffId).name)} ${t.status==='進行中'?'<em>進行中</em>':''}</span></button>`;}
+function guestApiMarkup(){return ['Gemini API 設定','天氣 API 設定'].map((name,i)=>`<div class="glass panel settings-panel"><div class="toolbar"><div><h2>${name}</h2><p class="description">訪客展示模式，不連接正式 API。</p></div><span class="badge-status">示範設定</span></div><label class="field">API 金鑰<input type="password" disabled placeholder="正式金鑰不對訪客開放"></label>${i===0?'<label class="field">模型名稱<input value="gemini-flash-lite-latest" disabled></label>':''}<div class="settings-actions"><button class="btn yellow" disabled>儲存設定</button><button class="btn" disabled>測試已儲存的連線</button><button class="link-btn danger" disabled>清除金鑰</button></div><p class="tiny muted">此頁僅供展示，正式設定不受影響。</p></div>`).join('');}
+function guestTeamMarkup(){return `<div class="glass panel"><div class="toolbar"><div><h2>團隊管理</h2><p class="description">訪客展示模式 · 以下為示範成員。</p></div></div><h3>團隊成員</h3><table><thead><tr><th>姓名</th><th>身分</th></tr></thead><tbody><tr><td>訪客</td><td>展示管理員</td></tr>${db.staff.map(p=>'<tr><td>'+safe(p.name)+'</td><td>照護人員</td></tr>').join('')}</tbody></table><h3>加入團隊申請</h3><p class="tiny muted">目前沒有示範申請。正式成員與權限不對訪客開放。</p></div>`;}
 function profile(){
  const mine=db.tasks.filter(t=>(myStaffId()!==null&&t.staffId===myStaffId())), completed=mine.filter(t=>t.status==='已完成'), thisMonth=completed.filter(t=>t.date.startsWith(today.slice(0,7)));
- const settingsTabs=['個人資料',...(cloudAdmin?['團隊管理','API 設定','資料備份']:[])];
+ const settingsTabs=['個人資料',...(cloudAdmin?['團隊管理','API 設定','資料備份']:guestMode?['團隊管理','API 設定']:[])];
  const top=`${title('帳號與設定','管理個人資料與團隊設定。')}<nav class="profile-settings-navigation" aria-label="帳號與設定分頁"><div class="management-tabs">${settingsTabs.map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div></nav>`
+ if(guestMode&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))return top+guestApiMarkup();
+ if(guestMode&&profileTab==='團隊管理')return top+guestTeamMarkup();
  if(cloudAdmin&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))return top+geminiSettings()+weatherSettingsMarkup();
  if(profileTab==='團隊管理'&&cloudAdmin)return top+`
 <style>
@@ -721,7 +725,7 @@ document.addEventListener('click',async e=>{
  if(a==='confirm-delete-schedule'){if(!(cloudAdmin||guestMode)||modal?.type!=='delete-schedule-confirm')return;const task=db.tasks.find(t=>t.id===modal.id);if(!task||task.status==='已完成'){notify('已完成的照護活動不可刪除');modal=null;render();return;}db.tasks=db.tasks.filter(t=>t.id!==task.id);db.demo=false;save();modal=null;render();notify('活動已刪除');return;}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
  
- if(a==='profile-tab'){if(!cloudAdmin&&v!=='個人資料')return;profileTab=v;render();if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
+ if(a==='profile-tab'){if(!cloudAdmin&&v!=='個人資料'&&!(guestMode&&['團隊管理','API 設定'].includes(v)))return;profileTab=v;render();if(guestMode)return;if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
  if(a==='profile-edit'){avatarEditor=null;pendingProfilePhoto=null;modal={type:'profile'};render();}
  if(a==='settings-open'){if(!cloudAdmin)return;page='個人資料';profileTab='API 設定';render();loadSettings();loadWeatherSettings();}
  if(a==='backup-open'){if(!cloudAdmin)return;profileTab='資料備份';render();}
