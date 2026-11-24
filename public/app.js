@@ -555,14 +555,14 @@ function statistics(){
  return `${title('統計資料','依實際排程與完成紀錄，掌握照護缺口與陪伴成果。',`<span class="date-chip">${fmt(start)} – ${fmt(today)}</span>`)}<div class="page-grid"><div class="glass panel"><h2>照護活動完成率</h2>${serviceProgress('近七天完成率',rate)}<p class="description">${done.length} / ${tasks.length} 項活動已完成</p></div><div class="glass panel"><h2>個別計畫安排達成比例</h2>${serviceProgress('符合活動頻率',Math.round(covered/Math.max(1,db.dogs.length)*100),'pink')}<p class="description">${covered} / ${db.dogs.length} 隻狗狗達到近七天所需安排次數，且安排間隔未超出個別頻率。</p></div><div class="glass panel"><h2>照護缺口統計</h2><div class="table-scroll"><table class="schedule-table"><thead><tr><th>狗狗</th><th>預設頻率</th><th>未活動</th><th>提醒</th></tr></thead><tbody>${priorities().map(d=>`<tr><td>${safe(d.name)}</td><td>每 ${d.daysInterval} 天</td><td>${d.days} 天</td><td>${d.overdue?'逾期 '+d.overdue+' 天':'待安排'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">目前沒有照護缺口</td></tr>'}</tbody></table></div></div><div class="glass panel"><h2>近七週照護完成率</h2><p class="description">依活動日期計算；無活動的週顯示 0%</p><svg class="line-chart" viewBox="0 0 410 190" role="img" aria-label="近七週完成率：${history.map(h=>h.n+'%').join('、')}"><path d="M25 30H385 M25 80H385 M25 130H385" stroke="#eaded9" stroke-dasharray="4 4" fill="none"/><polyline points="${history.map((h,i)=>(25+i*58)+','+(150-h.n*1.2)).join(' ')}" stroke="#ee6d4a" stroke-width="3" fill="none"/>${history.map((h,i)=>`<circle cx="${25+i*58}" cy="${150-h.n*1.2}" r="4" fill="#ee6d4a"/><text x="${25+i*58}" y="${140-h.n*1.2}" text-anchor="middle" font-size="10" fill="#674c47">${h.n}%</text><text x="${25+i*58}" y="178" text-anchor="middle" font-size="10" fill="#7a6e6b">${fmt(h.end)}</text>`).join('')}</svg></div></div>`;
 }
 function avatarCropImageRect(){
- const img=avatarEditor.img,scale=Math.max(224/img.naturalWidth,224/img.naturalHeight)*avatarEditor.zoom;
+ const img=avatarEditor.img,scale=Math.max(320/img.naturalWidth,320/img.naturalHeight)*avatarEditor.zoom;
  const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
  return {x:160-w/2+avatarEditor.dx,y:160-h/2+avatarEditor.dy,w,h};
 }
 function clampAvatarPosition(){
  const r=avatarCropImageRect();
- avatarEditor.dx=Math.max(112-r.w/2,Math.min(r.w/2-112,avatarEditor.dx));
- avatarEditor.dy=Math.max(112-r.h/2,Math.min(r.h/2-112,avatarEditor.dy));
+ avatarEditor.dx=Math.max(160-r.w/2,Math.min(r.w/2-160,avatarEditor.dx));
+ avatarEditor.dy=Math.max(160-r.h/2,Math.min(r.h/2-160,avatarEditor.dy));
 }
 function drawAvatarEditor(){
  const canvas=document.querySelector('#avatar-crop-canvas');
