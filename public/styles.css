@@ -1067,3 +1067,9 @@ html{scrollbar-gutter:stable}
 #avatar-crop-editor .avatar-zoom-btn:hover{background:#fae8df;border-color:#dba48e}
 #avatar-crop-editor .avatar-zoom-btn:focus-visible{outline:2px solid #bd816e;outline-offset:2px}
 #avatar-crop-editor .avatar-zoom-hint{font-size:13px;color:#8c7770}
+
+/* Additional care activity colors, shared by legend and task cards. */
+.type-4{background:#b9d8b5!important}
+.type-5{background:#b8dce9!important}
+.type-6{background:#d6c2e9!important}
+.calendar-legend{flex-wrap:wrap;}
