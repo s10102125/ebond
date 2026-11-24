@@ -666,7 +666,9 @@ function render(){
  if(page==='首頁'&&!view){paintHomeWeather();void refreshHomeWeather();}
 }
 async function api(url,method='GET',payload){
- const request=()=>fetch(url,{method,headers:{'Content-Type':'application/json','x-local-token':apiSettings.token},...(payload!==undefined?{body:JSON.stringify(payload)}:{})});
+ const protectedGemini=method!=='GET'&&['/api/settings','/api/gemini/test','/api/schedule'].includes(url);
+ const bearer=protectedGemini?await (await firebaseAuth()).auth.currentUser?.getIdToken():null;
+ const request=()=>fetch(url,{method,headers:{'Content-Type':'application/json','x-local-token':apiSettings.token,...(bearer?{Authorization:'Bearer '+bearer}:{})},...(payload!==undefined?{body:JSON.stringify(payload)}:{})});
  if(!apiSettings.token&&method!=='GET')await loadSettings(false);
  let r=await request();
  // A deployment restarts the server and rotates the local request token.
