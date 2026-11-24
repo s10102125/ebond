@@ -965,6 +965,9 @@ function toggleNotificationPopover(button){
  panel.style.top=Math.min(rect.bottom+10,window.innerHeight-20)+'px';
  panel.style.maxHeight='min(540px,calc(100vh - '+Math.ceil(rect.bottom+24)+'px))';
  panel.style.overflowY='auto';
+ panel.style.overscrollBehaviorY='contain';
+ panel.style.touchAction='pan-y';
+ panel.style.webkitOverflowScrolling='touch';
  button.setAttribute('aria-expanded','true');
  if(cloudAdmin&&cloud)void loadApplications().then(()=>{updateReviewNotificationBadge();paintNotificationPopover();});
 }
@@ -982,8 +985,25 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('#notification-popover'))closeNotificationPopover();
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNotificationPopover()},true);
-window.addEventListener('resize',closeNotificationPopover);
-window.addEventListener('scroll',closeNotificationPopover,true);
+window.addEventListener('resize',()=>{
+ const panel=document.querySelector('#notification-popover');
+ if(!panel)return;
+ if(!matchMedia('(max-width:760px)').matches){closeNotificationPopover();return;}
+ const rect=document.querySelector('.bell')?.getBoundingClientRect();
+ if(!rect)return;
+ const width=Math.min(380,window.innerWidth-24);
+ panel.style.width=width+'px';
+ panel.style.left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12))+'px';
+ panel.style.top=Math.max(12,rect.bottom+10)+'px';
+ panel.style.maxHeight='min(540px,calc(100dvh - '+Math.ceil(rect.bottom+24)+'px))';
+});
+window.addEventListener('scroll',e=>{
+ const panel=document.querySelector('#notification-popover');
+ if(!panel)return;
+ if(e.target instanceof Node&&panel.contains(e.target))return;
+ if(matchMedia('(max-width:760px)').matches)return;
+ closeNotificationPopover();
+},true);
 
 let signedInAccount=null;
 let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
