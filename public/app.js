@@ -630,16 +630,18 @@ function openAvatarEditor(img,target='profile'){
  avatarEditor={img,zoom:1,dx:0,dy:0};
  const holder=document.querySelector('#avatar-crop-editor');if(!holder)return;
  holder.hidden=false;
- holder.innerHTML=`<p class="description">拖曳照片調整位置，使用滑鼠滾輪縮放。中央圓圈為大頭貼範圍，圓圈外不會儲存。</p><div class="avatar-crop-circle"><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="圓形大頭貼剪裁預覽，可拖曳照片調整位置"></canvas></div><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">儲存照片</button></div>`;
+ holder.innerHTML=`<p class="description">${matchMedia('(pointer:coarse)').matches?'單指拖曳照片，雙指張開或捏合縮放。':'拖曳照片調整位置，使用滑鼠滾輪縮放。'}中央圓圈為儲存範圍。</p><div class="avatar-crop-circle"><canvas id="avatar-crop-canvas" width="320" height="320" aria-label="圓形大頭貼剪裁預覽，可拖曳照片調整位置"></canvas></div><div class="modal-actions"><button type="button" class="btn" data-action="avatar-crop-reset">重設範圍</button><button type="button" class="btn" data-action="avatar-crop-cancel">取消</button><button type="button" class="btn yellow" data-action="avatar-crop-save">儲存照片</button></div>`;
  const canvas=holder.querySelector('canvas');canvas.style.touchAction='none';canvas.style.cursor='grab';canvas.style.maxWidth='100%';
- let drag=null;
+ const pointers=new Map();
+ let gesture=null;
  const point=e=>{const rect=canvas.getBoundingClientRect();return {x:(e.clientX-rect.left)*320/rect.width,y:(e.clientY-rect.top)*320/rect.height};};
- canvas.addEventListener('pointerdown',e=>{if(!avatarEditor)return;e.preventDefault();drag={id:e.pointerId,p:point(e),dx:avatarEditor.dx,dy:avatarEditor.dy};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';});
- canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||!avatarEditor)return;const p=point(e);avatarEditor.dx=drag.dx+p.x-drag.p.x;avatarEditor.dy=drag.dy+p.y-drag.p.y;clampAvatarPosition();drawAvatarEditor();});
- const stop=()=>{drag=null;canvas.style.cursor='grab';};
- canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
- const changeZoom=delta=>{if(!avatarEditor)return;avatarEditor.zoom=Math.max(1,Math.min(3,Math.round((avatarEditor.zoom+delta)*100)/100));clampAvatarPosition();drawAvatarEditor();};
- canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(e.deltaY<0?.08:-.08);},{passive:false});
+ const geometry=()=>{const [a,b]=[...pointers.values()];return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:a?{...a,d:0}:null;};
+ const rebase=()=>{const g=geometry();gesture=g&&avatarEditor?{...g,zoom:avatarEditor.zoom,dx:avatarEditor.dx,dy:avatarEditor.dy}:null;};
+ canvas.addEventListener('pointerdown',e=>{if(!avatarEditor||pointers.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();pointers.set(e.pointerId,point(e));canvas.setPointerCapture(e.pointerId);rebase();canvas.style.cursor='grabbing';});
+ canvas.addEventListener('pointermove',e=>{if(!avatarEditor||!gesture||!pointers.has(e.pointerId))return;pointers.set(e.pointerId,point(e));const g=geometry();const z=gesture.d?Math.max(1,Math.min(3,gesture.zoom*g.d/gesture.d)):gesture.zoom;const ratio=z/gesture.zoom;avatarEditor.zoom=z;avatarEditor.dx=g.x-160-(gesture.x-160-gesture.dx)*ratio;avatarEditor.dy=g.y-160-(gesture.y-160-gesture.dy)*ratio;clampAvatarPosition();drawAvatarEditor();});
+ const stop=e=>{pointers.delete(e.pointerId);rebase();if(!pointers.size)canvas.style.cursor='grab';};
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stop);
+ canvas.addEventListener('wheel',e=>{if(!avatarEditor)return;e.preventDefault();avatarEditor.zoom=Math.max(1,Math.min(3,avatarEditor.zoom+(e.deltaY<0?.08:-.08)));clampAvatarPosition();drawAvatarEditor();},{passive:false});
  resetAvatarCrop();
 }
 function modalMarkup(){
