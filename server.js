@@ -149,12 +149,27 @@ function localSchedule(data,last) {
       for(const t of previous)if(Number.isFinite(dateNum(t.date)))lastCare.set(dog.id,Math.max(lastCare.get(dog.id),dateNum(t.date)));
       if(day-lastCare.get(dog.id)<Math.max(1,Number(dog.daysInterval)||1)*dayMs)continue;
       if(tasks.length>=100){missing.add(dog.name);continue;}
-      const activity='陪伴互動', minutes=20;
-      const candidates=data.staff.filter(p=>{
+      const habit=String(dog.habit||'');
+      const preferred=[];
+      if(!/不宜|禁止|受傷|術後|生病|暫停|避免|不可|不能/.test(habit)){
+        if(/嗅聞|聞草/.test(habit))preferred.push('嗅聞遊戲');
+        if(/室內|球類/.test(habit))preferred.push('室內遊戲');
+        if(/適合戶外散步|喜歡散步/.test(habit)&&!/膽小|攻擊|慢慢引導/.test(habit))preferred.push('戶外散步');
+      }
+      const recent=[...existing,...tasks].filter(t=>t.dogId===dog.id&&t.date<=date&&t.status!=='已取消').sort((a,b)=>b.date.localeCompare(a.date))[0]?.activity;
+      preferred.sort((a,b)=>Number(a===recent)-Number(b===recent));
+      const options=[...new Set([...preferred,'陪伴互動'])];
+      let activity='陪伴互動',minutes=20,candidates=[];
+      for(const option of options){
+      activity=option;
+      candidates=data.staff.filter(p=>{
         if(Array.isArray(p.availableDates)&&!p.availableDates.includes(date))return false;
         if(p.restrictions?.length)return false;
+        if(activity!=='陪伴互動'&&!String(p.ability||'').includes(activity==='戶外散步'?'散步':activity))return false;
         return !validateTask({dogId:dog.id,staffId:p.id,date,activity,minutes},[...existing,...tasks],data.staff,data.dogs);
       });
+      if(candidates.length)break;
+      }
       const load=p=>[...existing,...tasks].filter(t=>t.staffId===p.id&&t.date===date&&t.status!=='已取消').reduce((n,t)=>n+(Number(t.minutes)||20),0);
       candidates.sort((a,b)=>load(a)-load(b)||Number(String(b.ability||'').includes(activity))-Number(String(a.ability||'').includes(activity)));
       if(!candidates.length){missing.add(dog.name);continue;}
@@ -162,7 +177,7 @@ function localSchedule(data,last) {
       lastCare.set(dog.id,day);
     }
   }
-  return {source:'local',reason:'Gemini 暫時無法使用，改採本地規則式排程。僅建議基礎陪伴活動，請確認犬隻狀況、人員能力與工作量。'+(missing.size?' 部分日期無法安排或達上限：'+[...missing].join('、'):'') ,tasks,rejected:0};
+  return {source:'local',reason:'Gemini 暫時無法使用，改採本地規則式排程。依狗狗習慣與人員專長建議散步、嗅聞、室內遊戲或陪伴；請確認犬隻狀況、人員能力與工作量。'+(missing.size?' 部分日期無法安排或達上限：'+[...missing].join('、'):'') ,tasks,rejected:0};
 }
 async function schedule(data) {
   const validEntities = (a, max) => Array.isArray(a) && a.length <= max && a.every(x => x && typeof x === 'object' && typeof x.id === 'string' && typeof x.name === 'string');
