@@ -25,9 +25,9 @@ function readSavedConfig(file) {
 function settings() {
   const saved = readSavedConfig(configPath);
   return {
-    apiKey: process.env.GEMINI_API_KEY || saved.apiKey || '',
-    model: process.env.GEMINI_MODEL || saved.model || 'gemini-3.5-flash-lite',
-    managed: !!process.env.GEMINI_API_KEY
+    apiKey: saved.apiKey || process.env.GEMINI_API_KEY || '',
+    model: saved.model || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    managed: false
   };
 }
 function weatherSettings() {
@@ -53,6 +53,20 @@ async function body(req, limit = 300000) {
   for await (const chunk of req) { size += chunk.length; if (size > limit) throw Object.assign(new Error('資料過大'), { status: 413 }); chunks.push(chunk); }
   try { const data = JSON.parse(Buffer.concat(chunks).toString('utf8')); if (!data || Array.isArray(data) || typeof data !== 'object') throw Error(); return data; }
   catch { throw Object.assign(new Error('JSON 格式錯誤'), { status: 400 }); }
+}
+async function requireGeminiAdmin(req) {
+  const account=auth.session(req);
+  const bearer=/^Bearer ([A-Za-z0-9._-]+)$/.exec(req.headers.authorization||'')?.[1];
+  if(!account?.firebaseUid || !bearer || bearer.length>8192) throw Object.assign(new Error('請重新登入管理員帳號'),{status:401});
+  const uid=account.firebaseUid.replace(/^firebase:/,'');
+  const response=await fetch('https://firestore.googleapis.com/v1/projects/ebond-6ca5c/databases/(default)/documents/teams/ebond-main/members/'+encodeURIComponent(uid),{headers:{Authorization:'Bearer '+bearer},signal:AbortSignal.timeout(10000)});
+  if(!response.ok) throw Object.assign(new Error('無法驗證管理員權限'),{status:403});
+  const member=await response.json();
+  // Firestore authorizes the token; also bind its subject to the authenticated server session.
+  const verified=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyAwe9L18Ziitrp3182DC6llEOkIfWsC8V4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:bearer}),signal:AbortSignal.timeout(10000)});
+  const identity=verified.ok?await verified.json():{};
+  const claims={sub:identity.users?.[0]?.localId};
+  if(claims.sub!==uid || member.fields?.active?.booleanValue!==true || member.fields?.role?.stringValue!=='admin') throw Object.assign(new Error('僅管理員可操作'),{status:403});
 }
 async function gemini(text, structured = false) {
   const s = settings();
@@ -188,19 +202,19 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/drive/backups' && req.method === 'POST') return json(res,200,await googleDrive.upload(await body(req,4*1024*1024)));
       if (url.pathname === '/api/drive/restore' && req.method === 'POST') { const input=await body(req,1000); return json(res,200,await googleDrive.restore(input.id)); }
       if (url.pathname === '/api/settings' && ['PUT', 'DELETE'].includes(req.method)) {
-        if(process.env.GEMINI_API_KEY)return json(res,409,{error:'Gemini 金鑰由 Render 環境變數管理，請在 Render 修改或刪除'});
+        await requireGeminiAdmin(req);
         const old = settings(), input = req.method === 'PUT' ? await body(req, 10000) : {};
         const model = String(input.model || old.model).trim();
         if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) return json(res, 400, { error: '模型名稱格式不正確' });
         if (input.apiKey !== undefined && (typeof input.apiKey !== 'string' || input.apiKey.length > 500 || /\s/.test(input.apiKey))) return json(res, 400, { error: '金鑰格式不正確，請移除空白' });
-        const next = { model, apiKey: req.method === 'DELETE' ? '' : input.apiKey || old.apiKey };
+        const next = { model, apiKey: req.method === 'DELETE' ? '' : input.apiKey || readSavedConfig(configPath).apiKey || '' };
         fs.mkdirSync(path.dirname(configPath), { recursive: true });
         fs.writeFileSync(configPath + '.tmp', JSON.stringify(next), { mode: 0o600 });
         fs.renameSync(configPath + '.tmp', configPath);
         return json(res, 200, summary());
       }
-      if (req.method === 'POST' && url.pathname === '/api/gemini/test') { await body(req, 1000); await gemini('請只回答 OK'); return json(res, 200, { ok: true, message: 'Gemini 連線成功，可以開始排程。' }); }
-      if (req.method === 'POST' && url.pathname === '/api/schedule') return json(res, 200, await schedule(await body(req)));
+      if (req.method === 'POST' && url.pathname === '/api/gemini/test') { await requireGeminiAdmin(req); await body(req, 1000); await gemini('請只回答 OK'); return json(res, 200, { ok: true, message: 'Gemini 連線成功，可以開始排程。' }); }
+      if (req.method === 'POST' && url.pathname === '/api/schedule') { await requireGeminiAdmin(req); return json(res, 200, await schedule(await body(req))); }
       return json(res, 404, { error: '找不到 API' });
     }
     if (!['GET', 'HEAD'].includes(req.method)) return json(res, 405, { error: '不支援的方法' });
