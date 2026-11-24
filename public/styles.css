@@ -1039,12 +1039,12 @@ html{scrollbar-gutter:stable}
  #avatar-crop-editor .avatar-crop-circle {width:min(280px,75vw);}
 }
 
-/* Square photo workspace with a fixed circular crop guide (not a circular canvas). */
+/* Circular photo workspace with a smaller fixed circular crop guide. */
 #avatar-crop-editor .avatar-crop-circle {
  width:min(400px, 82vw);
  aspect-ratio:1 / 1;
  height:auto;
- border-radius:16px;
+ border-radius:50%;
  overflow:hidden;
  background:#efe6e1;
  box-shadow:0 0 0 1px #e7d6ce;
