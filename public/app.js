@@ -457,8 +457,8 @@ function scheduling(){
 function scheduleMetric(label,n,detail,color){return `<div class="glass schedule-metric"><div><i class="dot ${color}"></i>${label}</div><p><strong>${n}</strong><small>${detail}</small></p></div>`;}
 function calendarTask(t){const d=dog(t.dogId);return `<button class="calendar-task ${t.status==='已完成'?'completed':''}" draggable="true" data-task-id="${safe(t.id)}" data-action="edit-schedule" data-id="${safe(t.id)}"><span class="card-time">當日待辦 <span aria-hidden="true">⠿</span></span><span class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong></span><span class="activity-tag type-${Math.max(0,['戶外散步','陪伴互動','嗅聞遊戲','餵食照護','室內遊戲','沐浴清潔','美容修護'].indexOf(t.activity))}">${safe(t.activity)}</span><span class="card-owner">負責 ${safe(staff(t.staffId).name)} ${t.status==='進行中'?'<em>進行中</em>':''}</span></button>`;}
 let guestKeys={},guestRoles={},guestRequests=[];
-function guestApiMarkup(){return ['Gemini API 設定','天氣 API 設定'].map((name,i)=>{const k=guestKeys[i]||{};return `<div class="glass panel settings-panel"><h2>${name}</h2><p class="description">訪客獨立設定 · 連線測試為模擬，不會呼叫正式 API。</p><form data-guest-api="${i}"><label class="field">API 金鑰<input name="key" type="password" autocomplete="off" placeholder="${k.configured?'已設定，留空保留':'輸入示範金鑰'}"></label>${i===0?'<label class="field">模型名稱<input name="model" required value="'+safe(k.model||'gemini-flash-lite-latest')+'"></label>':''}<div class="settings-actions"><button class="btn yellow" type="submit">儲存設定</button><button type="button" class="btn" data-guest-test="${i}">測試已儲存的連線</button><button type="button" class="link-btn danger" data-guest-clear="${i}">清除金鑰</button></div></form><p class="settings-feedback">${k.configured?'已儲存示範設定':'尚未設定'}</p></div>`;}).join('');}
-function guestTeamMarkup(){return `<div class="glass panel"><h2>團隊管理</h2><p class="description">訪客展示模式 · 變更僅限本次體驗。</p><h3>加入團隊申請</h3>${guestRequests.map(p=>`<div class="settings-actions"><span>${safe(p.name)}</span><select data-guest-review-role="${safe(p.id)}"><option value="member">一般成員</option><option value="admin">管理員</option></select><button class="btn yellow" data-guest-approve="${safe(p.id)}">核准加入</button><button class="link-btn danger" data-guest-reject="${safe(p.id)}">拒絕</button></div>`).join('')||'<p>目前沒有待審核申請</p>'}<button class="btn" data-guest-request>新增示範申請</button><h3>團隊成員</h3><p>訪客 · 展示管理員</p>${db.staff.map(p=>`<div class="settings-actions"><span>${safe(p.name)}</span><select data-guest-role="${safe(p.id)}"><option value="member" ${guestRoles[p.id]!=='admin'?'selected':''}>一般成員</option><option value="admin" ${guestRoles[p.id]==='admin'?'selected':''}>管理員</option></select><button class="btn" data-guest-save-role="${safe(p.id)}">儲存</button></div>`).join('')}</div>`;}
+function guestApiMarkup(){return ['Gemini API 設定','天氣 API 設定'].map((name,i)=>{const k=guestKeys[i]||{};return `<div class="glass panel settings-panel"><h2>${name}</h2><p class="description">開發者獨立設定 · 連線測試為模擬，不會呼叫正式 API。</p><form data-guest-api="${i}"><label class="field">API 金鑰<input name="key" type="password" autocomplete="off" placeholder="${k.configured?'已設定，留空保留':'輸入示範金鑰'}"></label>${i===0?'<label class="field">模型名稱<input name="model" required value="'+safe(k.model||'gemini-flash-lite-latest')+'"></label>':''}<div class="settings-actions"><button class="btn yellow" type="submit">儲存設定</button><button type="button" class="btn" data-guest-test="${i}">測試已儲存的連線</button><button type="button" class="link-btn danger" data-guest-clear="${i}">清除金鑰</button></div></form><p class="settings-feedback">${k.configured?'已儲存示範設定':'尚未設定'}</p></div>`;}).join('');}
+function guestTeamMarkup(){return `<div class="glass panel"><h2>團隊管理</h2><p class="description">開發者測試模式 · 變更僅限本次體驗。</p><h3>加入團隊申請</h3>${guestRequests.map(p=>`<div class="settings-actions"><span>${safe(p.name)}</span><select data-guest-review-role="${safe(p.id)}"><option value="member">一般成員</option><option value="admin">管理員</option></select><button class="btn yellow" data-guest-approve="${safe(p.id)}">核准加入</button><button class="link-btn danger" data-guest-reject="${safe(p.id)}">拒絕</button></div>`).join('')||'<p>目前沒有待審核申請</p>'}<button class="btn" data-guest-request>新增示範申請</button><h3>團隊成員</h3><p>開發者 · 測試管理員</p>${db.staff.map(p=>`<div class="settings-actions"><span>${safe(p.name)}</span><select data-guest-role="${safe(p.id)}"><option value="member" ${guestRoles[p.id]!=='admin'?'selected':''}>一般成員</option><option value="admin" ${guestRoles[p.id]==='admin'?'selected':''}>管理員</option></select><button class="btn" data-guest-save-role="${safe(p.id)}">儲存</button></div>`).join('')}</div>`;}
 document.addEventListener('submit',e=>{const f=e.target;if(!guestMode||!f.matches('[data-guest-api]'))return;e.preventDefault();e.stopImmediatePropagation();const i=f.dataset.guestApi,d=new FormData(f);guestKeys[i]={configured:!!String(d.get('key')||'').trim()||!!guestKeys[i]?.configured,model:String(d.get('model')||'')};render();notify('示範設定已儲存');},true);
 document.addEventListener('click',e=>{if(!guestMode)return;const el=e.target.closest('[data-guest-test],[data-guest-clear],[data-guest-save-role],[data-guest-request],[data-guest-approve],[data-guest-reject]');if(!el)return;e.preventDefault();e.stopImmediatePropagation();const d=el.dataset;if(d.guestTest!==undefined){notify(guestKeys[d.guestTest]?.configured?'模擬測試成功（未呼叫外部 API）':'請先儲存示範金鑰');return;}if(d.guestClear!==undefined){delete guestKeys[d.guestClear];}if(d.guestSaveRole!==undefined){const field=document.querySelector('[data-guest-role="'+CSS.escape(d.guestSaveRole)+'"]');if(field)guestRoles[d.guestSaveRole]=field.value;}if(d.guestRequest!==undefined)guestRequests.push({id:id(),name:'示範志工 '+(guestRequests.length+1)});if(d.guestApprove!==undefined){const p=guestRequests.find(x=>x.id===d.guestApprove);if(p){const role=document.querySelector('[data-guest-review-role="'+CSS.escape(p.id)+'"]')?.value;db.staff.push({id:p.id,name:p.name,ability:'',shifts:[],availableDates:[]});guestRoles[p.id]=role==='admin'?'admin':'member';guestRequests=guestRequests.filter(x=>x!==p);}}if(d.guestReject!==undefined)guestRequests=guestRequests.filter(x=>x.id!==d.guestReject);render();notify('示範資料已更新');},true);
 function profile(){
@@ -655,7 +655,7 @@ function render(){
   accountMenu.hidden=true;
  }
  document.querySelector('.user-mini').setAttribute('aria-current',page==='個人資料'?'page':'false');
- document.querySelector('.user-mini').innerHTML=`<div class="avatar">${db.user.photo?`<img src="${safe(db.user.photo)}" alt="個人大頭貼">`:safe(db.user.name.slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${guestMode?'訪客（展示管理員）':cloudAdmin?'管理員':'照護人員'}</div></div>`;
+ document.querySelector('.user-mini').innerHTML=`<div class="avatar">${db.user.photo?`<img src="${safe(db.user.photo)}" alt="個人大頭貼">`:safe(db.user.name.slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${guestMode?'開發者（測試管理員）':cloudAdmin?'管理員':'照護人員'}</div></div>`;
  const bg=document.querySelector('.page-background');
  const screen=page==='個人資料'?'104-118':view==='staff-form'?'211-162':view==='staff-detail'?'186-590':page==='資料管理'?'volunteers':page==='一週照護排程'?'228-108':'51-254';
  const background= ['51-254','228-108'].includes(screen)?`<img class="full-background" src="${asset('img',screen)}" alt="">`:[0,1,2].map((n)=>`<img class="halo halo-${n}" src="${asset('img'+(n||''),screen)}" alt="">`).join('');
@@ -699,7 +699,7 @@ async function api(url,method='GET',payload){
  return data;
 }
 async function loadSettings(refresh=true){try{apiSettings=await api('/api/settings');settingsLoaded=true;if(refresh&&page==='個人資料')render();}catch(e){settingsMessage=e.message;settingsLoaded=true;}}
-function guestSchedule(){const tasks=[];for(const d of db.dogs){for(const date of currentWeek().filter(x=>x>=today)){const activity='陪伴互動',minutes=20;const p=db.staff.find(p=>Array.isArray(p.availableDates)&&p.availableDates.includes(date)&&!p.restrictions?.length&&!validateTask({dogId:d.id,staffId:p.id,date,activity,minutes},[...db.tasks,...tasks]));if(p){tasks.push({dogId:d.id,staffId:p.id,date,activity,minutes,reason:'訪客展示：規則式建議，非 Gemini 回應'});break;}}}return {source:'local',reason:'訪客展示模式：本地規則式建議，不使用正式 API 金鑰。',tasks,rejected:0};}
+function guestSchedule(){const tasks=[];for(const d of db.dogs){for(const date of currentWeek().filter(x=>x>=today)){const activity='陪伴互動',minutes=20;const p=db.staff.find(p=>Array.isArray(p.availableDates)&&p.availableDates.includes(date)&&!p.restrictions?.length&&!validateTask({dogId:d.id,staffId:p.id,date,activity,minutes},[...db.tasks,...tasks]));if(p){tasks.push({dogId:d.id,staffId:p.id,date,activity,minutes,reason:'訪客展示：規則式建議，非 Gemini 回應'});break;}}}return {source:'local',reason:'開發者測試模式：本地規則式建議，不使用正式 API 金鑰。',tasks,rejected:0};}
 async function generateAI(){if(!(cloudAdmin||guestMode)){notify('僅管理員可使用 AI 自動排程');return;}if(aiBusy)return;aiBusy=true;render();try{const data=guestMode?guestSchedule():await api('/api/schedule','POST',{dogs:db.dogs,staff:db.staff,tasks:db.tasks,startDate:currentWeek()[0]});aiDraft=data;notify(`${data.source==='local'?'Gemini 暫時無法使用，已改用規則式排程。':''}已收到 ${data.tasks.length} 項建議，確認後才會加入排程。`);}catch(e){notify(e.message);}finally{aiBusy=false;render();document.querySelector('.ai-draft')?.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth',block:'nearest'});}}
 function settingsFeedback(message){settingsMessage=message;const target=document.querySelector('#settings-feedback');if(target)target.textContent=message;}
 function setSettingsBusy(busy){settingsBusy=busy;document.querySelectorAll('#gemini-form button').forEach(b=>b.disabled=busy);}
@@ -972,21 +972,18 @@ window.addEventListener('scroll',closeNotificationPopover,true);
 let signedInAccount=null;
 let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false;
-async function enterGuest(){
- developerMode=true;guestMode=false;
- authScreen('login','正在檢查已授權的管理員登入狀態…');
- try{
-  const sdk=await firebaseAuth();await sdk.auth.authStateReady();
-  const current=sdk.auth.currentUser;
-  if(current){
-   const token=await current.getIdTokenResult();
-   const provider=token.claims?.firebase?.sign_in_provider;
-   if(provider==='google.com'||provider==='password'){
-    await firebaseSession(current,provider);return;
-   }
-  }
- }catch(err){console.warn('Developer session restore failed',err);}
- authScreen('login','首次使用請以管理員帳號授權此裝置');
+function enterGuest(){
+ developerMode=true;guestMode=true;
+ ++cloudSession;if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
+ cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
+ guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'測試志工'}];
+ db=structuredClone(demo);db.user={name:'開發者',role:'測試管理員',email:''};normalize();
+ modal=null;view='';page='首頁';profileTab='個人資料';aiDraft=null;
+ document.querySelector('#app').innerHTML='';render();
+ document.querySelector('.guest-mode-banner')?.remove();
+ const banner=document.createElement('div');banner.className='guest-mode-banner';
+ banner.textContent='開發者模式 · 獨立測試資料 ';
+ const exit=document.createElement('button');exit.type='button';exit.dataset.action='guest-exit';exit.textContent='退出';banner.appendChild(exit);document.body.appendChild(banner);
 }
 function developerBanner(){
  document.querySelector('.guest-mode-banner')?.remove();
@@ -1297,7 +1294,7 @@ document.addEventListener('click',async e=>{
   if(guestLogoClicks>=5){guestLogoClicks=0;enterGuest();}return;
  }
  if(action==='guest-exit'){
-  e.preventDefault();guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;
+  e.preventDefault();guestMode=false;developerMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;
  }
 
  if(action==='account-delete'){
@@ -1392,7 +1389,7 @@ document.addEventListener('click',async e=>{
  }
  if(action==='account-switch'||action==='account-logout'){
   e.preventDefault();e.stopImmediatePropagation();
-  if(guestMode){guestMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;}
+  if(guestMode){guestMode=false;developerMode=false;document.querySelector('.guest-mode-banner')?.remove();db=read();document.querySelector('#app').innerHTML='';authScreen('login');return;}
   try{await authRequest('logout','POST');if(action==='account-logout'){try{const sdk=await firebaseAuth();await sdk.signOut(sdk.auth);}catch{}}developerMode=false;document.querySelector('.guest-mode-banner')?.remove();signedInAccount=null;db=structuredClone(demo);storeKey='yibanyiban-v1';authScreen('login');}
   catch(err){notify(err.message);}
  }
