@@ -1122,3 +1122,11 @@ html{scrollbar-gutter:stable}
  .app .eb-team .eb-member-controls,.app .eb-team .eb-review-actions{flex-wrap:wrap;max-width:100%}
 }
 @media(max-width:360px){.sidebar .nav-btn .nav-text{font-size:9px}.app .content,.app[data-page="資料管理"] .content,.app[data-page="個人資料"] .content{padding-left:10px;padding-right:10px}}
+
+@media(max-width:760px){
+ #avatar-crop-editor{width:100%;max-width:100%;padding:14px 10px;scroll-margin-bottom:100px}
+ #avatar-crop-editor .avatar-crop-circle{width:min(100%,280px,42dvh);margin:12px auto 16px}
+ #avatar-crop-editor>.description{font-size:13px;line-height:1.6;touch-action:pan-y}
+ #avatar-crop-editor .modal-actions{gap:6px;flex-wrap:wrap}
+ #avatar-crop-editor .modal-actions .btn{min-height:44px;padding:9px 12px;font-size:13px}
+}
