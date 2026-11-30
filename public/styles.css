@@ -1262,3 +1262,9 @@ html{scrollbar-gutter:stable}
 .eb-attendance-reject-dialog .modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
 .eb-attendance-reject-dialog .eb-reject-submit{background:#f7e4df;color:#9f4c40;border:1px solid #ebc6bd}
 @media(max-width:520px){.eb-attendance-reject-dialog{padding:20px;border-radius:18px}}
+
+/* Clear primary action for locked attendance forms. */
+.eb-attendance-amend-button:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 20px;margin:12px 0 10px;background:#f4d985;color:#654b36;border:1px solid #e2bf61;border-radius:12px;cursor:pointer;font-weight:700;box-shadow:0 2px 5px #70564b12}
+.eb-attendance-amend-button:not([hidden]):hover{background:#efcc68;border-color:#d3ae4e}
+.eb-attendance-amend-button:focus-visible{outline:2px solid #87613c;outline-offset:3px}
+.eb-attendance-amend-button svg{flex-shrink:0}
