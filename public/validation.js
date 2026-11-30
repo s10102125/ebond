@@ -22,6 +22,12 @@
     if (person.leaveStart && person.leaveEnd && t.date >= person.leaveStart && t.date <= person.leaveEnd) return '照護人員當日請假';
     if (response) {
       if (!Array.isArray(response.dates) || !response.dates.includes(t.date)) return '照護人員當日無法出勤';
+      if (response.slots) {
+        if (!['am','pm'].includes(t.shift)) return '請指定上午或下午班別';
+        if (!response.slots[t.date]?.includes(t.shift)) return '照護人員該班別無法出勤';
+        const load = (existing || []).filter(x=>x.id!==t.id||!t.id).filter(x=>x.staffId===t.staffId&&x.date===t.date&&(!x.shift||x.shift===t.shift)&&x.status!=='已取消').reduce((n,x)=>n+(Number(x.minutes)||0),0);
+        if (load+duration>150) return '該班別照護時間超過150分鐘';
+      }
     } else if (Array.isArray(person.availableDates)) {
       if (!person.availableDates.includes(t.date)) return '照護人員當日未確認出勤';
     } else if (!person.shifts?.includes(day)) return '照護人員當日未排班';
