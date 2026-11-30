@@ -15,7 +15,16 @@
     if (!Number.isInteger(duration) || duration < 15 || duration > 120) return '活動預估長度無效';
     if (person.status === '暫停服務') return '此志工目前暫停服務';
     const day = date.getUTCDay();
-    if (!person.shifts?.includes(day)) return `${person.name} 當天未排班`;
+    const monday = new Date(date);
+    monday.setUTCDate(monday.getUTCDate() - (day + 6) % 7);
+    const week = monday.toISOString().slice(0, 10);
+    const response = person.weeklyAvailability?.[week];
+    if (person.leaveStart && person.leaveEnd && t.date >= person.leaveStart && t.date <= person.leaveEnd) return '照護人員當日請假';
+    if (response) {
+      if (!Array.isArray(response.dates) || !response.dates.includes(t.date)) return '照護人員當日無法出勤';
+    } else if (Array.isArray(person.availableDates)) {
+      if (!person.availableDates.includes(t.date)) return '照護人員當日未確認出勤';
+    } else if (!person.shifts?.includes(day)) return '照護人員當日未排班';
     // Volunteer skills are advisory only; they must not prevent scheduling.
     if (dog.size && person.sizes?.length && !person.sizes.includes(dog.size)) return '犬型不符合志工可照護對象';
     if ((person.restrictions || []).some(r => (r.includes('大型') && dog.size === '大型犬') || (r.includes('膽小') && /膽小/.test(dog.habit)) || (r.includes('好動') && /好動/.test(dog.habit)))) return '狗狗需求與志工限制條件不符';
