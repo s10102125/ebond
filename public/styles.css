@@ -1248,3 +1248,17 @@ html{scrollbar-gutter:stable}
 .eb-month-stat .eb-staffing-shift strong small{font-size:9px;margin-left:2px}
 @media(max-width:760px){.eb-month-grid,.eb-month-weekdays{gap:5px}.eb-month-stat{min-height:92px;padding:6px 3px}.eb-staffing-shift{padding:3px;min-height:24px;font-size:10px}.eb-month-stat .eb-staffing-shift strong{font-size:12px}.eb-month-stat .eb-staffing-shift strong small{display:none}}
 @media(max-width:460px){.eb-month-grid,.eb-month-weekdays{gap:3px}.eb-month-stat{min-height:102px;padding:5px 2px}.eb-staffing-shift{flex-direction:column;justify-content:center;gap:2px;padding:3px 1px;font-size:10px}.eb-month-stat-date{font-size:12px}.eb-month-heading{flex-wrap:wrap}.eb-month-summary>div{min-width:0}}
+
+
+/* Attendance rejection: native accessible dialog, styled within eBond. */
+.eb-attendance-reject-dialog{width:min(520px,calc(100% - 32px));max-width:none;box-sizing:border-box;border:1px solid #e9e0d9;border-radius:24px;padding:28px;background:#fffdfb;color:#70564b;box-shadow:0 20px 65px #49362c35}
+.eb-attendance-reject-dialog::backdrop{background:#493b3560;backdrop-filter:blur(2px)}
+.eb-reject-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.eb-reject-head h2{margin:0;font-size:22px}
+.eb-reject-close{border:0;background:transparent;color:#96776b;font-size:24px;cursor:pointer}
+.eb-attendance-reject-dialog .field{display:flex;flex-direction:column;gap:8px;margin:20px 0}
+.eb-attendance-reject-dialog textarea{box-sizing:border-box;width:100%;min-height:110px;resize:vertical;border:1px solid #e5d8d0;border-radius:12px;background:#fff;color:#70564b;padding:12px;font:inherit}
+.eb-attendance-reject-dialog textarea:focus{outline:none;border-color:#ad8574;box-shadow:0 0 0 3px #ad857421}
+.eb-attendance-reject-dialog .modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
+.eb-attendance-reject-dialog .eb-reject-submit{background:#f7e4df;color:#9f4c40;border:1px solid #ebc6bd}
+@media(max-width:520px){.eb-attendance-reject-dialog{padding:20px;border-radius:18px}}
