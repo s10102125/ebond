@@ -1204,3 +1204,16 @@ html{scrollbar-gutter:stable}
 /* Dedicated attendance navigation. */
 .nav-icon svg{display:block;width:22px;height:22px;color:inherit}
 @media(max-width:760px){.sidebar>.nav{grid-template-columns:repeat(6,minmax(0,1fr));flex:6}.sidebar .nav-btn[data-value="出勤管理"] .nav-text::after{content:"出勤"}.sidebar .nav-btn[data-value="出勤管理"] .nav-icon svg{width:21px;height:21px}.sidebar .nav-btn .nav-icon{max-width:100%}}
+
+
+/* Account deletion confirmation: consistent form styling. */
+.delete-confirm-label{display:block;margin:20px 0 9px;color:#70564b;font-size:14px;font-weight:650;line-height:1.5}
+#delete-account-phrase{display:block;width:100%;min-width:0;height:48px;box-sizing:border-box;border:1px solid #e5d8d0;border-radius:13px;background:#fffdfb;color:#654d43;font:inherit;font-size:15px;padding:0 15px;outline:none;transition:border-color .18s,box-shadow .18s}
+#delete-account-phrase::placeholder{color:#b3a49c}
+#delete-account-phrase:hover{border-color:#cbb4a8}
+#delete-account-phrase:focus{border-color:#ad8574;box-shadow:0 0 0 3px #ad857421}
+.delete-confirm-error:not([hidden]){display:block;color:#b45e4d;font-size:13px;margin:8px 0 0}
+.modal:has(#delete-account-phrase) .modal-actions{margin-top:24px;gap:12px}
+.modal:has(#delete-account-phrase) [data-action="account-delete-confirm"]{background:#f7e4df;color:#9f4c40;border:1px solid #ebc6bd;box-shadow:none}
+.modal:has(#delete-account-phrase) [data-action="account-delete-confirm"]:hover{background:#f2d5cd;border-color:#dca99b}
+@media(max-width:520px){#delete-account-phrase{height:46px;font-size:16px}.delete-confirm-label{margin-top:16px}}
