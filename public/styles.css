@@ -1200,3 +1200,7 @@ html{scrollbar-gutter:stable}
 .eb-month-footnote{margin-top:12px;font-size:12px;line-height:1.6}
 @media(max-width:1150px){.eb-month-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.eb-month-panel{padding:12px!important}.eb-month-section{padding:11px;border-radius:14px}.eb-month-grid,.eb-month-weekdays{gap:4px}.eb-month-cell,.eb-month-stat,.eb-month-blank{min-height:43px;border-radius:7px}.eb-month-date{font-size:14px}.eb-month-check{top:2px;right:3px;font-size:10px}.eb-month-heading h3{font-size:17px}.eb-month-count{font-size:10px;padding:6px}.eb-month-summary>div{padding:8px 6px}.eb-month-summary strong{font-size:18px}}
+
+/* Dedicated attendance navigation. */
+.nav-icon svg{display:block;width:22px;height:22px;color:inherit}
+@media(max-width:760px){.sidebar>.nav{grid-template-columns:repeat(6,minmax(0,1fr));flex:6}.sidebar .nav-btn[data-value="出勤管理"] .nav-text::after{content:"出勤"}.sidebar .nav-btn[data-value="出勤管理"] .nav-icon svg{width:21px;height:21px}.sidebar .nav-btn .nav-icon{max-width:100%}}
