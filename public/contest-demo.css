@@ -84,3 +84,6 @@
 .eb-care-urgent ul { list-style:none; margin:12px 0 0; padding:0; }
 .eb-care-urgent li { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 0; border-top:1px solid #eddfd7; }
 .eb-care-observation { margin:5px 0 0; color:#694b42; overflow-wrap:anywhere; white-space:pre-wrap; }
+
+.guest-mode-banner.eb-workbench-banner {position:relative;inset:auto;transform:none;z-index:1;width:100%;max-width:none;justify-content:space-between;margin:0 0 12px;padding:8px 12px;box-shadow:none;border:1px solid #f0dfd2;background:#fff6ed;}
+.eb-workbench-banner button {min-height:44px;font-size:13px;}
