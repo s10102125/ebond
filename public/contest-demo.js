@@ -9,14 +9,15 @@
     skill: '犬隻陪伴',
     volunteers: [
       {name: '小周', available: false, skills: ['犬隻陪伴'], shift: [15 * 60, 18 * 60], busy: []},
-      {name: '小林', available: true, skills: ['犬隻陪伴'], shift: [15 * 60 + 30, 17 * 60 + 30], busy: []},
+      {name: '小林', familiarWithDog: true, available: true, skills: ['犬隻陪伴'], shift: [15 * 60 + 30, 17 * 60 + 30], busy: []},
       {name: '小陳', available: true, skills: ['犬隻陪伴'], shift: [15 * 60, 18 * 60], busy: [[15 * 60 + 50, 16 * 60 + 30]]},
     ],
   };
   const chooseReplacement = ({start, end, skill, volunteers}) =>
-    volunteers.find(({available, skills, shift, busy}) =>
+    volunteers.filter(({available, skills, shift, busy}) =>
       available && skills.includes(skill) && shift[0] <= start && shift[1] >= end &&
-      busy.every(([from, to]) => end <= from || start >= to)) ?? null;
+      busy.every(([from, to]) => end <= from || start >= to))
+      .sort((a, b) => Number(!!b.familiarWithDog) - Number(!!a.familiarWithDog))[0] ?? null;
   const time = minute => String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0');
 
   if (typeof module === 'object' && module.exports) {
@@ -30,6 +31,9 @@
   const startButton = dialog.querySelector('[data-demo="suggest"]');
   const confirmButton = dialog.querySelector('[data-demo="confirm"]');
   const resetButton = dialog.querySelector('[data-demo="reset"]');
+  const workbench = dialog.querySelector('[data-demo="workbench"]');
+  const tip = dialog.querySelector('[data-demo="tip"]');
+  const afterSummary = dialog.querySelector('[data-demo="after-summary"]');
   const step = dialog.querySelector('[data-demo="step"]');
   const box = dialog.querySelector('[data-demo="suggestion"]');
   const headline = dialog.querySelector('[data-demo="replacement"]');
@@ -48,6 +52,8 @@
     startButton.hidden = false;
     confirmButton.hidden = true;
     resetButton.hidden = true;
+    workbench.hidden = true;
+    tip.hidden = true;
     status.textContent = '待補排';
     status.dataset.state = 'open';
   };
@@ -59,14 +65,10 @@
   };
   const insertEntry = () => {
     const form = appRoot.querySelector('#auth-form[data-mode="login"]');
-    if (!form || !form.closest('.auth-card') || form.parentElement.querySelector('[data-eb-contest-entry]')) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'eb-contest-entry';
-    button.setAttribute('data-eb-contest-entry', '');
-    button.textContent = '免登入｜試跑照護缺班';
+    const button = form?.parentElement.querySelector('[data-eb-contest-entry]');
+    if (!button || button.dataset.bound) return;
+    button.dataset.bound = 'true';
     button.addEventListener('click', () => open(button));
-    form.insertAdjacentElement('afterend', button);
   };
   insertEntry();
   // Auth re-renders replace the login card. Reattach only to the public login form.
@@ -82,9 +84,11 @@
     const notes = proposal ? [
       '當日到班：' + time(proposal.shift[0]) + '–' + time(proposal.shift[1]) + '，涵蓋任務時段。',
       '志工具備「' + scenario.skill + '」能力，且任務時段無重疊。',
+      ...(proposal.familiarWithDog ? ['旺旺熟悉這位志工，先前的安靜陪伴紀錄良好。'] : []),
       '原值班小周請假；另一位志工小陳同時段已有任務。',
     ] : ['請管理員確認其他時段或安排可支援的人力。'];
     notes.forEach(note => { const li = document.createElement('li'); li.textContent = note; reasons.append(li); });
+    tip.hidden = !proposal;
     confirmButton.hidden = !proposal;
     resetButton.hidden = !!proposal;
     (proposal ? confirmButton : resetButton).focus();
@@ -95,10 +99,16 @@
     outcome.textContent = scenario.dog + '的' + scenario.task + '已補排，由' + proposal.name + '接手。';
     status.textContent = '已補排・待照護';
     status.dataset.state = 'assigned';
+    afterSummary.textContent = proposal.name + '接手，待執行';
     after.hidden = false;
     confirmButton.hidden = true;
     resetButton.hidden = false;
-    resetButton.focus();
+    workbench.hidden = false;
+    workbench.focus();
+  });
+  workbench.addEventListener('click', () => {
+    dialog.close();
+    appRoot.querySelector('[data-action="public-workbench"]')?.click();
   });
   resetButton.addEventListener('click', () => { reset(); startButton.focus(); });
   dialog.querySelector('[data-demo="close"]').addEventListener('click', () => dialog.close());
