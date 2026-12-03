@@ -1268,3 +1268,28 @@ html{scrollbar-gutter:stable}
 .eb-attendance-amend-button:not([hidden]):hover{background:#efcc68;border-color:#d3ae4e}
 .eb-attendance-amend-button:focus-visible{outline:2px solid #87613c;outline-offset:3px}
 .eb-attendance-amend-button svg{flex-shrink:0}
+
+
+/* Staffing calendar: restrained status markers and compact month overview. */
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-grid,
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-weekdays{gap:0}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-grid{border:1px solid #e9e1da;border-radius:14px;overflow:hidden;background:#fffdfb}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-weekdays{margin:12px 0 8px}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-blank,
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{border:0;border-radius:0;box-shadow:inset -1px -1px #eee7e1;min-height:82px}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-blank{background:#f8f5f2}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{padding:9px 10px;align-items:stretch;gap:5px}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat-date{text-align:left;font-size:14px;color:#654d43;opacity:1}
+.eb-staffing-shifts{gap:3px}
+.eb-staffing-shift.is-enough,.eb-staffing-shift.is-short{background:transparent;color:#756359;justify-content:flex-start;min-height:22px;padding:2px 0;gap:6px}
+.eb-staffing-shift::before{content:"";width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:#bf8565}
+.eb-staffing-shift.is-enough::before{background:#77986d}
+.eb-month-stat .eb-staffing-shift strong{margin-left:auto;color:#80553e;font-size:13px}
+.eb-month-stat .eb-staffing-shift.is-enough strong{color:#50704b}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-swatch.selected,
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-swatch.shortage{width:7px;height:7px;border:0;border-radius:50%;background:#77986d}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-swatch.shortage{background:#bf8565}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary{gap:12px}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary>div{background:#fff;border:1px solid #eee6df;border-radius:12px;padding:12px 15px}
+@media(max-width:760px){.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{padding:7px 4px;min-height:76px}.eb-staffing-shift.is-enough,.eb-staffing-shift.is-short{gap:3px;font-size:10px}.eb-month-stat .eb-staffing-shift strong{font-size:12px}}
+@media(max-width:460px){.eb-staffing-shift.is-enough,.eb-staffing-shift.is-short{flex-direction:row;gap:2px}.eb-staffing-shift::before{width:4px;height:4px;flex-basis:4px}.eb-month-stat .eb-staffing-shift strong{font-size:10px}.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary>div{padding:8px 6px}}
