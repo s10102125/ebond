@@ -1,27 +1,30 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fcfbfa"><link rel="icon" type="image/png" href="/assets/1794759674791.png"><link rel="apple-touch-icon" href="/assets/1794759674791.png"><title>一伴一伴｜照護工作台</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/contest-demo.css"><link rel="stylesheet" href="/care-handoff.css"></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div><dialog id="eb-contest-demo" class="eb-contest" aria-labelledby="eb-contest-title">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fcfbfa"><link rel="icon" type="image/png" href="/assets/1794759674791.png"><link rel="apple-touch-icon" href="/assets/1794759674791.png"><title>一伴一伴｜照護工作台</title><style>#eb-startup{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:10px;background:#fcfbfa;color:#674c47;font-family:system-ui,sans-serif}#eb-startup img{width:62px;height:62px;object-fit:contain}#eb-startup strong{font-size:1.4rem}#eb-startup p{margin:0}</style><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/contest-demo.css"><link rel="stylesheet" href="/care-handoff.css"></head><body><div id="app"><main id="eb-startup" role="status"><img src="/assets/1794759674791.png" alt=""><strong>一伴一伴</strong><p>正在載入照護工作台…</p></main><noscript>請啟用 JavaScript 以使用照護工作台。</noscript></div><div id="toast" role="status" aria-live="polite"></div><dialog id="eb-contest-demo" class="eb-contest" aria-labelledby="eb-contest-title">
   <div class="eb-contest-header">
     <div><p class="eb-contest-step" data-demo="step">步驟 1 / 3 · 發現缺班</p>
     <h2 id="eb-contest-title">試跑照護缺班</h2></div>
     <button type="button" data-demo="close" aria-label="關閉照護缺班示範">關閉</button>
   </div>
-  <p class="eb-contest-note">評審示範 · 使用虛構資料及本地規則，不呼叫 Gemini，也不寫入正式排程。</p>
+  <p class="eb-contest-note">固定情境示範 · 使用虛構資料與本地規則，不會改動正式排程。正式版管理員設定 Gemini 後可使用 AI 排程。</p>
   <section class="eb-contest-card eb-contest-alert" aria-labelledby="eb-contest-case">
     <span class="eb-contest-status" data-demo="status" data-state="open" role="status">待補排</span>
     <h3 id="eb-contest-case">旺旺的陪伴活動逾期 1 天</h3>
     <p>原值班志工小周臨時請假。週四 16:00–16:20 的陪伴活動需要找人接手。</p>
+    <p class="eb-contest-observation"><strong>觀察：</strong>遇到陌生人容易緊張。昨天換班時，旺旺退到籠舍後方，等熟悉的志工坐在附近才慢慢靠近。</p>
   </section>
   <section class="eb-contest-card" data-demo="suggestion" aria-labelledby="eb-contest-proposal" hidden>
     <h3 id="eb-contest-proposal" data-demo="replacement"></h3>
     <ul data-demo="reasons"></ul>
+    <p class="eb-contest-observation" data-demo="tip" hidden><strong>陪伴重點（示範筆記）：</strong>由熟悉的志工在安靜處陪伴，保留距離，讓旺旺自己決定是否靠近。不強拉；若仍持續退縮，先停止互動並記下觀察。</p>
     <p class="eb-contest-note">建議不會自動套用，需由照護負責人確認。</p>
   </section>
   <section class="eb-contest-card eb-contest-result" data-demo="result" aria-labelledby="eb-contest-outcome" hidden>
     <h3 id="eb-contest-outcome" data-demo="outcome"></h3>
-    <p class="eb-contest-note">本次操作只改變示範畫面。「已補排」不代表狗狗已完成照護。</p>
+    <dl class="eb-contest-compare"><div><dt>補排前</dt><dd>活動逾期，無人接手</dd></div><div><dt>補排後</dt><dd data-demo="after-summary"></dd></div></dl><p class="eb-contest-note">等照護員實際完成活動並回報後，才算完成照護。</p>
   </section>
   <div class="eb-contest-controls">
     <button type="button" class="eb-contest-primary" data-demo="suggest">查看補排建議</button>
     <button type="button" class="eb-contest-primary" data-demo="confirm" hidden>確認示範補排</button>
     <button type="button" data-demo="reset" hidden>重新試跑</button>
+    <button type="button" class="eb-contest-primary" data-demo="workbench" hidden>體驗完整工作台</button>
   </div>
-</dialog><script defer src="/validation.js"></script><script defer src="/backup-data.js"></script><script defer src="/care-handoff.js"></script><script defer src="/app.js"></script><script defer src="/contest-demo.js"></script></body></html>
+</dialog><script defer src="/validation.js"></script><script defer src="/backup-data.js"></script><script defer src="/care-handoff.js"></script><script defer src="/care-priority.js"></script><script defer src="/app.js"></script><script defer src="/contest-demo.js"></script></body></html>
