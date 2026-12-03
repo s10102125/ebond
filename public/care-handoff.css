@@ -1,0 +1,18 @@
+.eb-handoff { margin-bottom: 20px; }
+.eb-handoff-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 14px; }
+.eb-handoff-grid > section { min-width: 0; }
+.eb-handoff h3 { margin: 0 0 6px; font-size: 16px; }
+.eb-handoff h3 small { margin-inline-start: 6px; color: #7c5c53; font-size: 12px; }
+.eb-handoff-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 7px; }
+.eb-handoff-card { display: flex; gap: 8px 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; background: #fff9f4; border: 1px solid #ebd9d0; border-radius: 14px; padding: 10px 12px; overflow-wrap: anywhere; }
+.eb-handoff-card > div { flex: 1 1 160px; min-width: 0; }
+.eb-handoff-card p { margin: 2px 0; }
+.eb-handoff-title { font-size: 14px; }
+.eb-handoff-note { color: #624943; font-size: 14px; white-space: pre-wrap; }
+.eb-handoff .small-btn { min-height: 44px; font-size: 13px; color: #674c47; border-color: #dec7bd; }
+.eb-handoff-empty { margin: 8px 0; color: #785e55; font-size: 13px; }
+.eb-handoff .subtext { font-size: 12px; }
+.eb-handoff-history { margin-top: 12px; }
+.eb-handoff summary { cursor: pointer; padding: 9px 0; font-size: 14px; font-weight: 700; }
+.eb-handoff-home-link { font-size: 13px; min-height: 44px; margin: 0 0 12px; }
+@media (max-width: 660px) { .eb-handoff-grid { grid-template-columns: minmax(0,1fr); } }
