@@ -4,8 +4,8 @@ const fields={
  user:['name','role','email','phone','organization','joined','photo'],
  dogs:['id','name','age','habit','daysInterval','lastActivity','photo','size'],
  staff:['id','name','ability','shifts','photo','status','joined','phone','email','emergency','availability','sizes','restrictions','experience','notes'],
- tasks:['id','dogId','staffId','date','time','minutes','activity','status','note','reason'],
- records:['id','dogId','staffId','activity','date','note','status']
+ tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','handoffNote','handoffBy','handoffAt'],
+ records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged']
 };
 function pick(item,keys){const out={};for(const key of keys)if(item[key]!==undefined)out[key]=item[key];return out;}
 function clean(input){
@@ -26,8 +26,8 @@ function clean(input){
     for(const key of ['sizes','restrictions'])if(out[key]!==undefined&&(!Array.isArray(out[key])||!out[key].every(x=>typeof x==='string')))throw Error('志工能力格式不正確');
     if(out.availability!==undefined){const slots={};if(!out.availability||typeof out.availability!=='object')throw Error('志工時段格式不正確');for(const [day,items] of Object.entries(out.availability)){if(!/^[0-6]$/.test(day)||!Array.isArray(items)||!items.every(x=>x&&/^\d{2}:\d{2}$/.test(x.start)&&/^\d{2}:\d{2}$/.test(x.end)))throw Error('志工時段格式不正確');slots[day]=items.map(x=>({start:x.start,end:x.end}));}out.availability=slots;}
    }
-   if(type==='tasks'&&(!['待開始','進行中','已完成','延期'].includes(out.status)||!Number.isInteger(out.minutes)||out.minutes<1||typeof out.dogId!=='string'||typeof out.staffId!=='string'||typeof out.activity!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(out.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(out.time)))throw Error('活動排程格式不正確');
-   for(const [key,value] of Object.entries(out))if(!['shifts','availability','sizes','restrictions'].includes(key)&&typeof value!=='string'&&typeof value!=='number')throw Error('備份含有不支援的欄位型態');
+   if(type==='tasks'&&(!['待開始','進行中','已完成','延期'].includes(out.status)||!Number.isInteger(out.minutes)||out.minutes<1||typeof out.dogId!=='string'||typeof out.staffId!=='string'||typeof out.activity!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(out.date)||(!/^([01]\d|2[0-3]):[0-5]\d$/.test(out.time)&&!['am','pm'].includes(out.shift))))throw Error('活動排程格式不正確');
+   for(const [key,value] of Object.entries(out))if(!(type==='records'&&key==='handoffChanged'&&typeof value==='boolean')&&!['shifts','availability','sizes','restrictions'].includes(key)&&typeof value!=='string'&&typeof value!=='number')throw Error('備份含有不支援的欄位型態');
    if(out.photo&&!/^(https?:\/\/|\/assets\/|data:image\/(png|jpeg|webp);base64,)/.test(out.photo))throw Error('照片格式不受支援');
    return out;
   });
