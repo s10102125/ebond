@@ -1,1 +1,27 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fcfbfa"><link rel="icon" type="image/png" href="/assets/1794759674791.png"><link rel="apple-touch-icon" href="/assets/1794759674791.png"><title>一伴一伴｜照護工作台</title><link rel="stylesheet" href="/styles.css"></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div><script defer src="/validation.js"></script><script defer src="/backup-data.js"></script><script defer src="/app.js"></script></body></html>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fcfbfa"><link rel="icon" type="image/png" href="/assets/1794759674791.png"><link rel="apple-touch-icon" href="/assets/1794759674791.png"><title>一伴一伴｜照護工作台</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/contest-demo.css"></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div><dialog id="eb-contest-demo" class="eb-contest" aria-labelledby="eb-contest-title">
+  <div class="eb-contest-header">
+    <div><p class="eb-contest-step" data-demo="step">步驟 1 / 3 · 發現缺班</p>
+    <h2 id="eb-contest-title">試跑照護缺班</h2></div>
+    <button type="button" data-demo="close" aria-label="關閉照護缺班示範">關閉</button>
+  </div>
+  <p class="eb-contest-note">評審示範 · 使用虛構資料及本地規則，不呼叫 Gemini，也不寫入正式排程。</p>
+  <section class="eb-contest-card eb-contest-alert" aria-labelledby="eb-contest-case">
+    <span class="eb-contest-status" data-demo="status" data-state="open" role="status">待補排</span>
+    <h3 id="eb-contest-case">旺旺的陪伴活動逾期 1 天</h3>
+    <p>原值班志工小周臨時請假。週四 16:00–16:20 的陪伴活動需要找人接手。</p>
+  </section>
+  <section class="eb-contest-card" data-demo="suggestion" aria-labelledby="eb-contest-proposal" hidden>
+    <h3 id="eb-contest-proposal" data-demo="replacement"></h3>
+    <ul data-demo="reasons"></ul>
+    <p class="eb-contest-note">建議不會自動套用，需由照護負責人確認。</p>
+  </section>
+  <section class="eb-contest-card eb-contest-result" data-demo="result" aria-labelledby="eb-contest-outcome" hidden>
+    <h3 id="eb-contest-outcome" data-demo="outcome"></h3>
+    <p class="eb-contest-note">本次操作只改變示範畫面。「已補排」不代表狗狗已完成照護。</p>
+  </section>
+  <div class="eb-contest-controls">
+    <button type="button" class="eb-contest-primary" data-demo="suggest">查看補排建議</button>
+    <button type="button" class="eb-contest-primary" data-demo="confirm" hidden>確認示範補排</button>
+    <button type="button" data-demo="reset" hidden>重新試跑</button>
+  </div>
+</dialog><script defer src="/validation.js"></script><script defer src="/backup-data.js"></script><script defer src="/app.js"></script><script defer src="/contest-demo.js"></script></body></html>

@@ -1,0 +1,55 @@
+.auth-card > .eb-contest-entry {
+  display: block;
+  width: 100%;
+  min-height: 45px;
+  margin: 12px 0 6px;
+  padding: 9px 14px;
+  border: 1px solid #dfb6a8;
+  border-radius: 14px;
+  background: #fff4eb;
+  color: #734c42;
+  font-weight: 750;
+}
+.auth-card > .eb-contest-entry:hover { background: #f9e7dc; }
+.eb-contest-entry:focus-visible, .eb-contest button:focus-visible {
+  outline: 2px solid #9b523c;
+  outline-offset: 3px;
+}
+.eb-contest {
+  color: #57413c;
+  width: min(600px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(18px, 4vw, 34px);
+  border-radius: 24px;
+  border: 1px solid #e8d6cf;
+  background: #fffbf8;
+  box-shadow: 0 18px 60px #49322940;
+}
+.eb-contest::backdrop { background: #49322966; }
+.eb-contest [hidden] { display: none !important; }
+.eb-contest-header { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
+.eb-contest h2 { font-size: clamp(21px, 5vw, 28px); line-height: 1.35; margin: 4px 0 10px; }
+.eb-contest h3 { font-size: 18px; margin: 4px 0 7px; }
+.eb-contest p { margin: 0 0 8px; }
+.eb-contest .eb-contest-note { color: #785d55; font-size: 13px; line-height: 1.65; }
+.eb-contest .eb-contest-step { color: #875444; font-size: 13px; font-weight: 750; }
+.eb-contest .eb-contest-card { padding: 15px; margin: 14px 0; border: 1px solid #ebd9d1; border-radius: 16px; background: #fff; }
+.eb-contest .eb-contest-alert { background: #fff2e6; }
+.eb-contest .eb-contest-result { background: #eff7ef; border-color: #c8ddcb; }
+.eb-contest .eb-contest-status { border-radius: 999px; display: inline-block; padding: 3px 9px; font-size: 13px; font-weight: 700; color: #88472f; background: #fbe5d6; }
+.eb-contest .eb-contest-status[data-state="assigned"] { background: #e4f1e6; color: #2d6641; }
+.eb-contest ul { margin: 8px 0 0; padding-inline-start: 1.25em; font-size: 14px; line-height: 1.65; }
+.eb-contest .eb-contest-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.eb-contest button {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid #e0c6b8;
+  color: #624239;
+  background: #fff3e9;
+  padding: 8px 14px;
+  font-weight: 740;
+}
+.eb-contest button.eb-contest-primary { background: #f6d987; border-color: #e6c16c; }
+.eb-contest button[data-demo="close"] { padding: 6px 10px; flex-shrink: 0; }
