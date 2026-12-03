@@ -1291,3 +1291,40 @@ html{scrollbar-gutter:stable}
 @media(max-width:760px){.eb-month-section:has(.eb-staffing-shifts) .eb-month-grid,.eb-month-section:has(.eb-staffing-shifts) .eb-month-weekdays{gap:5px}.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{padding:7px 4px;min-height:88px;border-radius:11px;gap:7px}.eb-staffing-shifts{gap:3px}.eb-staffing-shift.is-enough,.eb-staffing-shift.is-short{font-size:10px;padding:5px 1px;min-height:42px;border-radius:7px}.eb-month-stat .eb-staffing-shift strong{font-size:13px}.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary>div{padding:9px 7px}}
 @media(max-width:460px){.eb-month-section:has(.eb-staffing-shifts) .eb-month-grid,.eb-month-section:has(.eb-staffing-shifts) .eb-month-weekdays{gap:3px}.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{padding:6px 3px;gap:5px}.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat-date{font-size:13px}.eb-staffing-shifts{grid-template-columns:1fr;gap:3px}.eb-staffing-shift.is-enough,.eb-staffing-shift.is-short{flex-direction:row;min-height:24px;font-size:10px;gap:3px;padding:3px 1px}.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary strong{font-size:20px}}
 
+
+
+/* Attendance overview: match the existing weekly activity glass surfaces. */
+.eb-month-section:has(.eb-staffing-shifts){
+ background:radial-gradient(ellipse at 5% 8%,rgba(254,189,216,.22),transparent 48%),radial-gradient(ellipse at 95% 85%,rgba(245,217,128,.20),transparent 52%),rgba(255,255,255,.24);
+ border:1.4px solid rgba(255,255,255,.78);
+ box-shadow:0 8px 28px rgba(103,76,71,.055),inset 0 1px 0 rgba(255,255,255,.8);
+ border-radius:24px;
+}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{
+ background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.22));
+ border:1.4px solid rgba(255,255,255,.85);
+ box-shadow:0 5px 14px rgba(103,76,71,.075),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 2px rgba(103,76,71,.035);
+}
+.eb-month-section:has(.eb-staffing-shifts) .eb-staffing-shift.is-short,
+.eb-month-section:has(.eb-staffing-shifts) .eb-staffing-shift.is-enough{
+ border:1px solid rgba(255,255,255,.75);
+ background:linear-gradient(150deg,rgba(250,160,138,.18),rgba(255,255,255,.36));
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 2px 5px rgba(103,76,71,.035);
+ color:#80583f;
+}
+.eb-month-section:has(.eb-staffing-shifts) .eb-staffing-shift.is-enough{
+ background:linear-gradient(150deg,rgba(166,195,151,.32),rgba(255,255,255,.38));color:#50704b;
+}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary>div{
+ border:1.4px solid rgba(255,255,255,.85);
+ box-shadow:0 5px 16px rgba(103,76,71,.06),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary>div:nth-child(1){background:linear-gradient(135deg,rgba(166,195,151,.30),rgba(255,255,255,.40))}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary>div:nth-child(2){background:linear-gradient(135deg,rgba(254,189,216,.38),rgba(255,255,255,.40))}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-summary>div:nth-child(3){background:linear-gradient(135deg,rgba(250,160,138,.24),rgba(255,255,255,.40))}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-count{background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 7px rgba(103,76,71,.05)}
+.eb-month-section:has(.eb-staffing-shifts) .eb-month-swatch.shortage{background:rgba(250,160,138,.24)}
+@media(prefers-reduced-transparency:reduce){
+ .eb-month-section:has(.eb-staffing-shifts){background:#faf5f1}
+ .eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{background:#fffdfb}
+}
