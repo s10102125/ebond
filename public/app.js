@@ -1161,7 +1161,8 @@ function enterGuest(isPublic=false){
  document.querySelector('.guest-mode-banner')?.remove();
  const banner=document.createElement('div');banner.className='guest-mode-banner';
  banner.textContent=isPublic?'工作台示範 · 虛構資料，不會同步 ':'開發者模式 · 獨立測試資料 ';
- const exit=document.createElement('button');exit.type='button';exit.dataset.action='guest-exit';exit.textContent=isPublic?'返回登入':'退出';banner.appendChild(exit);document.body.appendChild(banner);
+ const exit=document.createElement('button');exit.type='button';exit.dataset.action='guest-exit';exit.textContent=isPublic?'返回登入':'退出';banner.appendChild(exit);
+ if(isPublic){banner.classList.add('eb-workbench-banner');document.querySelector('.content').before(banner);}else document.body.appendChild(banner);
  if(isPublic){const h=document.querySelector('.content h1');h?.setAttribute('tabindex','-1');h?.focus();}
 }
 function developerBanner(){
