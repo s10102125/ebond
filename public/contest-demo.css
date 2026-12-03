@@ -53,3 +53,34 @@
 }
 .eb-contest button.eb-contest-primary { background: #f6d987; border-color: #e6c16c; }
 .eb-contest button[data-demo="close"] { padding: 6px 10px; flex-shrink: 0; }
+
+.auth-card .eb-auth-tagline { margin: 4px 0 16px; line-height: 1.5; }
+.eb-auth-demo {
+  width:100%; margin: 0 0 14px; padding: 12px;
+  box-sizing:border-box; border:1px solid #ecdad0; border-radius:18px;
+  background:#fff9f4; text-align:left;
+}
+.eb-auth-demo .eb-auth-kicker { font-size:12px; color:#7a4c3e; font-weight:800; }
+.eb-auth-demo .eb-contest-entry {
+  display:block; width:100%; min-height:46px; margin:5px 0 6px;
+  padding:8px 12px; border:1px solid #e1b75d; border-radius:12px;
+  background:#f9dc85; color:#50362f; font:inherit; font-weight:800; cursor:pointer;
+}
+.eb-auth-demo .eb-contest-entry:hover { background:#f4cf69; }
+.eb-auth-demo p { margin:0; color:#71574f; font-size:12px; }
+.eb-auth-demo .eb-workbench-link {
+  display:inline-flex; align-items:center; gap:6px; min-height:44px;
+  padding:0 2px; border:0; background:none; font:inherit; font-size:14px;
+  font-weight:750; color:#784d3e; text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
+.eb-auth-form-title { width:100%; text-align:left; font-weight:750; font-size:14px; margin:0 0 8px; color:#674c47; }
+.eb-contest .eb-contest-observation { background:#f8eee8; padding:9px 10px; border-radius:8px; margin:8px 0 0; font-size:14px; line-height:1.55; }
+.eb-contest-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
+.eb-contest-compare > div { padding:8px; border-radius:8px; background:#ffffffba; }
+.eb-contest-compare dt { font-size:12px; font-weight:800; color:#6b5048; }
+.eb-contest-compare dd { margin:2px 0 0; font-weight:700; font-size:14px; }
+@media(max-width:390px) { .eb-auth-demo {padding:10px;} .eb-contest .eb-contest-controls button { flex:1 1 auto; } }
+.eb-care-urgent { margin-bottom:16px; }
+.eb-care-urgent ul { list-style:none; margin:12px 0 0; padding:0; }
+.eb-care-urgent li { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 0; border-top:1px solid #eddfd7; }
+.eb-care-observation { margin:5px 0 0; color:#694b42; overflow-wrap:anywhere; white-space:pre-wrap; }
