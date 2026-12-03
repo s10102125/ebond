@@ -2,10 +2,10 @@
 'use strict';
 const fields={
  user:['name','role','email','phone','organization','joined','photo'],
- dogs:['id','name','age','habit','daysInterval','lastActivity','photo','size'],
+ dogs:['id','name','age','habit','daysInterval','lastActivity','lastCompanionship','sensitivity','calming','photo','size'],
  staff:['id','name','ability','shifts','photo','status','joined','phone','email','emergency','availability','sizes','restrictions','experience','notes'],
  tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','handoffNote','handoffBy','handoffAt'],
- records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged']
+ records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged','attentionSignal']
 };
 function pick(item,keys){const out={};for(const key of keys)if(item[key]!==undefined)out[key]=item[key];return out;}
 function clean(input){
