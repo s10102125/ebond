@@ -33,3 +33,12 @@ test('escape editable text and leave the reporter unknown for legacy records',()
   assert.match(html,/&lt;script&gt;/);
   assert.doesNotMatch(html,/<script>/);
 });
+test('keeps a shift-based handoff and reporter through backup and restore',()=>{
+  const backup=require('../public/backup-data.js');
+  const update=handoff.edit(base,{status:'已完成',note:'完成',handoffNote:'水碗已補，晚班再確認'},'小張',meta);
+  const task={...base,staffId:'s1',shift:'pm',minutes:20,...update.changes};
+  const data={user:{name:'小張',role:'照護人員'},dogs:[],staff:[],tasks:[task],records:[update.record]};
+  const restored=backup.clean(backup.pack(data));
+  assert.deepEqual(restored.tasks,[task]);
+  assert.deepEqual(restored.records,[update.record]);
+});
