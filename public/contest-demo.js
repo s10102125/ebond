@@ -42,10 +42,12 @@
   const after = dialog.querySelector('[data-demo="result"]');
   const outcome = dialog.querySelector('[data-demo="outcome"]');
   let proposal = null;
+  let confirmed = false;
   let opener = null;
 
   const reset = () => {
     proposal = null;
+    confirmed = false;
     step.textContent = '步驟 1 / 3 · 發現缺班';
     box.hidden = true;
     after.hidden = true;
@@ -95,6 +97,7 @@
   });
   confirmButton.addEventListener('click', () => {
     if (!proposal || confirmButton.hidden) return;
+    confirmed = true;
     step.textContent = '步驟 3 / 3 · 人工確認完成';
     outcome.textContent = scenario.dog + '的' + scenario.task + '已補排，由' + proposal.name + '接手。';
     status.textContent = '已補排・待照護';
@@ -107,8 +110,10 @@
     workbench.focus();
   });
   workbench.addEventListener('click', () => {
+    if (!confirmed || workbench.hidden) return;
+    const entry = appRoot.querySelector('[data-action="public-workbench"]');
     dialog.close();
-    appRoot.querySelector('[data-action="public-workbench"]')?.click();
+    entry?.dispatchEvent(new CustomEvent('ebond:continue-care-demo', {bubbles:true}));
   });
   resetButton.addEventListener('click', () => { reset(); startButton.focus(); });
   dialog.querySelector('[data-demo="close"]').addEventListener('click', () => dialog.close());
