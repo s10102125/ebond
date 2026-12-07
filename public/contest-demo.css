@@ -87,3 +87,8 @@
 
 .guest-mode-banner.eb-workbench-banner {position:relative;inset:auto;transform:none;z-index:1;width:100%;max-width:none;justify-content:space-between;margin:0 0 12px;padding:8px 12px;box-shadow:none;border:1px solid #f0dfd2;background:#fff6ed;}
 .eb-workbench-banner button {min-height:44px;font-size:13px;}
+
+.eb-contest [data-demo="case-control"] { display:flex; flex-wrap:wrap; gap:4px 16px; min-width:0; }
+.eb-contest [data-demo="case-control"] legend { color:#6b5048; font-size:13px; font-weight:800; }
+.eb-contest [data-demo="case-control"] label { display:inline-flex; align-items:center; gap:6px; min-height:34px; font-size:14px; cursor:pointer; }
+.eb-contest [data-demo="case-control"] input { accent-color:#8d4e3d; width:16px; height:16px; }
