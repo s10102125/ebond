@@ -954,6 +954,10 @@ function render(){
  const content=document.querySelector('.content'), html=pages[page]();
  if(!(page==='團隊通訊'&&content.querySelector('#eb-chat')?.dataset.owner===cloud?.uid&&cloudReady&&!guestMode)&&content.innerHTML!==html){content.innerHTML=html;if(key!==lastView&&!keyboardInput){content.animate(reduceMotion.matches?[{opacity:.6},{opacity:1}]:[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(0.23,1,0.32,1)'});}}
  ebChatMount();
+ ebNoticeSync();
+ if(page==='團隊通訊')ebSystem.unread=0;
+ updateReviewNotificationBadge();
+ const noticeRoute=new URLSearchParams(location.search).get('notice');if(noticeRoute&&cloudReady&&!guestMode){const u=new URL(location.href);u.searchParams.delete('notice');history.replaceState(null,'',u);queueMicrotask(()=>ebNoticeOpen(noticeRoute));}
  if(key!==lastView)scrollTo({top:0,behavior:'instant'});lastView=key;
  const old=document.querySelector('.modal-overlay');
  if(modal){
@@ -1213,6 +1217,104 @@ function firebaseMessage(err){
 }
 
 // Notification dropdown: anchored to the bell, never a centered modal.
+
+const ebSystem={owner:'',cloud:null,stops:[],rooms:new Map(),seen:new Set(),reg:null,initial:false,unread:0,queue:Promise.resolve()};
+function ebNoticeSupported(){return isSecureContext&&'Notification' in window&&'serviceWorker' in navigator;}
+function ebNoticeKey(uid){return 'ebond-system-notices:'+uid;}
+function ebNoticeLoad(uid){try{return new Set(JSON.parse(localStorage.getItem(ebNoticeKey(uid))||'[]'));}catch{return new Set();}}
+function ebNoticeRecord(key){if(ebSystem.seen.has(key))return false;const stored=ebNoticeLoad(ebSystem.owner);if(stored.has(key)){ebSystem.seen.add(key);return false;}ebSystem.seen.add(key);stored.add(key);try{localStorage.setItem(ebNoticeKey(ebSystem.owner),JSON.stringify([...stored].slice(-1500)));}catch{}return true;}
+function ebNoticeReg(){if(!ebNoticeSupported())return Promise.resolve(null);return ebSystem.reg??=navigator.serviceWorker.register('/notification-sw.js',{scope:'/'}).then(()=>navigator.serviceWorker.ready).catch(()=>{ebSystem.reg=null;return null;});}
+function ebNoticeShow(title,body,route,tag,test=false){
+ const owner=ebSystem.owner;
+ if(!test&&(!owner||!cloudReady||guestMode))return;
+ ebSystem.queue=ebSystem.queue.catch(()=>{}).then(async()=>{
+  if(!test&&(owner!==ebSystem.owner||cloud?.uid!==owner||!cloudReady||guestMode))return;
+  if(document.visibilityState==='visible'&&!test)notify(title+'：'+body);
+  if(!ebNoticeSupported()||Notification.permission!=='granted')return;
+  const reg=await ebNoticeReg();if(!reg||(!test&&(owner!==ebSystem.owner||cloud?.uid!==owner||!cloudReady||guestMode)))return;
+  await reg.showNotification('一伴一伴｜'+title,{body,icon:'/assets/1794759674791.png',tag:'ebond-'+tag,data:{route},silent:false}).catch(()=>{if(test)notify('系統通知未送出，請確認裝置設定');});
+ });
+}
+function ebNoticeControls(){
+ const supported=ebNoticeSupported(),permission=supported?Notification.permission:'unsupported';
+ return '<div class="eb-notice-section eb-system-settings"><div><strong>裝置通知</strong><small>'+(permission==='granted'?'已允許':permission==='denied'?'已封鎖，請至瀏覽器設定允許':permission==='unsupported'?'此瀏覽器未支援；iPhone 請先加入主畫面':'尚未開啟')+'</small></div>'+(permission==='granted'?'<button class="btn" type="button" data-eb-notice="test">測試通知</button>':permission==='default'?'<button class="btn yellow" type="button" data-eb-notice="enable">開啟通知</button>':'')+'</div>';
+}
+async function ebNoticeEnable(test){
+ if(!ebNoticeSupported()){notify('此裝置不支援網頁通知，iPhone 請先將網站加入主畫面');return;}
+ try{
+  const permission=test?Notification.permission:await Notification.requestPermission();
+  if(permission!=='granted'){notify('尚未允許系統通知');paintNotificationPopover();return;}
+  const reg=await ebNoticeReg();if(!reg){notify('通知服務無法啟動');return;}
+  ebNoticeShow('通知測試','已開啟裝置通知，登入期間可接收即時提醒。','首頁','test',true);
+ }catch{notify('無法開啟通知，請確認瀏覽器權限');}
+ paintNotificationPopover();
+}
+function ebNoticeCheck(){
+ if(!cloudReady||guestMode||!cloud||ebSystem.owner!==cloud.uid)return;
+ const first=!ebSystem.initial;ebSystem.initial=true;
+ const deliver=(key,title,body,route,show=true)=>{if(ebNoticeRecord(key)&&show)ebNoticeShow(title,body,route,key);};
+ for(const n of attendanceReviewNotices())deliver('review:'+attendanceReviewKey(n),'出勤異動'+(n.status==='approved'?'已核准':'已退回'),'請查看出勤管理的審核結果。','出勤管理',!first&&attendanceUnread(n));
+ const reminder=surveyNotice();
+ if(reminder)deliver('survey:'+surveyClock().date+':'+reminder,'出勤提醒','請查看目前的出勤調查與待辦事項。','出勤管理');
+ if(cloudAdmin)for(const p of cloudApplications)deliver('application:'+p.uid,'團隊加入申請','有新的團隊成員申請等待審核。','個人資料',!first);
+ const person=surveyPerson();
+ if(person)for(const t of db.tasks.filter(t=>t.staffId===person.id&&!['已完成','已取消'].includes(t.status)&&t.date>=surveyClock().date))deliver('task:'+t.id+':'+t.date+':'+(t.shift||''),'照護排程更新','你有一項照護活動安排，請查看排程。','首頁',!first);
+ if(cloudAdmin)for(const d of priorities())deliver('care:'+surveyClock().date+':'+d.id,'照護提醒','有狗狗需要安排照護活動。','首頁',!first);
+}
+function ebNoticeStop(){for(const stop of ebSystem.stops)stop();ebSystem.stops=[];for(const stop of ebSystem.rooms.values())stop();ebSystem.rooms.clear();ebSystem.owner='';ebSystem.cloud=null;ebSystem.initial=false;ebSystem.unread=0;}
+function ebNoticeListen(c,room,ref){
+ if(ebSystem.rooms.has(room))return;
+ let initial=true;
+ const stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(20)),snap=>{
+  if(ebSystem.cloud!==c||cloud!==c||guestMode||snap.metadata.fromCache)return;
+  for(const change of snap.docChanges()){
+   const m=change.doc.data(),key='chat:'+room+':'+change.doc.id;
+   if(change.type!=='added'||m.uid===c.uid||m.removed||change.doc.metadata.hasPendingWrites)continue;
+   if(ebNoticeRecord(key)&&!initial&&!(document.visibilityState==='visible'&&page==='團隊通訊'&&ebChat.room===room)){
+    ebSystem.unread++;updateReviewNotificationBadge();
+    ebNoticeShow(room==='announcements'?'新公告':'新聊天訊息','團隊通訊有新訊息。','團隊通訊',key);
+   }
+  }
+  initial=false;
+ },()=>{});
+ ebSystem.rooms.set(room,stop);
+}
+function ebNoticeSync(){
+ if(!cloudReady||!cloud||guestMode||!signedInAccount){if(ebSystem.owner)ebNoticeStop();return;}
+ const c=cloud;
+ if(ebSystem.cloud!==c){
+  ebNoticeStop();ebSystem.cloud=c;ebSystem.owner=c.uid;ebSystem.seen=ebNoticeLoad(c.uid);
+  void ebNoticeReg();
+  if(cloudAdmin){
+   const stop=c.sdk.onSnapshot(c.sdk.collection(c.fs,'teams','ebond-main','applications'),snap=>{
+    if(ebSystem.cloud!==c||cloud!==c||snap.metadata.fromCache)return;
+    cloudApplications=snap.docs.filter(d=>d.data().status==='pending').map(d=>({uid:d.id,...d.data()}));
+    ebNoticeCheck();updateReviewNotificationBadge();paintNotificationPopover();
+   },()=>{});ebSystem.stops.push(stop);
+  }
+ }
+ const wanted=new Map(Object.keys(ebChatRooms).map(room=>[room,c.sdk.collection(c.fs,'teams','ebond-main','chatRooms',room,'messages')]));
+ for(const peer of ebChatPeers()){
+  const pair=[c.uid,peer.uid].sort().map(encodeURIComponent).join('~');
+  const room='dm:'+peer.uid;
+  // Do not create private conversations merely to subscribe. Listen only after the parent is readable.
+  const parent=c.sdk.doc(c.fs,'teams','ebond-main','chatPrivate',pair);
+  if(!ebSystem.rooms.has('parent:'+room)){
+   const stop=c.sdk.onSnapshot(parent,snap=>{if(ebSystem.cloud!==c||cloud!==c)return;if(snap.exists())ebNoticeListen(c,room,c.sdk.collection(parent,'messages'));},()=>{});
+   ebSystem.rooms.set('parent:'+room,stop);
+  }
+  wanted.set(room,null);wanted.set('parent:'+room,null);
+ }
+ for(const [room,stop] of ebSystem.rooms)if(!wanted.has(room)){stop();ebSystem.rooms.delete(room);}
+ for(const [room,ref] of wanted)if(ref)ebNoticeListen(c,room,ref);
+ ebNoticeCheck();
+}
+function ebNoticeOpen(route){if(!cloudReady||guestMode)return;if(!['首頁','團隊通訊','出勤管理','個人資料'].includes(route))return;page=route;view='';modal=null;if(route==='個人資料')profileTab=cloudAdmin?'團隊管理':'個人資料';if(route==='團隊通訊')ebSystem.unread=0;render();}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eb-notice]');if(b){e.preventDefault();e.stopImmediatePropagation();void ebNoticeEnable(b.dataset.ebNotice==='test');}},true);
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='ebond-notice-open')ebNoticeOpen(e.data.route);});
+setInterval(()=>{if(cloudReady&&!guestMode){ebNoticeSync();updateReviewNotificationBadge();}},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudReady&&!guestMode){ebNoticeSync();updateReviewNotificationBadge();}});
+
 function closeNotificationPopover(){
  document.querySelector('#notification-popover')?.remove();
  document.querySelectorAll('.bell[data-action="notifications"]').forEach(b=>b.setAttribute('aria-expanded','false'));
@@ -1222,8 +1324,8 @@ function updateReviewNotificationBadge(){
  const bell=document.querySelector('.bell[data-action="notifications"]');
  if(!bell)return;
  let badge=bell.querySelector('.eb-review-badge');
- const count=(cloudAdmin?cloudApplications.length:0)+(surveyNotice()?1:0)+attendanceReviewNotices().filter(attendanceUnread).length;
- if(!count){badge?.remove();return;}
+ const count=(cloudAdmin?cloudApplications.length:0)+(surveyNotice()?1:0)+attendanceReviewNotices().filter(attendanceUnread).length+ebSystem.unread;
+ if(!count){badge?.remove();bell.setAttribute('aria-label','通知');return;}
  if(!badge){badge=document.createElement('span');badge.className='eb-review-badge';bell.appendChild(badge);}
  badge.textContent=count>9?'9+':String(count);
  bell.setAttribute('aria-label','通知，'+count+' 筆提醒');
@@ -1234,6 +1336,8 @@ function paintNotificationPopover(){
  const items=priorities();
  const pending=cloudAdmin?cloudApplications:[];
  panel.innerHTML='<div class="notification-popover-heading"><strong>通知中心</strong><button type="button" class="notification-popover-close" aria-label="關閉通知">×</button></div>'+
+ ebNoticeControls()+
+ (ebSystem.unread?'<div class="eb-notice-section"><button class="eb-review-notice" type="button" data-eb-chat-notice>團隊通訊有 '+ebSystem.unread+' 則新訊息</button></div>':'')+
  (attendanceReviewNotices().length?'<div class="eb-notice-section"><div class="eb-notice-title">出勤審核結果</div>'+attendanceReviewNotices().map(n=>'<button type="button" class="eb-review-notice" data-attendance-result="'+safe(attendanceReviewKey(n))+'"><span>'+(attendanceUnread(n)?'● ':'')+'<strong>異動申請'+(n.status==='approved'?'已核准':'已退回')+'</strong><small>'+safe(attendancePeriodLabel(n.period))+(n.reason?' · 退回原因：'+safe(n.reason):'')+'</small></span></button>').join('')+'</div>':'')+
  (surveyNotice()?'<div class="eb-notice-section"><div class="eb-notice-title">出勤提醒</div><button type="button" class="eb-review-notice" data-week-notice><span>'+safe(surveyNotice())+'</span></button></div>':'')+
  (cloudAdmin?'<div class="eb-notice-section"><div class="eb-notice-title">團隊申請 <span>'+pending.length+' 筆待審核</span></div>'+
@@ -1270,6 +1374,7 @@ function toggleNotificationPopover(button){
 document.addEventListener('click',e=>{
  const bell=e.target.closest('.bell[data-action="notifications"]');
  if(bell){e.preventDefault();e.stopImmediatePropagation();toggleNotificationPopover(bell);return;}
+ if(e.target.closest('[data-eb-chat-notice]')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();ebNoticeOpen('團隊通訊');return;}
  if(e.target.closest('[data-review-jump]')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();if(!cloudAdmin)return;page='個人資料';profileTab='團隊管理';view='';render();void loadApplications();return;}
  if(e.target.closest('.notification-popover-close')){e.preventDefault();e.stopImmediatePropagation();closeNotificationPopover();return;}
  if(!e.target.closest('#notification-popover'))closeNotificationPopover();
@@ -1300,7 +1405,7 @@ let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false, publicWorkbench=false;
 function enterGuest(isPublic=false,demoOutcome=''){
  publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;
- ++cloudSession;if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
+ ebNoticeStop();++cloudSession;if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
  guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'測試志工'}];
  db=structuredClone(demo);db.user={name:isPublic?'訪客':'開發者',role:'測試管理員',email:''};normalize();
