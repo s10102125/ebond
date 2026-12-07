@@ -15,18 +15,61 @@ function ebChatAdmin() {
 function ebChatMessage() {
   let d = request.resource.data;
   return d.keys().hasAll(['uid','text','image','createdAt']) &&
-    d.keys().hasOnly(['uid','text','image','createdAt']) &&
+    d.keys().hasOnly(['uid','text','image','createdAt','replyTo']) &&
+    d.get('replyTo','') is string && d.get('replyTo','').size() <= 128 &&
     d.uid == request.auth.uid && d.createdAt == request.time &&
     d.text is string && d.text.size() <= 1500 &&
     d.image is string && d.image.size() <= 300000 &&
     (d.image == '' || d.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')) &&
     (d.text.size() > 0 || d.image.size() > 0);
 }
+function ebChatEdit() {
+  let d = request.resource.data;
+  return resource.data.uid == request.auth.uid &&
+    resource.data.get('removed',false) == false &&
+    d.diff(resource.data).affectedKeys().hasOnly(['text','editedAt']) &&
+    d.text is string && d.text.size() > 0 && d.text.size() <= 1500 &&
+    d.editedAt == request.time;
+}
+function ebChatRecall(adminAllowed) {
+  let d = request.resource.data;
+  return (resource.data.uid == request.auth.uid || adminAllowed) &&
+    resource.data.get('removed',false) == false &&
+    d.diff(resource.data).affectedKeys().hasOnly(['removed','text','image','replyTo','editedAt']) &&
+    d.removed == true && d.text == '' && d.image == '' &&
+    d.replyTo == '' && d.editedAt == request.time;
+}
+function ebChatReaction() {
+  let old = resource.data.get('reactions',{});
+  let next = request.resource.data.get('reactions',{});
+  return resource.data.get('removed',false) == false &&
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']) &&
+    old is map && next is map &&
+    next.diff(old).affectedKeys().hasOnly([request.auth.uid]) &&
+    (!next.keys().hasAny([request.auth.uid]) ||
+      next[request.auth.uid] in ['👍','❤️','😊','🎉','🙏','🐾']);
+}
+function ebChatPin() {
+  let d = request.resource.data;
+  return d.keys().hasAll(['uid','createdAt']) &&
+    d.keys().hasOnly(['uid','createdAt']) &&
+    d.uid == request.auth.uid && d.createdAt == request.time;
+}
+match /teams/ebond-main/chatRooms/{room}/pins/{message} {
+  allow read: if ebChatMember() && room in ['team','announcements','dogs'];
+  allow create: if ebChatAdmin() && room in ['team','announcements','dogs'] && ebChatPin() &&
+    exists(/databases/$(database)/documents/teams/ebond-main/chatRooms/$(room)/messages/$(message)) &&
+    get(/databases/$(database)/documents/teams/ebond-main/chatRooms/$(room)/messages/$(message)).data.get('removed',false) == false;
+  allow delete: if ebChatAdmin() && room in ['team','announcements','dogs'];
+  allow update: if false;
+}
 match /teams/ebond-main/chatRooms/{room}/messages/{message} {
   allow read: if ebChatMember() && room in ['team','announcements','dogs'];
   allow create: if ebChatMember() && ebChatMessage() &&
     (room in ['team','dogs'] || (room == 'announcements' && ebChatAdmin()));
-  allow update, delete: if false;
+  allow update: if ebChatMember() && room in ['team','announcements','dogs'] &&
+    (ebChatReaction() || ebChatRecall(ebChatAdmin()) || ((room != 'announcements' || ebChatAdmin()) && ebChatEdit()));
+  allow delete: if false;
 }
 match /teams/ebond-main/chatPrivate/{room} {
   function validPair() {
@@ -44,13 +87,22 @@ match /teams/ebond-main/chatPrivate/{room} {
     request.auth.uid in resource.data.participants &&
     request.resource.data == resource.data;
   allow list, delete: if false;
+  function participant() {
+    return ebChatMember() &&
+      request.auth.uid in get(/databases/$(database)/documents/teams/ebond-main/chatPrivate/$(room)).data.participants;
+  }
+  match /pins/{message} {
+    allow read: if participant();
+    allow create: if participant() && ebChatPin() &&
+      exists(/databases/$(database)/documents/teams/ebond-main/chatPrivate/$(room)/messages/$(message)) &&
+      get(/databases/$(database)/documents/teams/ebond-main/chatPrivate/$(room)/messages/$(message)).data.get('removed',false) == false;
+    allow delete: if participant();
+    allow update: if false;
+  }
   match /messages/{message} {
-    function participant() {
-      return ebChatMember() &&
-        request.auth.uid in get(/databases/$(database)/documents/teams/ebond-main/chatPrivate/$(room)).data.participants;
-    }
     allow read: if participant();
     allow create: if participant() && ebChatMessage();
-    allow update, delete: if false;
+    allow update: if participant() && (ebChatEdit() || ebChatRecall(false) || ebChatReaction());
+    allow delete: if false;
   }
 }
