@@ -26,7 +26,7 @@ tasks:[
 records:[],history:[55,62,70,68,78,81,73],demo:true};
 function read(){try{const d=JSON.parse(localStorage.getItem(storeKey));if(d&&Array.isArray(d.dogs)&&Array.isArray(d.staff)&&Array.isArray(d.tasks))return d}catch{}return structuredClone(demo)}
 let db=read(),page='首頁',filter='全部',scope='我的任務',section='staff',dogSizeFilter='全部',search='',modal=null,aiDraft=null,aiBusy=false,scheduleDate=today;
-const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥'],['出勤管理','▣']];
+const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥'],['出勤管理','▣'],['團隊通訊','☏']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudSession=0,cloudApplications=[];
 const sharedFields=['dogs','staff','tasks','records','history'];
@@ -267,7 +267,79 @@ function demoCareContinuation(){
 function records(){const all=planned().slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')),helper=window.EbondHandoff,summary=helper.summarize(db.tasks,db.records,today,shift(today,1));return `${title('紀錄今日狀況','寫下今日活動成果與特殊情況，方便夥伴接續照護。')}${demoCareContinuation()}${helper.render(summary,{dog:id=>dog(id).name,staff:id=>staff(id).name})}<div class="glass panel"><h2>今日照護活動</h2><p class="description" style="margin-bottom:18px">點選「查看任務」可更新活動狀態及交班留言。</p><div style="overflow-x:auto">${taskTable(all)}</div></div>`}
 function legacyStatistics(){const total=db.tasks.length,done=db.tasks.filter(t=>t.status==='已完成').length,rate=total?Math.round(done/total*100):0;const assigned=db.dogs.filter(d=>db.tasks.some(t=>t.dogId===d.id&&t.date>=shift(today,-d.daysInterval+1)&&t.date<=today)).length,ratio=db.dogs.length?Math.round(assigned/db.dogs.length*100):0;const missing=db.dogs.map(d=>({...d,...dueInfo(d)})).filter(d=>d.priority);const arr=db.history||[55,62,70,68,78,81,73],points=arr.map((y,i)=>`${25+i*58},${150-y*1.3}`).join(' ');return `${title('統計資料','')}<div class="page-grid"><div class="glass panel"><h2>目前所有照護活動完成率</h2><div class="chart-row"><span>整體完成率</span><div class="progress"><span style="width:${rate}%"></span></div><strong>${rate}%</strong></div><p class="description">${done} / ${total} 項活動已完成</p></div><div class="glass panel"><h2>個別計畫達成比例</h2><div class="chart-row"><span>符合個別頻率</span><div class="progress"><span style="width:${ratio}%"></span></div><strong>${ratio}%</strong></div><p class="description">${assigned} / ${db.dogs.length} 隻狗狗在近期期限內有實際活動紀錄或完成安排（示範性統計）</p></div><div class="glass panel"><h2>照護缺口統計</h2><table class="schedule-table" style="width:100%"><thead><tr><th>狗狗</th><th>應活動頻率</th><th>未活動天數</th><th>提醒</th></tr></thead><tbody>${missing.map(d=>`<tr><td>${safe(d.name)}</td><td>每 ${d.daysInterval} 天</td><td>${d.days==null?'未記錄':d.days+' 天'}</td><td>${d.overdue?'逾期 '+d.overdue+' 天':'待安排'}</td></tr>`).join('')||'<tr><td colspan="4">目前無缺口提醒</td></tr>'}</tbody></table></div><div class="glass panel"><h2>近幾週照護活動完成率</h2><p class="description">${db.demo?'示範歷史資料（非真實統計）':'歷史週完成率（可由實際紀錄更新）'}</p><svg class="line-chart" viewBox="0 0 410 175" role="img" aria-label="近七週完成率折線圖"><path d="M25 30H386 M25 80H386 M25 130H386" stroke="#eaded9" stroke-dasharray="4 4" fill="none"/><polyline points="${points}" stroke="#ee6d4a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${arr.map((y,i)=>`<circle cx="${25+i*58}" cy="${150-y*1.3}" r="4.5" fill="#ee6d4a"/><text x="${25+i*58}" y="169" text-anchor="middle" font-size="10" fill="#7a6e6b">第${i+1}週</text>`).join('')}</svg></div></div>`}
 function legacyProfile(){const mine=db.tasks.filter(t=>(myStaffId()!==null&&t.staffId===myStaffId())&&t.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return `${title('個人資料','')}<div class="page-grid"><div class="glass panel"><h2>帳號管理</h2><form id="profile-form"><label class="field">顯示名稱<input name="name" value="${safe(db.user.name)}" required maxlength="30"></label><label class="field">角色<input name="role" value="${safe(db.user.role)}" required maxlength="30"></label><label class="field">電子郵件<input name="email" type="email" value="${safe(db.user.email)}"></label><button class="btn primary" type="submit">儲存帳號資料</button></form><p class="tiny muted" style="margin-top:15px">此版本以瀏覽器本機儲存資料，沒有真正的登入驗證。</p></div><div class="glass panel"><h2>個人任務查看</h2><p class="description">已指派給「鮪魚」的接下來活動</p>${mine.length?mine.map(t=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)"><div><strong>${safe(dog(t.dogId).name)}</strong><p class="tiny muted">${safe(t.date)} · ${safe(t.activity)}</p></div><button class="small-btn" data-action="task" data-id="${safe(t.id)}">查看</button></div>`).join(''):'<div class="empty">目前沒有指派任務</div>'}</div></div><div class="glass panel" style="margin-top:20px"><h2>本機資料管理</h2><p class="description" style="margin-bottom:16px">匯出目前資料以利備份，或匯入先前匯出的 JSON 檔。重設會清除本機異動並回復示範資料。</p><div class="toolbar">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady?button('首次上傳目前資料到雲端','cloud-upload','btn'):''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" style="display:none"></label>${button('重設示範資料','reset','btn')}</div></div>`}
-const pages={'首頁':home,'資料管理':manager,'一週照護排程':scheduling,'紀錄今日狀況':records,'統計資料':statistics,'個人資料':profile,'出勤管理':attendancePage};
+
+const ebChat={room:'team',owner:'',stop:null,rows:[],error:'',busy:false,image:'',generation:0};
+const ebChatRooms={team:'團隊聊天室',announcements:'重要公告',dogs:'狗狗照護討論'};
+function ebChatPeers(){return db.staff.filter(s=>s.authUid&&s.authUid!==cloud?.uid).map(s=>({uid:s.authUid,name:s.name})).filter((s,i,a)=>a.findIndex(x=>x.uid===s.uid)===i);}
+function ebChatName(uid){return db.staff.find(s=>s.authUid===uid)?.name||(uid===cloud?.uid?db.user.name:'團隊成員');}
+function ebChatRoomName(){return ebChatRooms[ebChat.room]||ebChatName(ebChat.room.slice(3));}
+function ebChatStop(){ebChat.generation++;if(ebChat.stop)ebChat.stop();ebChat.stop=null;ebChat.rows=[];ebChat.error='';ebChat.image='';ebChat.busy=false;}
+function ebChatPage(){
+ if(guestMode)return title('團隊通訊','')+'<div class="glass panel">請使用正式團隊帳號登入，才能使用聊天室。</div>';
+ if(!cloudReady||!cloud)return title('團隊通訊','')+'<div class="glass panel">尚未連線，請確認登入與雲端同步狀態。</div>';
+ const peers=ebChatPeers();
+ return title('團隊通訊','')+'<section class="glass eb-chat" id="eb-chat" data-owner="'+safe(cloud.uid)+'"><aside class="eb-chat-rooms"><h2>聊天室</h2><div class="eb-chat-room-list">'+Object.entries(ebChatRooms).map(([k,v])=>'<button type="button" data-chat-room="'+k+'">'+(k==='team'?'♧':k==='announcements'?'◇':'♡')+'　'+v+'</button>').join('')+'</div><h3>私人訊息</h3><div class="eb-chat-room-list">'+peers.map(p=>'<button type="button" data-chat-room="dm:'+safe(p.uid)+'"><span class="eb-chat-avatar">'+safe(p.name.slice(0,1))+'</span>'+safe(p.name)+'</button>').join('')+(peers.length?'':'<p>尚無其他已綁定成員</p>')+'</div></aside><div class="eb-chat-main"><header><h2 id="eb-chat-name"></h2><button type="button" class="btn" id="eb-chat-retry" hidden>重新連線</button></header><div class="eb-chat-messages" id="eb-chat-messages" role="log" aria-live="polite"></div><div id="eb-chat-preview" hidden></div><form id="eb-chat-form" class="eb-chat-compose"><label class="eb-chat-attach" title="加入圖片">＋<input type="file" accept="image/jpeg,image/png,image/webp" id="eb-chat-file" aria-label="加入圖片"></label><textarea name="message" rows="1" maxlength="1500" placeholder="輸入訊息…" aria-label="訊息"></textarea><button class="btn yellow" type="submit">傳送</button></form><p id="eb-chat-status" role="status"></p></div></section>';
+}
+function ebChatPaint(scroll=false){
+ const root=document.querySelector('#eb-chat');if(!root||root.dataset.owner!==cloud?.uid)return;
+ root.querySelector('#eb-chat-name').textContent=ebChatRoomName();
+ root.querySelectorAll('[data-chat-room]').forEach(b=>{b.classList.toggle('active',b.dataset.chatRoom===ebChat.room);b.setAttribute('aria-pressed',String(b.dataset.chatRoom===ebChat.room));});
+ const box=root.querySelector('#eb-chat-messages'),near=box.scrollHeight-box.scrollTop-box.clientHeight<100;
+ box.innerHTML=ebChat.rows.length?ebChat.rows.map(m=>{const own=m.uid===cloud.uid;const time=m.createdAt?.toDate?.();const img=typeof m.image==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.image)?'<a href="'+safe(m.image)+'" download="chat-image.jpg"><img class="eb-chat-image" src="'+safe(m.image)+'" alt="聊天圖片"></a>':'';return '<article class="eb-chat-message '+(own?'own':'')+'"><span class="eb-chat-avatar">'+safe(ebChatName(m.uid).slice(0,1))+'</span><div><div class="eb-chat-meta">'+safe(ebChatName(m.uid))+'　'+(time?safe(time.toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})):'傳送中')+'</div><div class="eb-chat-bubble">'+(m.text?'<div>'+safe(m.text)+'</div>':'')+img+'</div></div></article>';}).join(''):'<div class="eb-chat-empty">'+(ebChat.error?'無法載入訊息':ebChat.stop?'還沒有訊息':'載入中…')+'</div>';
+ if(scroll||near)box.scrollTop=box.scrollHeight;
+ const readonly=ebChat.room==='announcements'&&!cloudAdmin;
+ root.querySelector('#eb-chat-form').hidden=readonly;
+ root.querySelector('#eb-chat-status').textContent=ebChat.error||(readonly?'僅管理員可發布公告':'');
+ root.querySelector('#eb-chat-retry').hidden=!ebChat.error;
+}
+async function ebChatRef(c,room){
+ const {sdk,fs,uid}=c;
+ if(room.startsWith('dm:')){
+  const peer=room.slice(3);if(!ebChatPeers().some(p=>p.uid===peer))throw Error('此成員無法使用私人訊息');
+  const pair=[uid,peer].sort();const key=pair.map(x=>encodeURIComponent(x)).join('~');
+  const ref=sdk.doc(fs,'teams','ebond-main','chatPrivate',key);
+  await sdk.setDoc(ref,{participants:pair});
+  return sdk.collection(ref,'messages');
+ }
+ if(!Object.hasOwn(ebChatRooms,room))throw Error('聊天室不存在');
+ return sdk.collection(fs,'teams','ebond-main','chatRooms',room,'messages');
+}
+async function ebChatConnect(){
+ ebChatStop();const c=cloud,room=ebChat.room,gen=ebChat.generation;ebChatPaint(true);
+ if(!c||!cloudReady||guestMode)return;
+ try{
+  const ref=await ebChatRef(c,room);
+  if(gen!==ebChat.generation||cloud!==c||page!=='團隊通訊')return;
+  ebChat.stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(100)),snap=>{
+   if(gen!==ebChat.generation||cloud!==c||page!=='團隊通訊'||!document.querySelector('#eb-chat'))return;
+   ebChat.rows=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();ebChat.error='';ebChatPaint();
+  },()=>{if(gen===ebChat.generation){ebChat.error='聊天室無法連線，請確認 Firestore 聊天權限設定。';ebChatPaint();}});
+ }catch(e){if(gen===ebChat.generation){ebChat.error='聊天室無法連線，請確認團隊權限。';ebChatPaint();}}
+}
+function ebChatMount(){
+ const root=document.querySelector('#eb-chat');
+ if(page!=='團隊通訊'||!root||!cloudReady||guestMode){if(ebChat.owner){ebChatStop();ebChat.owner='';ebChat.room='team';}return;}
+ if(ebChat.owner!==cloud.uid){ebChatStop();ebChat.owner=cloud.uid;ebChat.room='team';}
+ if(root.dataset.mounted)return;root.dataset.mounted='1';
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-chat-room]');if(b){ebChat.room=b.dataset.chatRoom;root.querySelector('textarea').value='';root.querySelector('#eb-chat-preview').hidden=true;void ebChatConnect();}else if(e.target.closest('#eb-chat-retry'))void ebChatConnect();else if(e.target.closest('#eb-chat-remove-image')){ebChat.image='';root.querySelector('#eb-chat-preview').hidden=true;}});
+ root.querySelector('#eb-chat-file').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){notify('請選擇 8 MB 以下的 JPG、PNG 或 WebP 圖片');return;}
+  const gen=ebChat.generation;
+  try{const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();let image=canvas.toDataURL('image/jpeg',.65);if(image.length>300000)image=canvas.toDataURL('image/jpeg',.35);if(image.length>300000)throw Error('圖片太大');if(gen!==ebChat.generation||!root.isConnected)return;ebChat.image=image;const preview=root.querySelector('#eb-chat-preview');preview.innerHTML='<img src="'+safe(image)+'" alt="待傳送圖片"><button class="btn" id="eb-chat-remove-image" type="button">移除</button>';preview.hidden=false;}catch{notify('無法處理圖片，請換一張圖片');}
+ });
+ root.querySelector('#eb-chat-form').addEventListener('submit',async e=>{
+  e.preventDefault();e.stopPropagation();if(ebChat.busy||!cloudReady||!cloud||guestMode||(ebChat.room==='announcements'&&!cloudAdmin))return;
+  const input=e.target.elements.message,text=input.value.trim(),image=ebChat.image;if(!text&&!image)return;
+  const c=cloud,room=ebChat.room,gen=ebChat.generation;ebChat.busy=true;const send=e.target.querySelector('button[type=submit]');send.disabled=true;
+  try{const ref=await ebChatRef(c,room);if(gen!==ebChat.generation||cloud!==c)return;await c.sdk.addDoc(ref,{uid:c.uid,text,image,createdAt:c.sdk.serverTimestamp()});if(gen===ebChat.generation&&root.isConnected){if(input.value.trim()===text)input.value='';ebChat.image='';root.querySelector('#eb-chat-preview').hidden=true;}}
+  catch{if(gen===ebChat.generation)notify('訊息傳送失敗，請確認網路與聊天室權限');}
+  finally{if(gen===ebChat.generation){ebChat.busy=false;send.disabled=false;}}
+ });
+ void ebChatConnect();
+}
+
+const pages={'團隊通訊':ebChatPage,'首頁':home,'資料管理':manager,'一週照護排程':scheduling,'紀錄今日狀況':records,'統計資料':statistics,'個人資料':profile,'出勤管理':attendancePage};
 function legacyRender(){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><a href="#" class="brand-line brand-home-link" data-action="goto" data-value="首頁" aria-label="一伴一伴，返回首頁"><span class="brand-mark"><img src="/assets/1794759674791.png" alt="一伴一伴 Logo"></span><span class="brand-word">一伴一伴</span></a><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name,icon])=>`<button class="nav-btn ${page===name?'active':''}" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon">${icon}</span><span class="nav-text">${name}</span></button>`).join('')}</nav><div class="user-mini"><div class="avatar">${safe((db.user.name||'照').slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${safe(db.user.role)}</div></div></div></aside><main class="main"><div class="topbar"><span>工作台　/　${safe(page)}</span><button class="bell" data-action="notifications" aria-label="通知">♧</button></div><section class="content">${pages[page]()}</section></main></div>${modal?modalMarkup():''}`}
 function input(name,label,value='',type='text',attrs=''){return `<label class="field">${label}<input name="${name}" type="${type}" value="${safe(value)}" ${attrs}></label>`}
 function optionList(arr,selected){return arr.map(o=>`<option value="${safe(o.id)}" ${o.id===selected?'selected':''}>${safe(o.name)}</option>`).join('')}
@@ -830,7 +902,7 @@ function render(){
  }
  const key=page+'|'+view+'|'+section+'|'+profileTab;
  let shell=document.querySelector('.app');
- if(!shell){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><a href="#" class="brand-line brand-home-link" data-action="goto" data-value="首頁" aria-label="一伴一伴，返回首頁"><span class="brand-mark"><img src="/assets/1794759674791.png" alt="一伴一伴 Logo"></span><span class="brand-word">一伴一伴</span></a><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name],i)=>`<button class="nav-btn" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon">${name==='出勤管理'?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 3 3 5-5"/></svg>':`<img src="${asset('imgIcon'+(i||''))}" alt="">`}</span><span class="nav-text">${name}</span></button>`).join('')}</nav><button type="button" class="user-mini" data-action="account-toggle" aria-label="開啟帳號選單" aria-controls="account-options" aria-expanded="false" title="帳號選單"></button></aside><div class="account-popover" id="account-options" role="group" aria-label="個人帳號選單" hidden><button type="button" data-action="account-open" data-value="個人資料">帳號管理</button><button type="button" data-action="account-switch">切換帳號</button><button type="button" data-action="account-logout">登出</button></div><main class="main"><div class="page-background" aria-hidden="true"></div><div class="topbar"><span id="breadcrumbs"></span><button class="bell" data-action="notifications" aria-label="通知"><img src="${asset('imgBell')}" alt=""></button></div><section class="content"></section></main></div>`;shell=document.querySelector('.app');}
+ if(!shell){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><a href="#" class="brand-line brand-home-link" data-action="goto" data-value="首頁" aria-label="一伴一伴，返回首頁"><span class="brand-mark"><img src="/assets/1794759674791.png" alt="一伴一伴 Logo"></span><span class="brand-word">一伴一伴</span></a><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name],i)=>`<button class="nav-btn" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon">${name==='團隊通訊'?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/><path d="M8 11h9m-9 4h5"/></svg>':name==='出勤管理'?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 3 3 5-5"/></svg>':`<img src="${asset('imgIcon'+(i||''))}" alt="">`}</span><span class="nav-text">${name}</span></button>`).join('')}</nav><button type="button" class="user-mini" data-action="account-toggle" aria-label="開啟帳號選單" aria-controls="account-options" aria-expanded="false" title="帳號選單"></button></aside><div class="account-popover" id="account-options" role="group" aria-label="個人帳號選單" hidden><button type="button" data-action="account-open" data-value="個人資料">帳號管理</button><button type="button" data-action="account-switch">切換帳號</button><button type="button" data-action="account-logout">登出</button></div><main class="main"><div class="page-background" aria-hidden="true"></div><div class="topbar"><span id="breadcrumbs"></span><button class="bell" data-action="notifications" aria-label="通知"><img src="${asset('imgBell')}" alt=""></button></div><section class="content"></section></main></div>`;shell=document.querySelector('.app');}
  shell.dataset.page=page; shell.dataset.view=view;
  const nav=document.querySelectorAll('.nav-btn');nav.forEach(b=>{b.classList.toggle('active',b.dataset.value===page);b.setAttribute('aria-current',b.dataset.value===page?'page':'false');});
  document.querySelector('#breadcrumbs').textContent='工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':page)+(view==='staff-form'?' / 新增照護人員':view==='staff-detail'?' / 照護人員資料 / '+staff(selectedStaff).name:'');
@@ -846,7 +918,8 @@ function render(){
  const background= ['51-254','228-108'].includes(screen)?`<img class="full-background" src="${asset('img',screen)}" alt="">`:[0,1,2].map((n)=>`<img class="halo halo-${n}" src="${asset('img'+(n||''),screen)}" alt="">`).join('');
  if(bg.dataset.screen!==screen){bg.innerHTML=background;bg.dataset.screen=screen;}
  const content=document.querySelector('.content'), html=pages[page]();
- if(content.innerHTML!==html){content.innerHTML=html;if(key!==lastView&&!keyboardInput){content.animate(reduceMotion.matches?[{opacity:.6},{opacity:1}]:[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(0.23,1,0.32,1)'});}}
+ if(!(page==='團隊通訊'&&content.querySelector('#eb-chat')?.dataset.owner===cloud?.uid&&cloudReady&&!guestMode)&&content.innerHTML!==html){content.innerHTML=html;if(key!==lastView&&!keyboardInput){content.animate(reduceMotion.matches?[{opacity:.6},{opacity:1}]:[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(0.23,1,0.32,1)'});}}
+ ebChatMount();
  if(key!==lastView)scrollTo({top:0,behavior:'instant'});lastView=key;
  const old=document.querySelector('.modal-overlay');
  if(modal){
