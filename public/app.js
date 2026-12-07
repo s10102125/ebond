@@ -851,7 +851,7 @@ function modalMarkup(){
  if(!modal)return '';
  let head='',body='';
  if(modal.type==='confirm'){head=modal.action==='reset'?'重設示範資料':'刪除資料';body=`<p>${modal.action==='reset'?'這會清除這個瀏覽器的修改並恢復示範資料。':'確定刪除此筆資料？既有歷史照護任務會保留。'}</p><div class="modal-actions">${button('取消','close','btn')}${button('確認','confirm-action','btn yellow')}</div>`;}
- else if(modal.type==='account-delete'){head='註銷帳號';body=`<p>確定要註銷你的帳號嗎？註銷後將無法再使用此帳號登入，相關個人資料也會刪除，且無法復原。</p><label class="delete-confirm-label" for="delete-account-phrase">請輸入「註銷帳號」確認</label><input id="delete-account-phrase" type="text" autocomplete="off" placeholder="註銷帳號"><p class="delete-confirm-error" role="alert" hidden></p><div class="modal-actions">${button('取消','close','btn')}${button('確認註銷','account-delete-confirm','btn yellow')}</div>`;}
+ else if(modal.type==='account-delete'){head='註銷帳號';body=`<p>確定要註銷你的帳號嗎？註銷後將無法再使用此帳號登入，相關個人資料也會刪除，且無法復原。</p><label class="delete-confirm-label" for="delete-account-phrase">請輸入「註銷帳號」確認</label><input id="delete-account-phrase" type="text" autocomplete="off" placeholder="註銷帳號"><div id="delete-password-slot"></div><p class="delete-confirm-error" role="alert" hidden></p><div class="modal-actions">${button('取消','close','btn')}${button('確認註銷','account-delete-confirm','btn yellow')}</div>`;}
  else if(modal.type==='profile') {head='編輯個人資料';body=`<form id="profile-form"><div class="profile-photo-editor"><label class="profile-photo-picker" for="profile-photo-upload">${photo({...db.user,photo:pendingProfilePhoto??db.user.photo},88)}<span>更換照片</span></label><div><input id="profile-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="profile-photo-remove">移除大頭貼</button></div></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>${input('name','姓名',db.user.name,'text','required maxlength="30"')}${input('role','角色',db.user.role,'text','required maxlength="30"')}${input('email','電子郵件',db.user.email,'email')}${input('phone','聯絡電話',db.user.phone||'','tel')}${input('organization','服務單位',db.user.organization||'')}<div class="modal-actions">${button('取消','close','btn','type="button"')}<button class="btn yellow" type="submit">儲存變更</button></div></form>`;}
  else if(modal.type==='delete-schedule-confirm'){const t=db.tasks.find(t=>t.id===modal.id);if(!t||!(cloudAdmin||guestMode))return '';head='刪除活動';body=`<p>確定刪除 ${safe(dog(t.dogId).name)} 的「${safe(t.activity)}」（${safe(t.date)}）？此操作無法復原。</p><div class="modal-actions">${button('取消','edit-schedule','btn','data-id="'+safe(t.id)+'"')}<button type="button" class="btn" style="background:#b84e48;color:white" data-action="confirm-delete-schedule">確認刪除</button></div>`;}
  else if(modal.type==='edit-schedule') {const t=db.tasks.find(t=>t.id===modal.id);if(!t)return '';head='調整活動排程';body=`<form id="edit-schedule-form"><div class="dog-info">${iconDog(dog(t.dogId))}<strong>${safe(dog(t.dogId).name)} · ${safe(t.activity)}</strong></div><div class="two-cols">${input('date','活動日期',t.date,'date','required')}${shiftSelect(t.shift)}</div><label class="field">照護人員<select name="staffId">${optionList(db.staff,t.staffId)}</select></label>${input('minutes','活動分鐘',t.minutes,'number','required min="15" max="120"')}<div class="modal-actions">${(cloudAdmin||guestMode)&&t.status!=='已完成'?'<button type="button" class="link-btn" style="margin-right:auto;color:#b84e48" data-action="delete-schedule" data-id="'+safe(t.id)+'">刪除活動</button>':''}${button('填寫照護紀錄','task','btn','type="button" data-id="'+safe(t.id)+'"')}<button class="btn yellow" type="submit">儲存調整</button></div></form>`;}
@@ -1220,11 +1220,11 @@ const firebaseConfig={apiKey:'AIzaSyAwe9L18Ziitrp3182DC6llEOkIfWsC8V4',authDomai
 let firebaseAuthPromise;
 function firebaseAuth(){
  return firebaseAuthPromise??=(async()=>{
-  const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}]=await Promise.all([
+  const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut,reauthenticateWithPopup,reauthenticateWithCredential,EmailAuthProvider}]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
    import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')
   ]);
-  return{auth:getAuth(initializeApp(firebaseConfig)),GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut};
+  return{auth:getAuth(initializeApp(firebaseConfig)),GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut,reauthenticateWithPopup,reauthenticateWithCredential,EmailAuthProvider};
  })();
 }
 async function firebaseSession(user,provider,explicitEmail=''){
@@ -1796,7 +1796,9 @@ document.addEventListener('click',async e=>{
  if(action==='account-delete'){
   e.preventDefault();e.stopImmediatePropagation();
   if(!signedInAccount)return;
-  modal={type:'account-delete'};render();return;
+  modal={type:'account-delete'};render();
+  try{const sdk=await firebaseAuth();await sdk.auth.authStateReady();const user=sdk.auth.currentUser;const slot=document.querySelector('#delete-password-slot');if(slot&&user?.providerData.some(p=>p.providerId==='password')&&!user.providerData.some(p=>p.providerId==='google.com'))slot.innerHTML='<label class="delete-confirm-label" for="delete-account-password">目前密碼</label><input id="delete-account-password" type="password" autocomplete="current-password" placeholder="輸入密碼以驗證身分">';}catch{}
+  return;
  }
  if(action==='account-delete-confirm'){
   e.preventDefault();e.stopImmediatePropagation();
@@ -1812,8 +1814,20 @@ document.addEventListener('click',async e=>{
   try{
    const sdk=await firebaseAuth(),user=sdk.auth.currentUser;
    if(!user)throw Error('請先登出並重新登入，再進行註銷');
-   const idToken=await user.getIdToken(true);
-   await authRequest('delete','POST',{idToken});
+   if(cloudAdmin&&!cloudMembers.some(m=>m.uid!==user.uid&&m.active&&m.role==='admin'))throw Error('請先指定另一位啟用中的管理員，再進行帳號註銷。');
+    const providers=user.providerData||[];
+    if(providers.some(p=>p.providerId==='google.com')){
+     const provider=new sdk.GoogleAuthProvider();
+     provider.setCustomParameters({prompt:'select_account',login_hint:user.email||''});
+     await sdk.reauthenticateWithPopup(user,provider);
+    }else if(providers.some(p=>p.providerId==='password')){
+     const password=overlay.querySelector('#delete-account-password');
+     if(!password||!password.value)throw Error('請輸入目前的帳號密碼以驗證身分。');
+     await sdk.reauthenticateWithCredential(user,sdk.EmailAuthProvider.credential(user.email,password.value));
+     password.value='';
+    }else throw Error('此登入方式尚未支援重新驗證，請聯繫管理者。');
+    const idToken=await user.getIdToken(true);
+    await authRequest('delete','POST',{idToken});
    localStorage.removeItem(storeKey);
    forgetLogin(signedInAccount.id);
    try{await sdk.signOut(sdk.auth);}catch{}
