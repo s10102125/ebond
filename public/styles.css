@@ -1581,3 +1581,20 @@ html{scrollbar-gutter:stable}
  .eb-member .eb-role-trigger{width:100%;min-width:0}
  .eb-member-remove{min-height:44px;flex:none}
 }
+
+
+/* Chat photo viewer: tapping opens the image; downloading is a separate action. */
+.eb-chat-image-open{display:block;max-width:100%;padding:0;border:0;background:transparent;border-radius:12px;cursor:zoom-in;line-height:0}
+.eb-chat-image-open .eb-chat-image{display:block;max-width:100%;height:auto;object-fit:contain}
+.eb-chat-image-open:active:not(:disabled){transform:none}
+.eb-chat-image-viewer{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;background:#211e1d;color:#fff;overflow:hidden}
+.eb-chat-image-viewer[open]{display:flex;flex-direction:column}
+.eb-chat-image-viewer::backdrop{background:#211e1d}
+.eb-chat-image-viewer>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));flex:none;min-height:58px;background:#292624;font-size:14px;font-weight:600}
+.eb-image-close,.eb-image-download{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:inherit;text-decoration:none;cursor:pointer;flex:none}
+.eb-image-close:hover,.eb-image-download:hover{background:#ffffff17}
+.eb-image-close:focus-visible,.eb-image-download:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.eb-image-stage{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;min-width:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.eb-image-stage>img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+body:has(.eb-chat-image-viewer[open]){overflow:hidden}
+@media(max-width:760px){.eb-image-stage{padding:0 0 env(safe-area-inset-bottom,0px)}}
