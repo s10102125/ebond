@@ -1,0 +1,54 @@
+// Merge these functions and matches INSIDE the existing
+// match /databases/{database}/documents block. Do not replace existing rules.
+// Review overlapping wildcard grants: Firestore ORs matching allow statements.
+function ebChatActive(uid) {
+  return request.auth != null &&
+    exists(/databases/$(database)/documents/teams/ebond-main/members/$(uid)) &&
+    get(/databases/$(database)/documents/teams/ebond-main/members/$(uid)).data.active == true &&
+    get(/databases/$(database)/documents/teams/ebond-main/members/$(uid)).data.role in ['admin','member'];
+}
+function ebChatMember() { return request.auth != null && ebChatActive(request.auth.uid); }
+function ebChatAdmin() {
+  return ebChatMember() &&
+    get(/databases/$(database)/documents/teams/ebond-main/members/$(request.auth.uid)).data.role == 'admin';
+}
+function ebChatMessage() {
+  let d = request.resource.data;
+  return d.keys().hasAll(['uid','text','image','createdAt']) &&
+    d.keys().hasOnly(['uid','text','image','createdAt']) &&
+    d.uid == request.auth.uid && d.createdAt == request.time &&
+    d.text is string && d.text.size() <= 1500 &&
+    d.image is string && d.image.size() <= 300000 &&
+    (d.image == '' || d.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')) &&
+    (d.text.size() > 0 || d.image.size() > 0);
+}
+match /teams/ebond-main/chatRooms/{room}/messages/{message} {
+  allow read: if ebChatMember() && room in ['team','announcements','dogs'];
+  allow create: if ebChatMember() && ebChatMessage() &&
+    (room in ['team','dogs'] || (room == 'announcements' && ebChatAdmin()));
+  allow update, delete: if false;
+}
+match /teams/ebond-main/chatPrivate/{room} {
+  function validPair() {
+    let p = request.resource.data.participants;
+    return request.resource.data.keys().hasOnly(['participants']) &&
+      p is list && p.size() == 2 && p[0] is string && p[1] is string &&
+      p[0] != p[1] && request.auth.uid in p &&
+      ebChatActive(p[0]) && ebChatActive(p[1]);
+  }
+  allow create: if ebChatMember() && validPair();
+  allow get: if ebChatMember() && request.auth.uid in resource.data.participants;
+  allow update: if ebChatMember() && validPair() &&
+    request.auth.uid in resource.data.participants &&
+    request.resource.data == resource.data;
+  allow list, delete: if false;
+  match /messages/{message} {
+    function participant() {
+      return ebChatMember() &&
+        request.auth.uid in get(/databases/$(database)/documents/teams/ebond-main/chatPrivate/$(room)).data.participants;
+    }
+    allow read: if participant();
+    allow create: if participant() && ebChatMessage();
+    allow update, delete: if false;
+  }
+}
