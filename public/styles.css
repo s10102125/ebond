@@ -1361,3 +1361,38 @@ html{scrollbar-gutter:stable}
 .staff-attendance-status.available{background:#e4eddf;color:#50704b}.staff-attendance-status.unavailable{background:#f5e5db;color:#98694e}
 .staff-attendance-card>.description{margin:12px 0 0}
 @media(max-width:600px){.staff-attendance-card .staff-attendance-heading{margin-bottom:12px}.staff-attendance-columns,.staff-attendance-row{padding:10px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(84px,auto)}.staff-attendance-date{gap:5px}.staff-attendance-date strong{font-size:12px}.staff-attendance-date>span,.staff-attendance-status{font-size:11px}.staff-attendance-status{padding:5px 8px}.staff-attendance-week{padding:8px;gap:5px}.staff-attendance-week strong{font-size:12px}}
+
+
+/* Message actions, quote replies and pinned messages */
+.eb-chat-header-actions{display:flex;align-items:center;gap:8px;min-width:0}
+#eb-chat-search{width:min(180px,28vw);min-width:0;padding:8px 12px;border:1px solid #e5d9cc;border-radius:10px;background:#fffdf9;font:inherit;font-size:12px;color:inherit}
+.eb-chat-actions{position:relative;flex:none;align-self:center}
+.eb-chat-actions>summary{list-style:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:#806858;cursor:pointer;font-size:22px;line-height:1}
+.eb-chat-actions>summary::-webkit-details-marker{display:none}
+.eb-chat-actions>summary:hover,.eb-chat-actions[open]>summary{background:#eadbc8}
+.eb-chat-menu{position:absolute;z-index:6;top:32px;left:0;width:170px;background:#fffdf9;border:1px solid #e6dace;border-radius:12px;padding:5px;box-shadow:0 8px 22px #66504020}
+.eb-chat-message.own .eb-chat-menu{left:auto;right:0}
+.eb-chat-menu button,.eb-chat-reactions button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.eb-chat-menu>button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px}
+.eb-chat-menu button:hover{background:#f2e9dd}
+.eb-chat-menu>button[data-chat-op="remove"]{color:#ad5454}
+.eb-chat-emojis{display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid #eee5dc;padding:5px 2px 2px}
+.eb-chat-emojis button{padding:4px;font-size:18px;border-radius:6px}
+.eb-chat-reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.eb-chat-reactions:empty{display:none}
+.eb-chat-reactions button{border:1px solid #e6dace;background:#fffaf4;border-radius:12px;padding:2px 7px;font-size:12px}
+.eb-chat-reactions button.active{background:#e3eadb;border-color:#a5b79a}
+.eb-chat-quote{display:grid;text-align:left;gap:3px;width:100%;border:0;border-left:3px solid #a49b85;background:#fff8;color:inherit;border-radius:5px;padding:6px 9px;margin-bottom:7px;font:inherit;cursor:pointer}
+.eb-chat-quote strong,.eb-chat-quote span{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.eb-chat-removed{font-style:italic;color:#968a80;font-size:12px}
+.eb-chat-highlight{outline:2px solid #d7b57a;outline-offset:5px;border-radius:10px}
+#eb-chat-pins{max-height:104px;overflow:auto;background:#f5ebd7;border-bottom:1px solid #e7dcc7;padding:4px 16px}
+.eb-chat-pin{display:flex;align-items:center;gap:6px}
+.eb-chat-pin button{border:0;background:none;color:#80654f;font:inherit;cursor:pointer;padding:7px 4px}
+.eb-chat-pin button:first-child{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;font-size:12px}
+.eb-chat-pin strong{white-space:nowrap}.eb-chat-pin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#eb-chat-context{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 20px;background:#f4eee5;border-left:3px solid #b89a76}
+#eb-chat-context>div{min-width:0;display:grid;gap:3px}
+#eb-chat-context strong{font-size:12px}#eb-chat-context span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#eb-chat-context button{border:0;background:transparent;color:inherit;font-size:22px;cursor:pointer}
+@media(max-width:760px){#eb-chat-search{width:105px}.eb-chat-menu{width:150px}.eb-chat-quote strong,.eb-chat-quote span{max-width:150px}.eb-chat-message{gap:5px}.eb-chat-actions>summary{width:24px}.eb-chat-pin button:first-child{gap:5px}}
