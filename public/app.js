@@ -253,7 +253,18 @@ function legacyManager(){
 }
 function legacyScheduling(){const prio=priorities(),week=weekDays();const tasks=db.tasks.filter(t=>week.includes(t.date)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return `${title('一週照護排程','透過 AI 建議照護活動，並依實際狀況手動調整。',(cloudAdmin?button('✦ Gemini AI 自動排程','ai','btn primary',aiBusy?'disabled':''):''))}<div class="notice">AI 產生的是排程建議，需由照護人員確認後才會加入。安排時應考慮狗狗需求、照護人員能力與休息時間。${db.demo?' 目前為示範資料。':''}</div><div class="grid-summary" style="grid-template-columns:repeat(3,1fr)">${metric('本週活動',tasks.length,'項已安排照護')}${metric('需要優先關注',prio.length,'隻尚需關注')}${metric('照護人員',db.staff.length,'位可排班')}</div><div class="glass panel"><div class="toolbar"><h2>每週活動總表</h2>${button('＋ 手動新增活動','new-task','btn yellow')}</div><div class="toolbar"><label class="field" style="margin:0;max-width:240px">查看指定日期<input type="date" id="schedule-date" value="${safe(scheduleDate)}"></label><button class="btn" data-action="all-schedule">顯示整週</button></div><div style="overflow-x:auto">${taskTable(tasks.filter(t=>scheduleDate==='all'||t.date===scheduleDate))}</div></div><div class="glass panel" style="margin-top:20px"><h2>需要優先關注的狗狗</h2><div class="list-cards">${prio.length?prio.map(d=>`<div class="entity-card"><div>${iconDog(d)}</div><div><strong>${safe(d.name)}</strong><p class="tiny muted">每 ${d.daysInterval} 天需要活動一次，距上次已 ${d.days} 天</p><button class="link-btn" data-action="new-task" data-id="${safe(d.id)}">安排活動 →</button></div></div>`).join(''):'<div class="empty">目前沒有需要優先提醒的狗狗</div>'}</div></div>${aiDraft?`<div class="glass panel" style="margin-top:20px"><h2>${aiDraft.source==='local'?'本地規則式建議排程':'Gemini 建議排程'}（尚未套用）</h2><p class="description">${safe(aiDraft.reason||'')}</p><div style="overflow-x:auto">${taskTable(aiDraft.tasks.map((t,i)=>({...t,id:'ai-'+i,status:'待開始'})))}</div><div style="margin-top:15px;display:flex;gap:10px">${button('確認加入排程','apply-ai','btn primary')}${button('捨棄建議','discard-ai','btn')}</div></div>`:''}`}
 function careReporter(){return guestMode?'示範照護員':String(signedInAccount?.name||db.user?.name||'').trim().slice(0,80);}
-function records(){const all=planned().slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')),helper=window.EbondHandoff,summary=helper.summarize(db.tasks,db.records,today,shift(today,1));return `${title('紀錄今日狀況','寫下今日活動成果與特殊情況，方便夥伴接續照護。')}${helper.render(summary,{dog:id=>dog(id).name,staff:id=>staff(id).name})}<div class="glass panel"><h2>今日照護活動</h2><p class="description" style="margin-bottom:18px">點選「查看任務」可更新活動狀態及交班留言。</p><div style="overflow-x:auto">${taskTable(all)}</div></div>`}
+function demoCareContinuation(){
+ if(!publicWorkbench||!guestMode)return '';
+ const task=db.tasks.find(t=>t.id==='demo-wang-care');
+ if(!task)return '';
+ const complete=task.status==='已完成';
+ return '<section class="glass panel" aria-labelledby="demo-wang-heading"><h2 id="demo-wang-heading">接續旺旺的示範照護</h2>'+
+  '<p>'+safe(task.date)+' · '+safe(task.time)+' · '+safe(task.activity)+' '+safe(task.minutes)+' 分鐘 · '+safe(staff(task.staffId).name)+' 接手</p>'+
+  '<p><strong>'+ (complete?'已完成・回報已加入交班摘要':'已補排・'+(task.status==='待開始'?'待照護':safe(task.status))) +'</strong></p>'+
+  '<p class="description">本次陪伴重點：由熟悉的志工安靜陪伴，保留距離，讓旺旺自己決定是否靠近。</p>'+
+  '<button class="btn primary" type="button" data-action="task" data-id="demo-wang-care">'+(complete?'查看旺旺的照護回報':'填寫旺旺的照護回報')+'</button></section>';
+}
+function records(){const all=planned().slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')),helper=window.EbondHandoff,summary=helper.summarize(db.tasks,db.records,today,shift(today,1));return `${title('紀錄今日狀況','寫下今日活動成果與特殊情況，方便夥伴接續照護。')}${demoCareContinuation()}${helper.render(summary,{dog:id=>dog(id).name,staff:id=>staff(id).name})}<div class="glass panel"><h2>今日照護活動</h2><p class="description" style="margin-bottom:18px">點選「查看任務」可更新活動狀態及交班留言。</p><div style="overflow-x:auto">${taskTable(all)}</div></div>`}
 function legacyStatistics(){const total=db.tasks.length,done=db.tasks.filter(t=>t.status==='已完成').length,rate=total?Math.round(done/total*100):0;const assigned=db.dogs.filter(d=>db.tasks.some(t=>t.dogId===d.id&&t.date>=shift(today,-d.daysInterval+1)&&t.date<=today)).length,ratio=db.dogs.length?Math.round(assigned/db.dogs.length*100):0;const missing=db.dogs.map(d=>({...d,...dueInfo(d)})).filter(d=>d.priority);const arr=db.history||[55,62,70,68,78,81,73],points=arr.map((y,i)=>`${25+i*58},${150-y*1.3}`).join(' ');return `${title('統計資料','掌握照護完成率、照護缺口與近期活動安排。')}<div class="page-grid"><div class="glass panel"><h2>目前所有照護活動完成率</h2><div class="chart-row"><span>整體完成率</span><div class="progress"><span style="width:${rate}%"></span></div><strong>${rate}%</strong></div><p class="description">${done} / ${total} 項活動已完成</p></div><div class="glass panel"><h2>個別計畫達成比例</h2><div class="chart-row"><span>符合個別頻率</span><div class="progress"><span style="width:${ratio}%"></span></div><strong>${ratio}%</strong></div><p class="description">${assigned} / ${db.dogs.length} 隻狗狗在近期期限內有實際活動紀錄或完成安排（示範性統計）</p></div><div class="glass panel"><h2>照護缺口統計</h2><table class="schedule-table" style="width:100%"><thead><tr><th>狗狗</th><th>應活動頻率</th><th>未活動天數</th><th>提醒</th></tr></thead><tbody>${missing.map(d=>`<tr><td>${safe(d.name)}</td><td>每 ${d.daysInterval} 天</td><td>${d.days==null?'未記錄':d.days+' 天'}</td><td>${d.overdue?'逾期 '+d.overdue+' 天':'待安排'}</td></tr>`).join('')||'<tr><td colspan="4">目前無缺口提醒</td></tr>'}</tbody></table></div><div class="glass panel"><h2>近幾週照護活動完成率</h2><p class="description">${db.demo?'示範歷史資料（非真實統計）':'歷史週完成率（可由實際紀錄更新）'}</p><svg class="line-chart" viewBox="0 0 410 175" role="img" aria-label="近七週完成率折線圖"><path d="M25 30H386 M25 80H386 M25 130H386" stroke="#eaded9" stroke-dasharray="4 4" fill="none"/><polyline points="${points}" stroke="#ee6d4a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${arr.map((y,i)=>`<circle cx="${25+i*58}" cy="${150-y*1.3}" r="4.5" fill="#ee6d4a"/><text x="${25+i*58}" y="169" text-anchor="middle" font-size="10" fill="#7a6e6b">第${i+1}週</text>`).join('')}</svg></div></div>`}
 function legacyProfile(){const mine=db.tasks.filter(t=>(myStaffId()!==null&&t.staffId===myStaffId())&&t.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return `${title('個人資料','查看帳號設定與分配給自己的照護任務。')}<div class="page-grid"><div class="glass panel"><h2>帳號管理</h2><form id="profile-form"><label class="field">顯示名稱<input name="name" value="${safe(db.user.name)}" required maxlength="30"></label><label class="field">角色<input name="role" value="${safe(db.user.role)}" required maxlength="30"></label><label class="field">電子郵件<input name="email" type="email" value="${safe(db.user.email)}"></label><button class="btn primary" type="submit">儲存帳號資料</button></form><p class="tiny muted" style="margin-top:15px">此版本以瀏覽器本機儲存資料，沒有真正的登入驗證。</p></div><div class="glass panel"><h2>個人任務查看</h2><p class="description">已指派給「鮪魚」的接下來活動</p>${mine.length?mine.map(t=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)"><div><strong>${safe(dog(t.dogId).name)}</strong><p class="tiny muted">${safe(t.date)} · ${safe(t.activity)}</p></div><button class="small-btn" data-action="task" data-id="${safe(t.id)}">查看</button></div>`).join(''):'<div class="empty">目前沒有指派任務</div>'}</div></div><div class="glass panel" style="margin-top:20px"><h2>本機資料管理</h2><p class="description" style="margin-bottom:16px">匯出目前資料以利備份，或匯入先前匯出的 JSON 檔。重設會清除本機異動並回復示範資料。</p><div class="toolbar">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady?button('首次上傳目前資料到雲端','cloud-upload','btn'):''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" style="display:none"></label>${button('重設示範資料','reset','btn')}</div></div>`}
 const pages={'首頁':home,'資料管理':manager,'一週照護排程':scheduling,'紀錄今日狀況':records,'統計資料':statistics,'個人資料':profile,'出勤管理':attendancePage};
@@ -1142,7 +1153,7 @@ window.addEventListener('scroll',e=>{
 let signedInAccount=null;
 let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false, publicWorkbench=false;
-function enterGuest(isPublic=false){
+function enterGuest(isPublic=false,confirmedDemo=false){
  publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;
  ++cloudSession;if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
@@ -1156,7 +1167,11 @@ function enterGuest(isPublic=false){
   db.staff[0].name='小林';db.staff[0].experience='安靜陪伴容易緊張的幼犬與成犬';
   db.staff.forEach(s=>{s.availableDates=weekDays().filter(date=>s.shifts.includes(new Date(date+'T12:00:00Z').getUTCDay()));s.sizes=[];s.restrictions=[];});
  }
- modal=null;view='';page='首頁';profileTab='個人資料';aiDraft=null;
+ const openWang=isPublic&&confirmedDemo;
+ if(openWang){
+  db.tasks.push({id:'demo-wang-care',dogId:'d4',staffId:'s1',date:today,time:'16:00',shift:'pm',minutes:20,activity:'陪伴互動',status:'待開始',note:''});
+ }
+ modal=null;view='';page=openWang?'紀錄今日狀況':'首頁';profileTab='個人資料';aiDraft=null;
  document.querySelector('#app').innerHTML='';render();
  document.querySelector('.guest-mode-banner')?.remove();
  const banner=document.createElement('div');banner.className='guest-mode-banner';
@@ -1468,6 +1483,9 @@ document.addEventListener('submit',async e=>{
   await firebaseSession(credential.user,'password');
  }catch(err){form.querySelector('.auth-error').textContent=firebaseMessage(err);btn.disabled=false;}
 },true);
+document.querySelector('#app').addEventListener('ebond:continue-care-demo',e=>{
+ if(!signedInAccount&&!guestMode&&e.target.matches('[data-action="public-workbench"]')&&e.target.closest('.auth-card'))enterGuest(true,true);
+});
 document.addEventListener('click',async e=>{
  const action=e.target.closest('[data-action]')?.dataset.action;
  if(action==='public-workbench'&&e.target.closest('.auth-card')&&!signedInAccount){enterGuest(true);return;}
