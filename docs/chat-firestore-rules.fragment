@@ -33,7 +33,9 @@ match /teams/ebond-main/chatPrivate/{room} {
     let p = request.resource.data.participants;
     return request.resource.data.keys().hasOnly(['participants']) &&
       p is list && p.size() == 2 && p[0] is string && p[1] is string &&
-      p[0] != p[1] && request.auth.uid in p &&
+      p[0] != p[1] && p[0].matches('[A-Za-z0-9_-]{8,128}') &&
+      p[1].matches('[A-Za-z0-9_-]{8,128}') && room == p[0] + '~' + p[1] &&
+      request.auth.uid in p &&
       ebChatActive(p[0]) && ebChatActive(p[1]);
   }
   allow create: if ebChatMember() && validPair();
