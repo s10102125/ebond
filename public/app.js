@@ -380,6 +380,14 @@ function ebChatMount(){
   const gen=ebChat.generation;
   try{const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();let image=canvas.toDataURL('image/jpeg',.65);if(image.length>300000)image=canvas.toDataURL('image/jpeg',.35);if(image.length>300000)throw Error('圖片太大');if(gen!==ebChat.generation||!root.isConnected)return;ebChat.image=image;const preview=root.querySelector('#eb-chat-preview');preview.innerHTML='<img src="'+safe(image)+'" alt="待傳送圖片"><button class="btn" id="eb-chat-remove-image" type="button">移除</button>';preview.hidden=false;}catch{notify('無法處理圖片，請換一張圖片');}
  });
+ root.querySelector('#eb-chat-form textarea').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229||e.repeat)return;
+  // Keep the native mobile keyboard's newline behavior.
+  if(matchMedia('(pointer: coarse)').matches&&matchMedia('(max-width:760px)').matches)return;
+  e.preventDefault();
+  const form=e.currentTarget.form,send=form.querySelector('button[type="submit"]');
+  if(!send.disabled&&!form.hidden)form.requestSubmit(send);
+ });
  root.querySelector('#eb-chat-form').addEventListener('submit',async e=>{
   e.preventDefault();e.stopPropagation();if(ebChat.busy||!ebChat.ready||ebChat.error||!cloudReady||!cloud||guestMode||(ebChat.room==='announcements'&&!cloudAdmin))return;
   const input=e.target.elements.message,text=input.value.trim(),image=ebChat.image;if(!text&&!image)return;if(ebChat.edit&&!text)return;
