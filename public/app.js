@@ -275,11 +275,29 @@ function ebChatPeers(){return db.staff.filter(s=>s.authUid&&s.authUid!==cloud?.u
 function ebChatName(uid){return db.staff.find(s=>s.authUid===uid)?.name||(uid===cloud?.uid?db.user.name:'團隊成員');}
 function ebChatRoomName(){return ebChatRooms[ebChat.room]||ebChatName(ebChat.room.slice(3));}
 function ebChatStop(){ebChat.generation++;if(ebChat.pinStop)ebChat.pinStop();ebChat.pinStop=null;ebChat.pins=[];ebChat.ref=null;ebChat.ready=false;ebChat.reply='';ebChat.edit='';ebChat.search='';if(ebChat.stop)ebChat.stop();ebChat.stop=null;ebChat.rows=[];ebChat.error='';ebChat.image='';ebChat.busy=false;}
+function ebChatMobileView(root,mode){
+ root.dataset.mobileView=mode;
+ const mobile=matchMedia('(max-width:760px)').matches;
+ if(mobile&&mode==='conversation'){root.querySelector('#eb-chat-messages').scrollTop=root.querySelector('#eb-chat-messages').scrollHeight;}
+}
+function ebChatRoomEntry(room,name,avatar){
+ return '<button type="button" data-chat-room="'+safe(room)+'" class="eb-chat-room-entry"><span class="eb-chat-room-avatar">'+avatar+'</span><span class="eb-chat-room-info"><strong>'+safe(name)+'</strong><span class="eb-chat-room-preview" data-chat-preview="'+safe(room)+'"></span></span><span class="eb-chat-room-end"><time data-chat-time="'+safe(room)+'"></time><span class="eb-chat-room-unread" data-chat-unread="'+safe(room)+'" hidden></span></span></button>';
+}
+function ebChatPaintRoomList(){
+ const root=document.querySelector('#eb-chat');if(!root||root.dataset.owner!==cloud?.uid)return;
+ const info=ebSystem.previews||new Map();
+ root.querySelectorAll('[data-chat-room]').forEach(b=>{
+  const room=b.dataset.chatRoom,p=info.get(room),preview=b.querySelector('[data-chat-preview]'),time=b.querySelector('[data-chat-time]'),badge=b.querySelector('[data-chat-unread]');
+  if(preview)preview.textContent=p?.summary||'尚無訊息';
+  if(time)time.textContent=p?.date?new Date(p.date).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  const count=ebSystem.roomUnread?.get(room)||0;if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count);}
+ });
+}
 function ebChatPage(){
  if(guestMode)return title('團隊通訊','')+'<div class="glass panel">請使用正式團隊帳號登入，才能使用聊天室。</div>';
  if(!cloudReady||!cloud)return title('團隊通訊','')+'<div class="glass panel">尚未連線，請確認登入與雲端同步狀態。</div>';
  const peers=ebChatPeers();
- return title('團隊通訊','')+'<section class="glass eb-chat" id="eb-chat" data-owner="'+safe(cloud.uid)+'"><aside class="eb-chat-rooms"><h2>聊天室</h2><div class="eb-chat-room-list">'+Object.entries(ebChatRooms).map(([k,v])=>'<button type="button" data-chat-room="'+k+'">'+ebChatIcon(k)+'<span>'+v+'</span>'+'</button>').join('')+'</div><h3>私人訊息</h3><div class="eb-chat-room-list">'+peers.map(p=>'<button type="button" data-chat-room="dm:'+safe(p.uid)+'"><span class="eb-chat-avatar">'+safe(p.name.slice(0,1))+'</span>'+safe(p.name)+'</button>').join('')+(peers.length?'':'<p>尚無其他已綁定成員</p>')+'</div></aside><div class="eb-chat-main"><header><button type="button" id="eb-chat-back" aria-label="返回聊天室清單"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 id="eb-chat-name"></h2><div class="eb-chat-header-actions"><input id="eb-chat-search" type="search" placeholder="搜尋訊息" aria-label="搜尋最近訊息"><button type="button" class="btn" id="eb-chat-retry" hidden>重新連線</button></div></header><div id="eb-chat-pins" hidden></div><div class="eb-chat-messages" id="eb-chat-messages" role="log" aria-live="polite"></div><div id="eb-chat-context" hidden></div><div id="eb-chat-preview" hidden></div><form id="eb-chat-form" class="eb-chat-compose"><label class="eb-chat-attach" title="加入圖片">＋<input type="file" accept="image/jpeg,image/png,image/webp" id="eb-chat-file" aria-label="加入圖片"></label><textarea name="message" rows="1" maxlength="1500" placeholder="輸入訊息…" aria-label="訊息"></textarea><button class="btn yellow" type="submit">傳送</button></form><p id="eb-chat-status" role="status"></p></div></section>';
+ return title('團隊通訊','')+'<section class="glass eb-chat" id="eb-chat" data-owner="'+safe(cloud.uid)+'"><aside class="eb-chat-rooms"><div class="eb-chat-list-heading"><h2>聊天室</h2></div><label class="eb-chat-list-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="eb-chat-room-search" type="search" placeholder="搜尋聊天室" aria-label="搜尋聊天室"></label><div class="eb-chat-room-list">'+Object.entries(ebChatRooms).map(([k,v])=>ebChatRoomEntry(k,v,ebChatIcon(k))).join('')+'</div><h3>私人訊息</h3><div class="eb-chat-room-list">'+peers.map(p=>ebChatRoomEntry('dm:'+p.uid,p.name,safe(p.name.slice(0,1)))).join('')+(peers.length?'':'<p>尚無其他已綁定成員</p>')+'</div></aside><div class="eb-chat-main"><header><button type="button" id="eb-chat-back" aria-label="返回聊天室清單"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 id="eb-chat-name"></h2><div class="eb-chat-header-actions"><button type="button" id="eb-chat-search-toggle" aria-label="搜尋訊息"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input id="eb-chat-search" type="search" placeholder="搜尋訊息" aria-label="搜尋最近訊息"><button type="button" class="btn" id="eb-chat-retry" hidden>重新連線</button></div></header><div id="eb-chat-pins" hidden></div><div class="eb-chat-messages" id="eb-chat-messages" role="log" aria-live="polite"></div><div id="eb-chat-context" hidden></div><div id="eb-chat-preview" hidden></div><form id="eb-chat-form" class="eb-chat-compose"><label class="eb-chat-attach" title="加入圖片">＋<input type="file" accept="image/jpeg,image/png,image/webp" id="eb-chat-file" aria-label="加入圖片"></label><textarea name="message" rows="1" maxlength="1500" placeholder="輸入訊息…" aria-label="訊息"></textarea><button class="btn yellow eb-chat-send" type="submit" aria-label="傳送"><span>傳送</span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><p id="eb-chat-status" role="status"></p></div></section>';
 }
 
 const ebChatEmoji=['👍','❤️','😊','🎉','🙏','🐾'];
@@ -350,9 +368,12 @@ function ebChatMount(){
  const root=document.querySelector('#eb-chat');
  if(page!=='團隊通訊'||!root||!cloudReady||guestMode){if(ebChat.owner){ebChatStop();ebChat.owner='';ebChat.room='team';}return;}
  if(ebChat.owner!==cloud.uid){ebChatStop();ebChat.owner=cloud.uid;ebChat.room='team';}
- if(root.dataset.mounted)return;root.dataset.mounted='1';root.dataset.mobileView='list';
+ if(root.dataset.mounted)return;root.dataset.mounted='1';ebChatMobileView(root,'list');ebChatPaintRoomList();
+ root.querySelector('#eb-chat-room-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();root.querySelectorAll('[data-chat-room]').forEach(b=>b.hidden=!!q&&!b.textContent.toLowerCase().includes(q));});
+ root.querySelector('#eb-chat-search-toggle').addEventListener('click',()=>{root.classList.toggle('eb-chat-searching');const input=root.querySelector('#eb-chat-search');if(root.classList.contains('eb-chat-searching'))input.focus();else{input.value='';ebChat.search='';ebChatPaint();}});
+ let pressTimer=null,pressX=0,pressY=0;const cancelPress=()=>{clearTimeout(pressTimer);pressTimer=null;};root.addEventListener('pointerdown',e=>{cancelPress();const m=e.target.closest('.eb-chat-bubble');if(!m||e.pointerType==='mouse'||e.target.closest('button,a'))return;pressX=e.clientX;pressY=e.clientY;pressTimer=setTimeout(()=>{const details=m.closest('.eb-chat-message')?.querySelector('.eb-chat-actions');if(details){root.querySelectorAll('.eb-chat-actions[open]').forEach(d=>d.removeAttribute('open'));details.open=true;}},550);});root.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-pressX)>10||Math.abs(e.clientY-pressY)>10)cancelPress();});['pointerup','pointercancel'].forEach(type=>root.addEventListener(type,cancelPress));
  root.querySelector('#eb-chat-search').addEventListener('input',e=>{ebChat.search=e.target.value.trim();ebChatPaint();});
- root.addEventListener('click',e=>{if(e.target.closest('#eb-chat-back')){root.dataset.mobileView='list';root.querySelector('textarea').blur();return;}const unpin=e.target.closest('[data-chat-unpin]');if(unpin&&ebChatCanPin()&&ebChat.ref&&ebChat.ready){const c=cloud;void c.sdk.deleteDoc(c.sdk.doc(c.sdk.collection(ebChat.ref.parent,'pins'),unpin.dataset.chatUnpin)).catch(()=>notify('取消釘選失敗'));return;}const op=e.target.closest('[data-chat-op]');if(op){op.closest('details')?.removeAttribute('open');void ebChatOperate(op.dataset.chatOp,op.dataset.mid,root);return;}const jump=e.target.closest('[data-chat-jump]');if(jump){ebChatJump(jump.dataset.chatJump);return;}const b=e.target.closest('[data-chat-room]');if(b){root.dataset.mobileView='conversation';ebChat.room=b.dataset.chatRoom;root.querySelector('textarea').value='';root.querySelector('#eb-chat-search').value='';root.querySelector('#eb-chat-context').hidden=true;root.querySelector('#eb-chat-preview').hidden=true;void ebChatConnect();}else if(e.target.closest('#eb-chat-retry'))void ebChatConnect();else if(e.target.closest('#eb-chat-remove-image')){ebChat.image='';root.querySelector('#eb-chat-preview').hidden=true;}});
+ root.addEventListener('click',e=>{if(e.target.closest('#eb-chat-back')){ebChatMobileView(root,'list');root.classList.remove('eb-chat-searching');root.querySelector('textarea').blur();ebChatPaintRoomList();return;}const unpin=e.target.closest('[data-chat-unpin]');if(unpin&&ebChatCanPin()&&ebChat.ref&&ebChat.ready){const c=cloud;void c.sdk.deleteDoc(c.sdk.doc(c.sdk.collection(ebChat.ref.parent,'pins'),unpin.dataset.chatUnpin)).catch(()=>notify('取消釘選失敗'));return;}const op=e.target.closest('[data-chat-op]');if(op){op.closest('details')?.removeAttribute('open');void ebChatOperate(op.dataset.chatOp,op.dataset.mid,root);return;}const jump=e.target.closest('[data-chat-jump]');if(jump){ebChatJump(jump.dataset.chatJump);return;}const b=e.target.closest('[data-chat-room]');if(b){ebChatMobileView(root,'conversation');root.classList.remove('eb-chat-searching');ebChat.room=b.dataset.chatRoom;ebSystem.roomUnread?.delete(ebChat.room);ebChatPaintRoomList();root.querySelector('textarea').value='';root.querySelector('#eb-chat-search').value='';root.querySelector('#eb-chat-context').hidden=true;root.querySelector('#eb-chat-preview').hidden=true;void ebChatConnect();}else if(e.target.closest('#eb-chat-retry'))void ebChatConnect();else if(e.target.closest('#eb-chat-remove-image')){ebChat.image='';root.querySelector('#eb-chat-preview').hidden=true;}});
  root.querySelector('#eb-chat-file').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){notify('請選擇 8 MB 以下的 JPG、PNG 或 WebP 圖片');return;}
@@ -1218,7 +1239,7 @@ function firebaseMessage(err){
 
 // Notification dropdown: anchored to the bell, never a centered modal.
 
-const ebSystem={owner:'',cloud:null,stops:[],rooms:new Map(),seen:new Set(),reg:null,initial:false,unread:0,queue:Promise.resolve()};
+const ebSystem={owner:'',cloud:null,stops:[],rooms:new Map(),previews:new Map(),roomUnread:new Map(),seen:new Set(),reg:null,initial:false,unread:0,queue:Promise.resolve()};
 function ebNoticeSupported(){return isSecureContext&&'Notification' in window&&'serviceWorker' in navigator;}
 function ebNoticeKey(uid){return 'ebond-system-notices:'+uid;}
 function ebNoticeLoad(uid){try{return new Set(JSON.parse(localStorage.getItem(ebNoticeKey(uid))||'[]'));}catch{return new Set();}}
@@ -1261,21 +1282,22 @@ function ebNoticeCheck(){
  if(person)for(const t of db.tasks.filter(t=>t.staffId===person.id&&!['已完成','已取消'].includes(t.status)&&t.date>=surveyClock().date))deliver('task:'+t.id+':'+t.date+':'+(t.shift||''),'照護排程更新','你有一項照護活動安排，請查看排程。','首頁',!first);
  if(cloudAdmin)for(const d of priorities())deliver('care:'+surveyClock().date+':'+d.id,'照護提醒','有狗狗需要安排照護活動。','首頁',!first);
 }
-function ebNoticeStop(){for(const stop of ebSystem.stops)stop();ebSystem.stops=[];for(const stop of ebSystem.rooms.values())stop();ebSystem.rooms.clear();ebSystem.owner='';ebSystem.cloud=null;ebSystem.initial=false;ebSystem.unread=0;}
+function ebNoticeStop(){for(const stop of ebSystem.stops)stop();ebSystem.stops=[];for(const stop of ebSystem.rooms.values())stop();ebSystem.rooms.clear();ebSystem.previews.clear();ebSystem.roomUnread.clear();ebSystem.owner='';ebSystem.cloud=null;ebSystem.initial=false;ebSystem.unread=0;}
 function ebNoticeListen(c,room,ref){
  if(ebSystem.rooms.has(room))return;
  let initial=true;
  const stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(20)),snap=>{
   if(ebSystem.cloud!==c||cloud!==c||guestMode||snap.metadata.fromCache)return;
+  const latest=snap.docs[0]?.data();if(latest)ebSystem.previews.set(room,{summary:latest.removed?'訊息已收回':String(latest.text||'圖片').slice(0,100),date:latest.createdAt?.toMillis?.()||0});else ebSystem.previews.delete(room);
   for(const change of snap.docChanges()){
    const m=change.doc.data(),key='chat:'+room+':'+change.doc.id;
    if(change.type!=='added'||m.uid===c.uid||m.removed||change.doc.metadata.hasPendingWrites)continue;
    if(ebNoticeRecord(key)&&!initial&&!(document.visibilityState==='visible'&&page==='團隊通訊'&&ebChat.room===room)){
-    ebSystem.unread++;updateReviewNotificationBadge();
+    ebSystem.unread++;ebSystem.roomUnread.set(room,(ebSystem.roomUnread.get(room)||0)+1);updateReviewNotificationBadge();
     ebNoticeShow(room==='announcements'?'新公告':'新聊天訊息','團隊通訊有新訊息。','團隊通訊',key);
    }
   }
-  initial=false;
+  initial=false;ebChatPaintRoomList();
  },()=>{});
  ebSystem.rooms.set(room,stop);
 }
