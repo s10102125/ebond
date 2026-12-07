@@ -28,7 +28,7 @@ function read(){try{const d=JSON.parse(localStorage.getItem(storeKey));if(d&&Arr
 let db=read(),page='首頁',filter='全部',scope='我的任務',section='staff',dogSizeFilter='全部',search='',modal=null,aiDraft=null,aiBusy=false,scheduleDate=today;
 const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['紀錄今日狀況','▧'],['統計資料','▥'],['出勤管理','▣'],['團隊通訊','☏']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudSession=0,cloudApplications=[];
+let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudMemberUnsubscribe=null,cloudSession=0,cloudApplications=[];
 const sharedFields=['dogs','staff','tasks','records','history'];
 let cloudIndicatorTimer=null;
 function cloudIndicator(message){
@@ -129,6 +129,7 @@ async function approveApplication(uid,role){
 }
 async function connectCloud(){
  const session=++cloudSession;
+ if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}
  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  cloud=null;cloudReady=false;cloudAdmin=false;cloudMembers=[];cloudRevision=null;cloudDirty=0;cloudConflict=false;
  try{
@@ -142,6 +143,7 @@ async function connectCloud(){
   if(developerMode&&(!member.exists()||member.data().active!==true||member.data().role!=='admin')){
    await authSdk.signOut(authSdk.auth);signedInAccount=null;cloudAdmin=false;authScreen('login','開發者模式僅限管理員帳號');return;
   }
+  if(member.exists()&&member.data().active===false){await authSdk.signOut(authSdk.auth);if(session!==cloudSession)return;signedInAccount=null;authScreen('login','你的團隊成員資格已被移除，請聯繫管理員。');return;}
   if(!member.exists()||member.data().active!==true||!['admin','member'].includes(member.data().role)){
    const appDoc=await sdk.getDocFromServer(sdk.doc(fs,'teams','ebond-main','applications',current.uid));
    if(session!==cloudSession)return;
@@ -163,6 +165,7 @@ async function connectCloud(){
    notify('雲端尚無資料，請到「資料備份」選擇首次上傳');
   }
   cloudReady=true;render();developerBanner();
+  cloudMemberUnsubscribe=sdk.onSnapshot(sdk.doc(fs,'teams','ebond-main','members',current.uid),snap=>{if(session!==cloudSession||cloud?.uid!==current.uid||snap.metadata.fromCache)return;if(!snap.exists()||snap.data().active!==true||!['admin','member'].includes(snap.data().role)){ebNoticeStop();ebChatStop();void connectCloud();}else if(cloudAdmin!==(snap.data().role==='admin')){void connectCloud();}},err=>{if(session===cloudSession&&cloud?.uid===current.uid&&err.code==='permission-denied'){ebNoticeStop();ebChatStop();void connectCloud();}});
   cloudUnsubscribe=sdk.onSnapshot(ref,{includeMetadataChanges:false},snap=>{
    if(session!==cloudSession||!snap.exists()||snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
    const data=snap.data(),revision=cloudVersion(data);
@@ -729,8 +732,8 @@ function profile(){
   </article>`).join('')||'<div class="eb-review-empty">目前沒有待審核的照護人員申請</div>'}</div>
  </section>
  <section class="eb-surface">
-  <div class="eb-heading"><div><h2>團隊成員</h2></div><span class="eb-count">${cloudMembers.length} 位成員</span></div>
-  <div class="eb-member-list">${cloudMembers.map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定照護人員';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結照護人員資料':'尚未連結照護人員資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-member-controls"><div class="eb-role-dropdown eb-member-dropdown" data-member-dropdown="${safe(m.uid)}"><input type="hidden" data-member-role="${safe(m.uid)}" value="${safe(m.role)}"><button type="button" class="eb-role-trigger" data-action="member-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(name)} 的帳號權限"><span class="eb-role-value">${m.role==='admin'?'管理員':'一般成員'}</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="${m.role==='member'}" data-action="member-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="${m.role==='admin'}" data-action="member-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-member-save" data-action="member-role-save" data-id="${safe(m.uid)}" hidden>儲存</button></div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
+  <div class="eb-heading"><div><h2>團隊成員</h2></div><span class="eb-count">${cloudMembers.filter(m=>m.active===true).length} 位成員</span></div>
+  <div class="eb-member-list">${cloudMembers.filter(m=>m.active===true).map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定照護人員';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結照護人員資料':'尚未連結照護人員資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-member-controls"><div class="eb-role-dropdown eb-member-dropdown" data-member-dropdown="${safe(m.uid)}"><input type="hidden" data-member-role="${safe(m.uid)}" value="${safe(m.role)}"><button type="button" class="eb-role-trigger" data-action="member-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(name)} 的帳號權限"><span class="eb-role-value">${m.role==='admin'?'管理員':'一般成員'}</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="${m.role==='member'}" data-action="member-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="${m.role==='admin'}" data-action="member-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-member-save" data-action="member-role-save" data-id="${safe(m.uid)}" hidden>儲存</button>${m.uid!==cloud?.uid?`<button type="button" class="eb-member-remove" data-action="member-remove" data-id="${safe(m.uid)}" aria-label="移除 ${safe(name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>移除</button>`:'<span class="eb-member-self">本人</span>'}</div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
  </section>
 </div>`;
  if(cloudAdmin&&profileTab==='資料備份')return top+driveMarkup()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、照護人員、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
@@ -1451,7 +1454,7 @@ let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false, publicWorkbench=false;
 function enterGuest(isPublic=false,demoOutcome=''){
  publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;
- ebNoticeStop();++cloudSession;if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
+ ebNoticeStop();++cloudSession;if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
  guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'測試志工'}];
  db=structuredClone(demo);db.user={name:isPublic?'訪客':'開發者',role:'測試管理員',email:''};normalize();
@@ -1701,6 +1704,21 @@ document.addEventListener('click',async e=>{
  openVolunteerApprovalModal(el.dataset.id,document.querySelector('[data-review-role="'+el.dataset.id+'"]')?.value||'member');
 });
 document.addEventListener('click',async e=>{
+ const remove=e.target.closest('[data-action="member-remove"]');
+ if(remove){
+  if(!cloudAdmin||!cloudReady||!cloud||guestMode)return;
+  const c=cloud,uid=remove.dataset.id,member=cloudMembers.find(m=>m.uid===uid);
+  if(!member||!member.active||uid===c.uid){notify('不可移除自己的帳號');return;}
+  const name=db.staff.find(s=>s.authUid===uid)?.name||'尚未綁定照護人員';
+  if(!confirm('確定移除「'+name+'」？\n移除後將失去團隊存取權限，但保留歷史照護紀錄及原帳號。'))return;
+  remove.disabled=true;remove.textContent='移除中…';
+  try{
+   const me=c.sdk.doc(c.fs,'teams','ebond-main','members',c.uid),target=c.sdk.doc(c.fs,'teams','ebond-main','members',uid);
+   await c.sdk.runTransaction(c.fs,async tx=>{const admin=await tx.get(me),m=await tx.get(target);if(cloud!==c||!admin.exists()||admin.data().active!==true||admin.data().role!=='admin'||uid===c.uid)throw Error('管理員權限不足');if(!m.exists()||m.data().active!==true)throw Error('成員已移除');tx.update(target,{active:false});});
+   if(cloud!==c)return;cloudMembers=cloudMembers.map(m=>m.uid===uid?{...m,active:false}:m);render();await refreshCloudMembers();notify('成員已移除');
+  }catch(err){notify('移除成員失敗：'+err.message);if(remove.isConnected){remove.disabled=false;remove.textContent='移除';}}
+  return;
+ }
  const toggle=e.target.closest('[data-action="member-dropdown-toggle"]');
  const option=e.target.closest('[data-action="member-dropdown-option"]');
  const saveButton=e.target.closest('[data-action="member-role-save"]');
