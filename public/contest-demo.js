@@ -13,15 +13,22 @@
       {name: '小陳', available: true, skills: ['犬隻陪伴'], shift: [15 * 60, 18 * 60], busy: [[15 * 60 + 50, 16 * 60 + 30]]},
     ],
   };
-  const chooseReplacement = ({start, end, skill, volunteers}) =>
-    volunteers.filter(({available, skills, shift, busy}) =>
-      available && skills.includes(skill) && shift[0] <= start && shift[1] >= end &&
-      busy.every(([from, to]) => end <= from || start >= to))
+  const noCover = {...scenario, volunteers: scenario.volunteers.map(volunteer =>
+    volunteer.name === '小林' ? {...volunteer, shift: [15 * 60, 16 * 60 + 10]} : volunteer)};
+  const ineligibleReason = ({start,end,skill}, volunteer) => {
+    if (!volunteer.available) return '已請假';
+    if (!volunteer.skills.includes(skill)) return '沒有登記犬隻陪伴能力';
+    if (volunteer.shift[0] > start || volunteer.shift[1] < end) return '可服務到 ' + time(volunteer.shift[1]) + '，未涵蓋完整活動';
+    if (volunteer.busy.some(([from,to]) => start < to && from < end)) return '同時段已有其他任務';
+    return '';
+  };
+  const chooseReplacement = current =>
+    current.volunteers.filter(volunteer => !ineligibleReason(current, volunteer))
       .sort((a, b) => Number(!!b.familiarWithDog) - Number(!!a.familiarWithDog))[0] ?? null;
   const time = minute => String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0');
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = {chooseReplacement, scenario};
+    module.exports = {chooseReplacement, scenario, noCover, ineligibleReason};
     return;
   }
   const appRoot = document.getElementById('app');
@@ -32,6 +39,8 @@
   const confirmButton = dialog.querySelector('[data-demo="confirm"]');
   const resetButton = dialog.querySelector('[data-demo="reset"]');
   const workbench = dialog.querySelector('[data-demo="workbench"]');
+  const caseControl = dialog.querySelector('[data-demo="case-control"]');
+  const keepGap = dialog.querySelector('[data-demo="gap-workbench"]');
   const tip = dialog.querySelector('[data-demo="tip"]');
   const afterSummary = dialog.querySelector('[data-demo="after-summary"]');
   const step = dialog.querySelector('[data-demo="step"]');
@@ -55,12 +64,15 @@
     confirmButton.hidden = true;
     resetButton.hidden = true;
     workbench.hidden = true;
+    keepGap.hidden = true;
+    caseControl.disabled = false;
     tip.hidden = true;
     status.textContent = '待補排';
     status.dataset.state = 'open';
   };
   const open = button => {
     opener = button;
+    dialog.querySelector('[name="eb-demo-case"][value="usual"]').checked = true;
     reset();
     if (!dialog.open) dialog.showModal();
     startButton.focus();
@@ -77,8 +89,10 @@
   new MutationObserver(insertEntry).observe(appRoot, {childList: true, subtree: true});
 
   startButton.addEventListener('click', () => {
-    proposal = chooseReplacement(scenario);
-    step.textContent = '步驟 2 / 3 · 檢查補排建議';
+    const current = dialog.querySelector('[name="eb-demo-case"]:checked')?.value === 'no-cover' ? noCover : scenario;
+    caseControl.disabled = true;
+    proposal = chooseReplacement(current);
+    step.textContent = proposal ? '步驟 2 / 3 · 檢查補排建議' : '試跑結果 · 保留照護缺口';
     startButton.hidden = true;
     box.hidden = false;
     headline.textContent = proposal ? '建議由 ' + proposal.name + ' 接手' : '目前沒有符合條件的志工';
@@ -88,12 +102,20 @@
       '志工具備「' + scenario.skill + '」能力，且任務時段無重疊。',
       ...(proposal.familiarWithDog ? ['旺旺熟悉這位志工，先前的安靜陪伴紀錄良好。'] : []),
       '原值班小周請假；另一位志工小陳同時段已有任務。',
-    ] : ['請管理員確認其他時段或安排可支援的人力。'];
+    ] : [
+      ...current.volunteers.map(v => v.name + '：' + ineligibleReason(current,v) + '。'),
+      '不自動指派，也不將照護標為完成。請負責人確認可支援人力，或另找適合旺旺的時段。',
+    ];
+    if (!proposal) {
+      status.textContent = '尚未補排・待人工處理';
+      status.dataset.state = 'open';
+      keepGap.hidden = false;
+    }
     notes.forEach(note => { const li = document.createElement('li'); li.textContent = note; reasons.append(li); });
     tip.hidden = !proposal;
     confirmButton.hidden = !proposal;
     resetButton.hidden = !!proposal;
-    (proposal ? confirmButton : resetButton).focus();
+    (proposal ? confirmButton : keepGap).focus();
   });
   confirmButton.addEventListener('click', () => {
     if (!proposal || confirmButton.hidden) return;
@@ -114,6 +136,12 @@
     const entry = appRoot.querySelector('[data-action="public-workbench"]');
     dialog.close();
     entry?.dispatchEvent(new CustomEvent('ebond:continue-care-demo', {bubbles:true}));
+  });
+  keepGap.addEventListener('click', () => {
+    if (keepGap.hidden || proposal) return;
+    const entry = appRoot.querySelector('[data-action="public-workbench"]');
+    dialog.close();
+    entry?.dispatchEvent(new CustomEvent('ebond:continue-care-demo', {bubbles:true, detail:'gap'}));
   });
   resetButton.addEventListener('click', () => { reset(); startButton.focus(); });
   dialog.querySelector('[data-demo="close"]').addEventListener('click', () => dialog.close());

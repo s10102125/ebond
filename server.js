@@ -204,13 +204,23 @@ async function schedule(data) {
   let result;
   try { result = JSON.parse(await gemini(prompt, true)); } catch (e) { if(e.status===502||e.status===503||e instanceof SyntaxError)return localSchedule(data,last); throw e; }
   if (!Array.isArray(result?.tasks) || result.tasks.length > 100) return localSchedule(data,last);
+  return reviewSuggestions(result, data, last);
+}
+function reviewSuggestions(result, data, last) {
   const accepted = [], rejected = [];
   for (const t of result.tasks) {
-    const error = (!['am','pm'].includes(t.shift)?'班別未指定':'') || validateTask(t, [...data.tasks, ...accepted], data.staff, data.dogs, data.hours) || (t.date < data.startDate || t.date > last ? '不在指定週範圍' : '');
-    if (error) rejected.push({ reason: error });
+    const error = !t || typeof t !== 'object' ? '建議格式不正確' :
+      (!['am','pm'].includes(t.shift)?'班別未指定':'') ||
+      validateTask(t, [...data.tasks, ...accepted], data.staff, data.dogs, data.hours) ||
+      (t.date < data.startDate || t.date > last ? '不在指定週範圍' : '');
+    if (error) rejected.push({
+      dogId: data.dogs.find(d => d.id === t?.dogId)?.id || '',
+      date: typeof t?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date) ? t.date : '',
+      reason: error,
+    });
     else accepted.push({ dogId: t.dogId, staffId: t.staffId, date: t.date, shift: t.shift, minutes: t.minutes, activity: t.activity.slice(0, 45), reason: String(t.reason || '').slice(0, 240) });
   }
-  return { reason: String(result.reason || '').slice(0, 1500), tasks: accepted, rejected: rejected.length };
+  return { source:'gemini', reason: String(result.reason || '').slice(0, 1500), tasks: accepted, rejected: rejected.length, rejectedDetails: rejected };
 }
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 const server = http.createServer(async (req, res) => {
@@ -304,4 +314,4 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : '本機服務發生錯誤，請確認檔案權限後重試' }); }
 });
 if (require.main === module) server.listen(port, '0.0.0.0', () => console.log(`一伴一伴：http://localhost:${port}`));
-module.exports = { server, schedule, schedulingContext, localSchedule };
+module.exports = { server, schedule, schedulingContext, localSchedule, reviewSuggestions };

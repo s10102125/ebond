@@ -5,6 +5,11 @@
     <button type="button" data-demo="close" aria-label="關閉照護缺班示範">關閉</button>
   </div>
   <p class="eb-contest-note">固定情境示範 · 使用虛構資料與本地規則，不會改動正式排程。正式版管理員設定 Gemini 後可使用 AI 排程。</p>
+  <fieldset class="eb-contest-card" data-demo="case-control">
+    <legend>選擇試跑情境</legend>
+    <label><input type="radio" name="eb-demo-case" value="usual" checked> 有志工可接手</label>
+    <label><input type="radio" name="eb-demo-case" value="no-cover"> 暫時沒有適合的志工</label>
+  </fieldset>
   <section class="eb-contest-card eb-contest-alert" aria-labelledby="eb-contest-case">
     <span class="eb-contest-status" data-demo="status" data-state="open" role="status">待補排</span>
     <h3 id="eb-contest-case">旺旺的陪伴活動逾期 1 天</h3>
@@ -24,7 +29,8 @@
   <div class="eb-contest-controls">
     <button type="button" class="eb-contest-primary" data-demo="suggest">查看補排建議</button>
     <button type="button" class="eb-contest-primary" data-demo="confirm" hidden>確認示範補排</button>
+    <button type="button" class="eb-contest-primary" data-demo="gap-workbench" hidden>查看工作台的照護缺口</button>
     <button type="button" data-demo="reset" hidden>重新試跑</button>
     <button type="button" class="eb-contest-primary" data-demo="workbench" hidden>接續旺旺的照護</button>
   </div>
-</dialog><script defer src="/validation.js"></script><script defer src="/backup-data.js"></script><script defer src="/care-handoff.js"></script><script defer src="/care-priority.js"></script><script defer src="/app.js"></script><script defer src="/contest-demo.js"></script></body></html>
+</dialog><script defer src="/validation.js"></script><script defer src="/backup-data.js"></script><script defer src="/care-handoff.js"></script><script defer src="/care-priority.js"></script><script defer src="/care-stats.js"></script><script defer src="/app.js"></script><script defer src="/contest-demo.js"></script></body></html>
