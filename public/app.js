@@ -1253,22 +1253,34 @@ function ebNoticeKey(uid){return 'ebond-system-notices:'+uid;}
 function ebNoticeLoad(uid){try{return new Set(JSON.parse(localStorage.getItem(ebNoticeKey(uid))||'[]'));}catch{return new Set();}}
 function ebNoticeRecord(key){if(ebSystem.seen.has(key))return false;const stored=ebNoticeLoad(ebSystem.owner);if(stored.has(key)){ebSystem.seen.add(key);return false;}ebSystem.seen.add(key);stored.add(key);try{localStorage.setItem(ebNoticeKey(ebSystem.owner),JSON.stringify([...stored].slice(-1500)));}catch{}return true;}
 function ebNoticeReg(){if(!ebNoticeSupported())return Promise.resolve(null);return ebSystem.reg??=navigator.serviceWorker.register('/notification-sw.js',{scope:'/'}).then(()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('通知服務啟動逾時')),10000))])).catch(()=>{ebSystem.reg=null;return null;});}
+const ebNoticeTypes={team:'團隊聊天訊息',private:'私人聊天訊息',survey:'出勤調查與待審核提醒',review:'出勤審核結果',task:'照護排程提醒',care:'狗狗照護提醒',application:'團隊加入申請'};
+function ebNoticePrefKey(){return 'ebond-notice-preferences:'+(cloud?.uid||signedInAccount?.id||'guest');}
+function ebNoticePrefs(){let saved={};try{saved=JSON.parse(localStorage.getItem(ebNoticePrefKey())||'{}')||{};}catch{}return {enabled:saved.enabled!==false,...Object.fromEntries(Object.keys(ebNoticeTypes).map(k=>[k,saved[k]!==false]))};}
+function ebNoticeType(tag){return tag.startsWith('chat:dm:')?'private':tag.startsWith('chat:')?'team':tag.split(':')[0];}
+function ebNoticeAllowed(tag){const p=ebNoticePrefs();return p.enabled&&p[ebNoticeType(tag)]!==false;}
+async function ebNoticeSet(key,value){if(!cloudReady||guestMode||!cloud)return;const p=ebNoticePrefs();p[key]=value;try{localStorage.setItem(ebNoticePrefKey(),JSON.stringify(p));}catch{notify('無法儲存通知設定');paintNotificationPopover();return;}paintNotificationPopover();if(key==='enabled'&&value&&ebNoticeSupported()&&Notification.permission==='default'){await ebNoticeEnable(false);}if(key==='enabled'&&!value){const reg=await ebNoticeReg();if(reg){try{for(const n of await reg.getNotifications())if(n.tag.startsWith('ebond-'))n.close();}catch{}}}}
 function ebNoticeShow(title,body,route,tag,test=false){
  const owner=ebSystem.owner;
  if(!test&&(!owner||!cloudReady||guestMode))return;
  return ebSystem.queue=ebSystem.queue.catch(()=>{}).then(async()=>{
   if(!test&&(owner!==ebSystem.owner||cloud?.uid!==owner||!cloudReady||guestMode))return;
   if(document.visibilityState==='visible'&&!test)notify(title+'：'+body);
+  if(!test&&!ebNoticeAllowed(tag))return false;
   if(!ebNoticeSupported()||Notification.permission!=='granted')return false;
   const reg=await ebNoticeReg();if(!reg||(!test&&(owner!==ebSystem.owner||cloud?.uid!==owner||!cloudReady||guestMode)))return;
+  if(!test&&!ebNoticeAllowed(tag))return false;
   try{await reg.showNotification('一伴一伴｜'+title,{body,icon:'/assets/1794759674791.png',tag:'ebond-'+tag,data:{route},silent:false,renotify:true});return true;}catch(err){console.warn('eBond system notification failed',err);return false;}
  });
 }
 function ebNoticeControls(){
- const supported=ebNoticeSupported(),permission=supported?Notification.permission:'unsupported';
- return '<div class="eb-notice-section eb-system-settings"><div><strong>裝置通知</strong><small>'+(permission==='granted'?'已允許':permission==='denied'?'已封鎖，請至瀏覽器設定允許':permission==='unsupported'?'此瀏覽器未支援；iPhone 請先加入主畫面':'尚未開啟')+'</small></div>'+(permission==='granted'?'<button class="btn" type="button" data-eb-notice="test">測試通知</button>':permission==='default'?'<button class="btn yellow" type="button" data-eb-notice="enable">開啟通知</button>':'')+'</div>';
+ if(!cloudReady||guestMode||!cloud)return '';
+ const supported=ebNoticeSupported(),permission=supported?Notification.permission:'unsupported',p=ebNoticePrefs();
+ const toggle=(key,label,disabled=false)=>'<label class="eb-notice-toggle"><span>'+safe(label)+'</span><input type="checkbox" role="switch" data-eb-notice-pref="'+key+'" '+(p[key]?'checked ':'')+(disabled?'disabled ':'')+'><span class="eb-notice-switch" aria-hidden="true"></span></label>';
+ const state=!p.enabled?'已關閉':permission==='granted'?'已允許':permission==='denied'?'瀏覽器已封鎖通知':permission==='unsupported'?'此瀏覽器未支援裝置通知':'尚未授權';
+ return '<div class="eb-notice-section eb-notice-prefs">'+toggle('enabled','裝置通知')+'<div class="eb-notice-permission"><span>'+state+'</span>'+(p.enabled&&permission==='granted'?'<button class="btn" type="button" data-eb-notice="test">測試通知</button>':p.enabled&&permission==='default'?'<button class="btn yellow" type="button" data-eb-notice="enable">開啟通知</button>':'')+'</div><details class="eb-notice-pref-details"><summary>通知類型</summary>'+Object.entries(ebNoticeTypes).filter(([k])=>cloudAdmin||!['care','application'].includes(k)).map(([k,v])=>toggle(k,v,!p.enabled)).join('')+'</details></div>';
 }
 async function ebNoticeEnable(test){
+ if(!ebNoticePrefs().enabled)return;
  if(!ebNoticeSupported()){notify('此裝置不支援網頁通知，iPhone 請先將網站加入主畫面');return;}
  try{
   const permission=test?Notification.permission:await Notification.requestPermission();
@@ -1341,6 +1353,7 @@ function ebNoticeSync(){
  ebNoticeCheck();
 }
 function ebNoticeOpen(route){if(!cloudReady||guestMode)return;if(!['首頁','團隊通訊','出勤管理','個人資料'].includes(route))return;page=route;view='';modal=null;if(route==='個人資料')profileTab=cloudAdmin?'團隊管理':'個人資料';if(route==='團隊通訊')ebSystem.unread=0;render();}
+document.addEventListener('change',e=>{const el=e.target.closest('[data-eb-notice-pref]');if(!el)return;const key=el.dataset.ebNoticePref;if(key==='enabled'||Object.hasOwn(ebNoticeTypes,key))void ebNoticeSet(key,el.checked);},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eb-notice]');if(b){e.preventDefault();e.stopImmediatePropagation();void ebNoticeEnable(b.dataset.ebNotice==='test');}},true);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='ebond-notice-open')ebNoticeOpen(e.data.route);});
 setInterval(()=>{if(cloudReady&&!guestMode){ebNoticeSync();updateReviewNotificationBadge();}},60000);
