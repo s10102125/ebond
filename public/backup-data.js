@@ -4,10 +4,14 @@ const fields={
  user:['name','role','email','phone','organization','joined','photo'],
  dogs:['id','name','age','habit','daysInterval','lastActivity','lastCompanionship','sensitivity','calming','photo','size'],
  staff:['id','name','ability','shifts','photo','status','joined','phone','email','emergency','availability','sizes','restrictions','experience','notes'],
- tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','handoffNote','handoffBy','handoffAt'],
- records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged','attentionSignal']
+ tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','handoffNote','handoffBy','handoffAt','actualCareDate'],
+ records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged','attentionSignal','actualCareDate']
 };
 function pick(item,keys){const out={};for(const key of keys)if(item[key]!==undefined)out[key]=item[key];return out;}
+function realDay(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const m=Date.parse(value+'T12:00:00Z');return Number.isFinite(m)&&new Date(m).toISOString().slice(0,10)===value;
+}
 function clean(input){
  const data=input?.format==='yibanyiban-backup'?(input.version===1?input.data:null):input;
  if(!data||typeof data!=='object'||!data.user||typeof data.user.name!=='string'||typeof data.user.role!=='string')throw Error('不是有效的一伴一伴備份資料');
@@ -28,6 +32,7 @@ function clean(input){
    }
    if(type==='tasks'&&(!['待開始','進行中','已完成','延期'].includes(out.status)||!Number.isInteger(out.minutes)||out.minutes<1||typeof out.dogId!=='string'||typeof out.staffId!=='string'||typeof out.activity!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(out.date)||(!/^([01]\d|2[0-3]):[0-5]\d$/.test(out.time)&&!['am','pm'].includes(out.shift))))throw Error('活動排程格式不正確');
    for(const [key,value] of Object.entries(out))if(!(type==='records'&&key==='handoffChanged'&&typeof value==='boolean')&&!['shifts','availability','sizes','restrictions'].includes(key)&&typeof value!=='string'&&typeof value!=='number')throw Error('備份含有不支援的欄位型態');
+   if(out.actualCareDate!==undefined&&(out.status!=='已完成'||!realDay(out.actualCareDate)))throw Error('實際照護日期格式不正確');
    if(out.photo&&!/^(https?:\/\/|\/assets\/|data:image\/(png|jpeg|webp);base64,)/.test(out.photo))throw Error('照片格式不受支援');
    return out;
   });
