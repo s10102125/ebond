@@ -1377,6 +1377,7 @@ function updateReviewNotificationBadge(){
 function paintNotificationPopover(){
  const panel=document.querySelector('#notification-popover');
  if(!panel)return;
+ const scroll=panel.scrollTop, expanded=panel.querySelector('.eb-notice-pref-details')?.open;
  const items=priorities();
  const pending=cloudAdmin?cloudApplications:[];
  panel.innerHTML='<div class="notification-popover-heading"><strong>通知中心</strong><button type="button" class="notification-popover-close" aria-label="關閉通知">×</button></div>'+
@@ -1388,6 +1389,7 @@ function paintNotificationPopover(){
  (pending.length?pending.map(p=>'<button type="button" class="eb-review-notice" data-review-jump="true"><span class="eb-notice-dot"></span><span><strong>'+safe(p.name||'新志工')+' 申請加入團隊</strong><small>待管理員審核 · 點擊前往團隊管理</small></span><span aria-hidden="true">›</span></button>').join(''):'<p class="notification-popover-empty">目前沒有待審核申請。</p>')+'</div>':'')+
  '<div class="eb-notice-section"><div class="eb-notice-title">狗狗照護提醒 <span>'+items.length+' 筆</span></div>'+
  (items.length?items.map(d=>'<div class="notification-popover-item">'+iconDog(d,true)+'<div><strong>'+safe(d.name)+'</strong><p>距上次陪伴 '+d.days+' 天，預設每 '+d.daysInterval+' 天</p></div></div>').join(''):'<p class="notification-popover-empty">所有狗狗都有適當的陪伴安排。</p>')+'</div>';
+ const details=panel.querySelector('.eb-notice-pref-details');if(details&&expanded)details.open=true;panel.scrollTop=scroll;
 }
 function toggleNotificationPopover(button){
  const existing=document.querySelector('#notification-popover');
@@ -1397,7 +1399,7 @@ function toggleNotificationPopover(button){
  panel.setAttribute('role','region');panel.setAttribute('aria-label','通知');
  document.body.appendChild(panel);
  paintNotificationPopover();
- const rect=button.getBoundingClientRect(),width=Math.min(380,window.innerWidth-24);
+ const rect=button.getBoundingClientRect(),width=Math.min(420,window.innerWidth-24);
  panel.style.width=width+'px';
  panel.style.left=Math.max(12,Math.min(rect.right-width,window.innerWidth-width-12))+'px';
  panel.style.top=Math.min(rect.bottom+10,window.innerHeight-20)+'px';
