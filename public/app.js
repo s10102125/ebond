@@ -1252,16 +1252,16 @@ function ebNoticeSupported(){return isSecureContext&&'Notification' in window&&'
 function ebNoticeKey(uid){return 'ebond-system-notices:'+uid;}
 function ebNoticeLoad(uid){try{return new Set(JSON.parse(localStorage.getItem(ebNoticeKey(uid))||'[]'));}catch{return new Set();}}
 function ebNoticeRecord(key){if(ebSystem.seen.has(key))return false;const stored=ebNoticeLoad(ebSystem.owner);if(stored.has(key)){ebSystem.seen.add(key);return false;}ebSystem.seen.add(key);stored.add(key);try{localStorage.setItem(ebNoticeKey(ebSystem.owner),JSON.stringify([...stored].slice(-1500)));}catch{}return true;}
-function ebNoticeReg(){if(!ebNoticeSupported())return Promise.resolve(null);return ebSystem.reg??=navigator.serviceWorker.register('/notification-sw.js',{scope:'/'}).then(()=>navigator.serviceWorker.ready).catch(()=>{ebSystem.reg=null;return null;});}
+function ebNoticeReg(){if(!ebNoticeSupported())return Promise.resolve(null);return ebSystem.reg??=navigator.serviceWorker.register('/notification-sw.js',{scope:'/'}).then(()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('通知服務啟動逾時')),10000))])).catch(()=>{ebSystem.reg=null;return null;});}
 function ebNoticeShow(title,body,route,tag,test=false){
  const owner=ebSystem.owner;
  if(!test&&(!owner||!cloudReady||guestMode))return;
- ebSystem.queue=ebSystem.queue.catch(()=>{}).then(async()=>{
+ return ebSystem.queue=ebSystem.queue.catch(()=>{}).then(async()=>{
   if(!test&&(owner!==ebSystem.owner||cloud?.uid!==owner||!cloudReady||guestMode))return;
   if(document.visibilityState==='visible'&&!test)notify(title+'：'+body);
-  if(!ebNoticeSupported()||Notification.permission!=='granted')return;
+  if(!ebNoticeSupported()||Notification.permission!=='granted')return false;
   const reg=await ebNoticeReg();if(!reg||(!test&&(owner!==ebSystem.owner||cloud?.uid!==owner||!cloudReady||guestMode)))return;
-  await reg.showNotification('一伴一伴｜'+title,{body,icon:'/assets/1794759674791.png',tag:'ebond-'+tag,data:{route},silent:false}).catch(()=>{if(test)notify('系統通知未送出，請確認裝置設定');});
+  try{await reg.showNotification('一伴一伴｜'+title,{body,icon:'/assets/1794759674791.png',tag:'ebond-'+tag,data:{route},silent:false,renotify:true});return true;}catch(err){console.warn('eBond system notification failed',err);return false;}
  });
 }
 function ebNoticeControls(){
@@ -1274,7 +1274,8 @@ async function ebNoticeEnable(test){
   const permission=test?Notification.permission:await Notification.requestPermission();
   if(permission!=='granted'){notify('尚未允許系統通知');paintNotificationPopover();return;}
   const reg=await ebNoticeReg();if(!reg){notify('通知服務無法啟動');return;}
-  ebNoticeShow('通知測試','已開啟裝置通知，登入期間可接收即時提醒。','首頁','test',true);
+  const ok=await ebNoticeShow('通知測試','請確認手機或電腦的系統通知列。','首頁','test-'+Date.now(),true);
+  notify(ok?'瀏覽器已接受測試通知；若通知列沒有顯示，請檢查作業系統通知及勿擾設定。':'系統通知未送出，請確認瀏覽器及裝置權限。');
  }catch{notify('無法開啟通知，請確認瀏覽器權限');}
  paintNotificationPopover();
 }
@@ -1300,13 +1301,13 @@ function ebNoticeListen(c,room,ref){
   for(const change of snap.docChanges()){
    const m=change.doc.data(),key='chat:'+room+':'+change.doc.id;
    if(change.type!=='added'||m.uid===c.uid||m.removed||change.doc.metadata.hasPendingWrites)continue;
-   if(ebNoticeRecord(key)&&!initial&&!(document.visibilityState==='visible'&&page==='團隊通訊'&&ebChat.room===room)){
+   if(ebNoticeRecord(key)&&!initial&&!(document.visibilityState==='visible'&&page==='團隊通訊'&&ebChat.room===room&&(!matchMedia('(max-width:760px)').matches||document.querySelector('#eb-chat')?.dataset.mobileView==='conversation'))){
     ebSystem.unread++;ebSystem.roomUnread.set(room,(ebSystem.roomUnread.get(room)||0)+1);updateReviewNotificationBadge();
     ebNoticeShow(room==='announcements'?'新公告':'新聊天訊息','團隊通訊有新訊息。','團隊通訊',key);
    }
   }
   initial=false;ebChatPaintRoomList();
- },()=>{});
+ },()=>{if(ebSystem.cloud===c)ebSystem.rooms.delete(room);});
  ebSystem.rooms.set(room,stop);
 }
 function ebNoticeSync(){
@@ -1330,7 +1331,7 @@ function ebNoticeSync(){
   // Do not create private conversations merely to subscribe. Listen only after the parent is readable.
   const parent=c.sdk.doc(c.fs,'teams','ebond-main','chatPrivate',pair);
   if(!ebSystem.rooms.has('parent:'+room)){
-   const stop=c.sdk.onSnapshot(parent,snap=>{if(ebSystem.cloud!==c||cloud!==c)return;if(snap.exists())ebNoticeListen(c,room,c.sdk.collection(parent,'messages'));},()=>{});
+   const stop=c.sdk.onSnapshot(parent,snap=>{if(ebSystem.cloud!==c||cloud!==c)return;if(snap.exists())ebNoticeListen(c,room,c.sdk.collection(parent,'messages'));},()=>{if(ebSystem.cloud===c)ebSystem.rooms.delete('parent:'+room);});
    ebSystem.rooms.set('parent:'+room,stop);
   }
   wanted.set(room,null);wanted.set('parent:'+room,null);
