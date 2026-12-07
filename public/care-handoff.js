@@ -55,10 +55,11 @@
       const actor = record.author ? '回報人：'+escape(record.author) : '未記錄回報人';
       const status = record.status ? ' · '+escape(record.status) : '';
       const assignee = record.assigneeName ? ' · 負責：'+escape(record.assigneeName) : '';
+      const actualDate = validDay(record.actualCareDate) ? '實際照護：'+escape(record.actualCareDate)+' · 回報：' : '';
       const note = record.note ? '<p class="eb-handoff-note">'+escape(record.note)+'</p>' :
         record.handoffChanged && record.handoffNote ? '<p class="eb-handoff-note">'+escape(record.handoffNote)+'</p>' : '';
       return '<li><article class="eb-handoff-card"><div><p class="eb-handoff-title"><strong>'+escape(names.dog(record.dogId))+
-        '</strong> · '+escape(record.activity)+status+'</p><p class="subtext">'+escape(record.date)+assignee+' · '+actor+'</p>'+note+'</div></article></li>';
+        '</strong> · '+escape(record.activity)+status+'</p><p class="subtext">'+actualDate+escape(record.date)+assignee+' · '+actor+'</p>'+note+'</div></article></li>';
     }).join('')+'</ul>' : '<p class="eb-handoff-empty">尚無回報紀錄。更新照護任務後會顯示在這裡。</p>';
     return '<section class="glass panel eb-handoff" aria-labelledby="eb-handoff-heading"><h2 id="eb-handoff-heading">交班摘要</h2>'+
       '<p class="description">先看交班留言，再確認未完成活動。交班留言處理完後，可清空並儲存。</p><div class="eb-handoff-grid">'+
