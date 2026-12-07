@@ -1396,3 +1396,88 @@ html{scrollbar-gutter:stable}
 #eb-chat-context strong{font-size:12px}#eb-chat-context span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #eb-chat-context button{border:0;background:transparent;color:inherit;font-size:22px;cursor:pointer}
 @media(max-width:760px){#eb-chat-search{width:105px}.eb-chat-menu{width:150px}.eb-chat-quote strong,.eb-chat-quote span{max-width:150px}.eb-chat-message{gap:5px}.eb-chat-actions>summary{width:24px}.eb-chat-pin button:first-child{gap:5px}}
+
+
+/* Mobile layout: seven destinations in a compact two-row dock.
+   Keep wide tables/calendars locally scrollable, never widen the page. */
+@media(max-width:760px){
+ .app,.app[data-page]{width:100%;max-width:100%;min-width:0}
+ .app>.main,.app[data-page="首頁"]>.main,.app[data-page="資料管理"]>.main,.app[data-page="個人資料"]>.main{width:100%;max-width:100%;min-width:0;margin-left:0;padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+ .app>.sidebar,.app[data-page="首頁"]>.sidebar,.app[data-page="資料管理"]>.sidebar{inset:auto 0 0;box-sizing:border-box;width:100%;height:auto;min-height:0;max-height:none;padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:0;border-radius:18px 18px 0 0}
+ .sidebar>.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,52px);gap:0;grid-column:1/-1;width:100%;padding:0}
+ .sidebar .nav-btn{height:52px;min-height:48px;min-width:0;gap:2px;justify-content:center}
+ .sidebar .nav-btn .nav-icon{width:36px;height:28px}
+ .sidebar .nav-btn .nav-icon svg,.sidebar .nav-btn[data-value="出勤管理"] .nav-icon svg{width:21px;height:21px}
+ .sidebar .nav-btn .nav-text::after{font-size:11px;line-height:14px}
+ .sidebar .nav-btn[data-value="團隊通訊"] .nav-text::after{content:"通訊"}
+ .sidebar button.user-mini{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));width:calc((100% - 20px)/4);height:52px;min-height:48px;gap:2px}
+ .sidebar button.user-mini .avatar{width:28px;height:28px}
+ .app .account-popover{bottom:calc(124px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}
+ #toast,#cloud-sync-indicator{bottom:calc(124px + env(safe-area-inset-bottom,0px))!important}
+ .app .content,.app[data-page="資料管理"] .content,.app[data-page="個人資料"] .content{width:100%;max-width:100%;box-sizing:border-box;padding:12px 14px 20px}
+ .app .topbar{height:52px;padding:0 14px}
+ .app .heading h1,.app .home-heading h1,.app[data-page="資料管理"] .heading h1,.app[data-page="個人資料"] .heading h1{font-size:25px;line-height:1.3}
+ .app .heading p:empty{display:none}
+ .app .heading,.app .home-heading{margin-bottom:14px;gap:8px}
+ .app .page-grid,.app .detail-grid,.app .split,.app .list-cards,.app .profile-layout,.app .schedule-bottom,.app .volunteer-layout,.app .form-bottom{grid-template-columns:minmax(0,1fr);gap:12px}
+ .app .content :is(.glass,.panel,.side-card,.weekly-card,.calendar-panel,.staff-identity,.profile-identity,.entity-card,.table-scroll,.calendar-scroll,.eb-month-section){min-width:0;max-width:100%;box-sizing:border-box}
+ .app .content :is(.glass,.panel,.side-card,.weekly-card,.calendar-panel){border-radius:18px}
+ .app .panel,.app .side-card,.app .calendar-panel{padding:14px}
+ .app .content h2{font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+ .app .grid-summary,.app .summary-four,.app .schedule-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ .app .metric,.app .compact-metric,.app .schedule-metric{height:auto;min-height:96px;padding:12px;overflow-wrap:anywhere}
+ .app .compact-metric-top{flex-wrap:wrap;gap:5px}
+ .app .home-grid>.glass{min-height:0;overflow:visible}
+ .app .home-grid>.glass:has(.task-table){overflow-x:auto}
+ .app .home-grid .panel-footer{min-width:0;flex-wrap:wrap}
+ .app .table-scroll,.app .calendar-scroll,.app .week-bars,.app .availability-grid{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+ .app .service-records,.app .ai-draft{overflow-x:auto}
+ .app .service-records .schedule-table{min-width:440px}
+ .app .volunteer-table{margin:0;min-width:440px;width:100%}
+ .app .volunteer-tools{flex-wrap:wrap;padding:10px 12px}
+ .app .volunteer-search-box{flex:1 1 100%;min-width:0}
+ .app .staff-identity,.app .profile-identity{flex-direction:column;align-items:stretch;gap:14px;padding:16px;margin:14px 0}
+ .app .staff-identity dl{grid-template-columns:64px minmax(0,1fr);gap:10px;width:100%}
+ .app .staff-identity dd,.app .profile-values p,.app .entity-card p{overflow-wrap:anywhere;min-width:0}
+ .app .profile-values{grid-template-columns:minmax(0,1fr)}
+ .app .entity-card>div{min-width:0}
+ .app .management-tabs,.app .tabs,.app .filter-bar{max-width:100%;flex-wrap:wrap;gap:6px}
+ .app .schedule-actions{display:flex;justify-content:flex-start;width:100%;gap:8px}
+ .app .schedule-actions .week-control{justify-content:space-between;flex:1 1 100%;min-width:0}
+ .app .schedule-actions .btn{flex:1 1 auto;min-width:0;white-space:normal}
+ .app .calendar-week{min-width:840px}
+ .app .eb-month-grid,.app .eb-month-weekdays{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ .app .eb-month-section:has(.eb-staffing-shifts) .eb-month-grid,.app .eb-month-section:has(.eb-staffing-shifts) .eb-month-weekdays{gap:3px}
+ .app .eb-month-section:has(.eb-staffing-shifts) .eb-month-stat{padding:5px 2px;min-width:0;border-radius:8px}
+ .app .eb-staffing-shifts{grid-template-columns:1fr}
+ .app .eb-month-summary>div{min-width:0;overflow-wrap:anywhere}
+ .app .eb-chat{height:calc(100dvh - 240px - env(safe-area-inset-bottom,0px));min-height:350px;max-height:none;grid-template-rows:auto minmax(0,1fr)}
+ .app .eb-chat-rooms{padding:6px 8px;max-height:112px;min-width:0;overflow:auto}
+ .app .eb-chat-room-list{min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+ .app .eb-chat-room-list button{min-height:38px;gap:6px;padding:7px 9px}
+ .app .eb-chat-room-icon{width:17px;height:17px;flex-shrink:0}
+ .app .eb-chat-avatar{width:28px;height:28px}
+ .app .eb-chat-main>header{padding:9px 10px;gap:6px;flex-wrap:wrap}
+ .app .eb-chat-main>header h2{font-size:15px;flex:1;min-width:100px}
+ .app #eb-chat-search{width:110px;font-size:16px;padding:6px 8px}
+ .app .eb-chat-messages{min-width:0;padding:10px;gap:12px;overflow-y:auto}
+ .app .eb-chat-message{max-width:100%;min-width:0}
+ .app .eb-chat-message>div{min-width:0;max-width:calc(100% - 62px)}
+ .app .eb-chat-bubble{padding:8px 11px;font-size:14px}
+ .app .eb-chat-compose{padding:8px;gap:6px}
+ .app .eb-chat-compose textarea{font-size:16px;min-height:44px;padding:9px;resize:none}
+ .app .eb-chat-compose .btn{flex:none;min-width:52px;padding:8px 10px}
+ .app .eb-chat-attach{flex:0 0 38px;width:38px;height:42px}
+ .app .eb-chat-menu{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:calc(126px + env(safe-area-inset-bottom,0px));width:auto;max-height:45dvh;overflow:auto;z-index:30}
+ .app .eb-chat-menu>button{min-height:40px}
+ .app .eb-chat-quote span,.app .eb-chat-quote strong{max-width:100%}
+ .notification-popover{left:12px!important;right:12px!important;top:58px!important;width:auto!important;max-width:none;max-height:calc(100dvh - 192px - env(safe-area-inset-bottom,0px));box-sizing:border-box;overscroll-behavior:contain}
+ .notification-popover-item{min-width:0;overflow-wrap:anywhere}
+ .modal-overlay .modal{max-width:100%;min-width:0;box-sizing:border-box}
+}
+@media(max-width:360px){
+ .app .content,.app[data-page="資料管理"] .content,.app[data-page="個人資料"] .content{padding-left:10px;padding-right:10px}
+ .app .grid-summary,.app .summary-four,.app .schedule-metrics{gap:6px}
+ .app .panel{padding:12px}
+ .app .eb-month-panel{padding:8px!important}
+}
