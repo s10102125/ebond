@@ -343,11 +343,12 @@ document.addEventListener('change',e=>{
 function legacyStatistics(){const total=db.tasks.length,done=db.tasks.filter(t=>t.status==='已完成').length,rate=total?Math.round(done/total*100):0;const assigned=db.dogs.filter(d=>db.tasks.some(t=>t.dogId===d.id&&t.date>=shift(today,-d.daysInterval+1)&&t.date<=today)).length,ratio=db.dogs.length?Math.round(assigned/db.dogs.length*100):0;const missing=db.dogs.map(d=>({...d,...dueInfo(d)})).filter(d=>d.priority);const arr=db.history||[55,62,70,68,78,81,73],points=arr.map((y,i)=>`${25+i*58},${150-y*1.3}`).join(' ');return `${title('統計資料','')}<div class="page-grid"><div class="glass panel"><h2>目前所有照護活動完成率</h2><div class="chart-row"><span>整體完成率</span><div class="progress"><span style="width:${rate}%"></span></div><strong>${rate}%</strong></div><p class="description">${done} / ${total} 項活動已完成</p></div><div class="glass panel"><h2>個別計畫達成比例</h2><div class="chart-row"><span>符合個別頻率</span><div class="progress"><span style="width:${ratio}%"></span></div><strong>${ratio}%</strong></div><p class="description">${assigned} / ${db.dogs.length} 隻狗狗在近期期限內有實際活動紀錄或完成安排（示範性統計）</p></div><div class="glass panel"><h2>照護缺口統計</h2><table class="schedule-table" style="width:100%"><thead><tr><th>狗狗</th><th>應活動頻率</th><th>未活動天數</th><th>提醒</th></tr></thead><tbody>${missing.map(d=>`<tr><td>${safe(d.name)}</td><td>每 ${d.daysInterval} 天</td><td>${d.days==null?'未記錄':d.days+' 天'}</td><td>${d.overdue?'逾期 '+d.overdue+' 天':'待安排'}</td></tr>`).join('')||'<tr><td colspan="4">目前無缺口提醒</td></tr>'}</tbody></table></div><div class="glass panel"><h2>近幾週照護活動完成率</h2><p class="description">${db.demo?'示範歷史資料（非真實統計）':'歷史週完成率（可由實際紀錄更新）'}</p><svg class="line-chart" viewBox="0 0 410 175" role="img" aria-label="近七週完成率折線圖"><path d="M25 30H386 M25 80H386 M25 130H386" stroke="#eaded9" stroke-dasharray="4 4" fill="none"/><polyline points="${points}" stroke="#ee6d4a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${arr.map((y,i)=>`<circle cx="${25+i*58}" cy="${150-y*1.3}" r="4.5" fill="#ee6d4a"/><text x="${25+i*58}" y="169" text-anchor="middle" font-size="10" fill="#7a6e6b">第${i+1}週</text>`).join('')}</svg></div></div>`}
 function legacyProfile(){const mine=db.tasks.filter(t=>(myStaffId()!==null&&t.staffId===myStaffId())&&t.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return `${title('個人資料','')}<div class="page-grid"><div class="glass panel"><h2>帳號管理</h2><form id="profile-form"><label class="field">顯示名稱<input name="name" value="${safe(db.user.name)}" required maxlength="30"></label><label class="field">角色<input name="role" value="${safe(db.user.role)}" required maxlength="30"></label><label class="field">電子郵件<input name="email" type="email" value="${safe(db.user.email)}"></label><button class="btn primary" type="submit">儲存帳號資料</button></form><p class="tiny muted" style="margin-top:15px">此版本以瀏覽器本機儲存資料，沒有真正的登入驗證。</p></div><div class="glass panel"><h2>個人任務查看</h2><p class="description">已指派給「鮪魚」的接下來活動</p>${mine.length?mine.map(t=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)"><div><strong>${safe(dog(t.dogId).name)}</strong><p class="tiny muted">${safe(t.date)} · ${safe(t.activity)}</p></div><button class="small-btn" data-action="task" data-id="${safe(t.id)}">查看</button></div>`).join(''):'<div class="empty">目前沒有指派任務</div>'}</div></div><div class="glass panel" style="margin-top:20px"><h2>本機資料管理</h2><p class="description" style="margin-bottom:16px">匯出目前資料以利備份，或匯入先前匯出的 JSON 檔。重設會清除本機異動並回復示範資料。</p><div class="toolbar">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady?button('首次上傳目前資料到雲端','cloud-upload','btn'):''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" style="display:none"></label>${button('重設示範資料','reset','btn')}</div></div>`}
 
-const ebChat={room:'team',owner:'',stop:null,rows:[],error:'',busy:false,image:'',generation:0,reply:'',edit:'',pins:[],pinStop:null,ref:null,ready:false,search:''};
 const ebChatRooms={team:'團隊聊天室'};
 function ebChatIcon(k){const paths={"team":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8\"/>","announcements":"<path d=\"m3 11 18-5v12L3 14v-3Zm4 4 2 6h3l-2-5M3 11H2v3h1\"/>","dogs":"<ellipse cx=\"5\" cy=\"9\" rx=\"2\" ry=\"3\" transform=\"rotate(-25 5 9)\"/><ellipse cx=\"10\" cy=\"5\" rx=\"2\" ry=\"3\"/><ellipse cx=\"15\" cy=\"5\" rx=\"2\" ry=\"3\"/><ellipse cx=\"20\" cy=\"9\" rx=\"2\" ry=\"3\" transform=\"rotate(25 20 9)\"/><path d=\"M12 12c-3 0-7 4-7 6 0 3 4 3 7 1 3 2 7 2 7-1 0-2-4-6-7-6Z\"/>"};return '<svg class="eb-chat-room-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[k]||'')+'</svg>';}
 function ebChatPeers(){return db.staff.filter(s=>s.authUid&&s.authUid!==cloud?.uid).map(s=>({uid:s.authUid,name:s.name})).filter((s,i,a)=>a.findIndex(x=>x.uid===s.uid)===i);}
 function ebChatName(uid){return db.staff.find(s=>s.authUid===uid)?.name||(uid===cloud?.uid?db.user.name:'團隊成員');}
+function createChat(host,initialRoom='team'){
+const ebChat={room:'team',owner:'',stop:null,rows:[],error:'',busy:false,image:'',generation:0,reply:'',edit:'',pins:[],pinStop:null,ref:null,ready:false,search:''};
 function ebChatRoomName(){return ebChatRooms[ebChat.room]||ebChatName(ebChat.room.slice(3));}
 function ebChatStop(){ebChat.generation++;if(ebChat.pinStop)ebChat.pinStop();ebChat.pinStop=null;ebChat.pins=[];ebChat.ref=null;ebChat.ready=false;ebChat.reply='';ebChat.edit='';ebChat.search='';if(ebChat.stop)ebChat.stop();ebChat.stop=null;ebChat.rows=[];ebChat.error='';ebChat.image='';ebChat.busy=false;}
 function ebChatMobileView(root,mode){
@@ -358,8 +359,7 @@ function ebChatMobileView(root,mode){
 function ebChatRoomEntry(room,name,avatar){
  return '<button type="button" data-chat-room="'+safe(room)+'" class="eb-chat-room-entry"><span class="eb-chat-room-avatar">'+avatar+'</span><span class="eb-chat-room-info"><strong>'+safe(name)+'</strong><span class="eb-chat-room-preview" data-chat-preview="'+safe(room)+'"></span></span><span class="eb-chat-room-end"><time data-chat-time="'+safe(room)+'"></time><span class="eb-chat-room-unread" data-chat-unread="'+safe(room)+'" hidden></span></span></button>';
 }
-function ebChatPaintRoomList(){
- const root=document.querySelector('#eb-chat');if(!root||root.dataset.owner!==cloud?.uid)return;
+function ebChatPaintRoomList(root=host.querySelector('#eb-chat')){if(!root||root.dataset.owner!==cloud?.uid)return;
  const info=ebSystem.previews||new Map();
  root.querySelectorAll('[data-chat-room]').forEach(b=>{
   const room=b.dataset.chatRoom,p=info.get(room),preview=b.querySelector('[data-chat-preview]'),time=b.querySelector('[data-chat-time]'),badge=b.querySelector('[data-chat-unread]');
@@ -381,8 +381,8 @@ function ebChatSummary(m){return m?.removed?'訊息已收回':(m?.text|| (m?.ima
 function ebChatQuote(m){const q=ebChat.rows.find(x=>x.id===m.replyTo);return m.replyTo?'<button type="button" class="eb-chat-quote" data-chat-jump="'+safe(m.replyTo)+'"><strong>'+safe(q?ebChatName(q.uid):'回覆訊息')+'</strong><span>'+safe(q?ebChatSummary(q):'原訊息不在目前載入範圍')+'</span></button>':'';}
 function ebChatActions(m,own){if(m.removed)return '';const action=(k,l)=>'<button type="button" data-chat-op="'+k+'" data-mid="'+safe(m.id)+'">'+l+'</button>';return '<details class="eb-chat-actions"><summary aria-label="訊息操作">⋯</summary><div class="eb-chat-menu">'+action('reply','回覆')+(ebChatCanPin()?action('pin',ebChat.pins.some(p=>p.id===m.id)?'取消釘選':'釘選'):'')+(m.text?action('copy','複製'):'')+(own&&m.text?action('edit','編輯'):'')+(own||cloudAdmin&&!ebChat.room.startsWith('dm:')?action('remove',own?'收回訊息':'移除訊息'):'')+'<div class="eb-chat-emojis">'+ebChatEmoji.map((x,i)=>action('emoji-'+i,x)).join('')+'</div></div></details>';}
 function ebChatReactions(m){const values=Object.values(m.reactions||{});return '<div class="eb-chat-reactions">'+ebChatEmoji.map((x,i)=>{const n=values.filter(v=>v===x).length;return n?'<button type="button" data-chat-op="emoji-'+i+'" data-mid="'+safe(m.id)+'" class="'+(m.reactions?.[cloud.uid]===x?'active':'')+'">'+x+' '+n+'</button>':'';}).join('')+'</div>';}
-function ebChatContext(){const root=document.querySelector('#eb-chat');if(!root)return;const m=ebChat.rows.find(x=>x.id===(ebChat.edit||ebChat.reply));const el=root.querySelector('#eb-chat-context');el.hidden=!m;if(m)el.innerHTML='<div><strong>'+(ebChat.edit?'編輯訊息':'回覆 '+safe(ebChatName(m.uid)))+'</strong><span>'+safe(ebChatSummary(m))+'</span></div><button type="button" data-chat-op="cancel" aria-label="取消">×</button>';}
-function ebChatJump(mid){const el=Array.from(document.querySelectorAll('[data-chat-message]')).find(x=>x.dataset.chatMessage===mid);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('eb-chat-highlight');setTimeout(()=>el.classList.remove('eb-chat-highlight'),1200);}else notify('原訊息不在目前載入的 100 則訊息中');}
+function ebChatContext(){const root=host.querySelector('#eb-chat');if(!root)return;const m=ebChat.rows.find(x=>x.id===(ebChat.edit||ebChat.reply));const el=root.querySelector('#eb-chat-context');el.hidden=!m;if(m)el.innerHTML='<div><strong>'+(ebChat.edit?'編輯訊息':'回覆 '+safe(ebChatName(m.uid)))+'</strong><span>'+safe(ebChatSummary(m))+'</span></div><button type="button" data-chat-op="cancel" aria-label="取消">×</button>';}
+function ebChatJump(mid){const el=Array.from(host.querySelectorAll('[data-chat-message]')).find(x=>x.dataset.chatMessage===mid);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('eb-chat-highlight');setTimeout(()=>el.classList.remove('eb-chat-highlight'),1200);}else notify('原訊息不在目前載入的 100 則訊息中');}
 async function ebChatOperate(op,mid,root){
  if(op==='cancel'){if(ebChat.edit)root.querySelector('textarea').value='';ebChat.reply='';ebChat.edit='';ebChatContext();return;}
  const m=ebChat.rows.find(x=>x.id===mid);if(!m||!cloud||!ebChat.ready||ebChat.error)return;
@@ -399,7 +399,7 @@ async function ebChatOperate(op,mid,root){
 }
 
 function ebChatPaint(scroll=false){
- const root=document.querySelector('#eb-chat');if(!root||root.dataset.owner!==cloud?.uid)return;
+ const root=host.querySelector('#eb-chat');if(!root||root.dataset.owner!==cloud?.uid)return;
  root.querySelector('#eb-chat-name').textContent=ebChatRoomName();
  root.querySelectorAll('[data-chat-room]').forEach(b=>{b.classList.toggle('active',b.dataset.chatRoom===ebChat.room);b.setAttribute('aria-pressed',String(b.dataset.chatRoom===ebChat.room));});
  const box=root.querySelector('#eb-chat-messages'),near=box.scrollHeight-box.scrollTop-box.clientHeight<100;
@@ -434,7 +434,7 @@ async function ebChatConnect(){
   ebChat.ref=ref;
   ebChat.pinStop=c.sdk.onSnapshot(c.sdk.query(c.sdk.collection(ref.parent,'pins'),c.sdk.orderBy('createdAt','desc'),c.sdk.limit(10)),snap=>{if(gen===ebChat.generation&&cloud===c){ebChat.pins=snap.docs.map(d=>({id:d.id,...d.data()}));ebChatPaint();}},()=>{});
   ebChat.stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(100)),snap=>{
-   if(gen!==ebChat.generation||cloud!==c||!cloudReady||!document.querySelector('#eb-chat'))return;
+   if(gen!==ebChat.generation||cloud!==c||!cloudReady||!host.querySelector('#eb-chat'))return;
    ebChat.rows=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();ebChat.error='';ebChat.ready=true;ebChatPaint();
   },()=>{if(gen===ebChat.generation){ebChat.error='聊天室無法連線，請確認 Firestore 聊天權限設定。';ebChatPaint();}});
  }catch(e){if(gen===ebChat.generation){ebChat.error='聊天室無法連線，請確認團隊權限。';ebChatPaint();}}
@@ -450,107 +450,22 @@ function ebChatOpenImage(src){
  d.addEventListener('close',()=>d.remove(),{once:true});
  document.body.appendChild(d);d.showModal();
 }
-// Keep one chat DOM and subscription across workspace navigation.
-function chatVisible(room){
- const root=document.getElementById('eb-chat');
- return !!root&&document.visibilityState==='visible'&&room===ebChat.room&&
- (page==='團隊通訊'?!matchMedia('(max-width:760px)').matches||root.dataset.mobileView==='conversation':
- root.closest('#chatDock')?.dataset.mode==='open'&&root.dataset.mobileView==='conversation');
-}
-function dockCount(){
- const badge=document.querySelector('#chatDock output');
- if(badge){badge.hidden=!ebSystem.unread;badge.textContent=ebSystem.unread>99?'99+':String(ebSystem.unread);}
-}
-function readVisibleChat(){
- if(!chatVisible(ebChat.room)||!ebSystem.roomUnread.delete(ebChat.room))return;
- ebSystem.unread=[...ebSystem.roomUnread.values()].reduce((a,b)=>a+b,0);
- ebChatPaintRoomList();updateReviewNotificationBadge();
-}
-document.addEventListener('visibilitychange',readVisibleChat);
-function syncChatDock(shell,old){
- let dock=shell.querySelector('#chatDock');
- if(!cloudReady||!cloud||guestMode||!signedInAccount){dock?.remove();return;}
- if(dock&&dock.dataset.owner!==cloud.uid){dock.remove();dock=null;}
- if(!dock){
-  dock=document.createElement('div');dock.id='chatDock';dock.dataset.owner=cloud.uid;dock.dataset.mode='closed';
-  dock.innerHTML=`<style>
-  #chatDock{position:fixed;right:22px;bottom:22px;z-index:85;color:#624b47}
-  #chatDock[hidden],#chatDock [hidden],#chatDock:not([data-mode=open]) .cd-window,#chatDock[data-mode=open] .cd-toggle{display:none!important}
-  #chatDock .cd-window{display:flex;flex-direction:column;width:min(378px,calc(100vw - 24px));height:min(554px,calc(100dvh - 56px));background:#fffdfb;border:1px solid #fff;border-radius:22px;box-shadow:0 12px 50px #50302d30;overflow:hidden}
-  #chatDock .cd-bar{display:flex;align-items:center;gap:4px;padding:7px 12px;background:#fcecef;border-bottom:1px solid #f4dce0}
-  #chatDock .cd-bar strong{flex:1;padding-left:6px;font-size:15px}
-  #chatDock .cd-bar button,#chatDock .cd-toggle{border:0;display:grid;place-items:center;cursor:pointer}
-  #chatDock .cd-bar button{width:34px;height:34px;background:transparent;color:#724b52;border-radius:50%;font-size:21px}
-  #chatDock .cd-bar button:hover{background:white}
-  #chatDock .cd-toggle{position:relative;width:54px;height:54px;border-radius:50%;background:#ab5166;color:white;box-shadow:0 5px 20px #8d374642}
-  #chatDock[data-mode=mini] .cd-toggle{display:flex;width:auto;max-width:230px;gap:8px;padding:0 16px;border-radius:28px}
-  #chatDock .cd-toggle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #chatDock:not([data-mode=mini]) .cd-toggle span{display:none}
-  #chatDock output{position:absolute;top:-5px;right:-4px;background:#bd303b;border:2px solid white;border-radius:30px;font:bold 12px/20px sans-serif;min-width:24px;padding:0 3px}
-  @media(max-width:760px){
-  .app:has(#chatDock #eb-chat[data-mobile-view=conversation])>.sidebar,.app:has(#chatDock #eb-chat[data-mobile-view=conversation]) .topbar{visibility:visible}
-  body:has(#chatDock #eb-chat[data-mobile-view=conversation]):not(:has(dialog[open],.modal-overlay)){overflow-y:auto}
-  }
-  #chatDock #eb-chat{position:relative!important;inset:auto!important;display:flex!important;flex:1;min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;border:none;border-radius:0;overflow:hidden;width:100%}
-  #chatDock #eb-chat[data-mobile-view=list] .eb-chat-main,#chatDock #eb-chat[data-mobile-view=conversation] .eb-chat-rooms{display:none!important}
-  #chatDock #eb-chat .eb-chat-rooms{width:100%;overflow:auto;max-height:none;background:#fffdfb;border:none}
-  #chatDock .eb-chat-list-heading{display:none}
-  #chatDock #eb-chat .eb-chat-main{width:100%;min-height:0}
-  #chatDock #eb-chat-back{display:grid;place-items:center;background:transparent;border:0;color:inherit;cursor:pointer}
-  #chatDock .eb-chat-main>header,#chatDock .eb-chat-compose{padding:9px;gap:6px}
-  #chatDock .eb-chat-messages{padding:12px;min-height:0}
-  #chatDock #eb-chat-search{max-width:135px}
-  @media(max-width:760px){#chatDock{bottom:calc(82px + env(safe-area-inset-bottom));right:12px}#chatDock .cd-window{height:min(560px,calc(100dvh - 112px - env(safe-area-inset-bottom)))}}
-  </style>
-  <button type="button" class="cd-toggle" aria-label="開啟聊天室" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 18a9 9 0 1 1 5 3H3zM8 10h8m-8 4h5"/></svg><span></span><output hidden></output></button>
-  <section class="cd-window" aria-label="浮動聊天室"><div class="cd-bar"><strong>聊天室</strong><button type="button" data-action="goto" data-value="團隊通訊" aria-label="全頁開啟" title="全頁開啟">↗</button><button type="button" data-dock="mini" aria-label="縮小聊天室" title="縮小">−</button><button type="button" data-dock="closed" aria-label="關閉聊天室" title="關閉">×</button></div></section>`;
-  shell.append(dock);
-  const toggle=dock.querySelector('.cd-toggle');
-  function mode(next){
-   let root=dock.querySelector('#eb-chat');
-   if(next==='open'&&!root){
-    if(!cloudReady||guestMode||cloud?.uid!==dock.dataset.owner)return;
-    const box=document.createElement('div');box.innerHTML=ebChatPage();
-    root=box.querySelector('#eb-chat');if(!root)return;
-    dock.querySelector('.cd-window').append(root);ebChatMount();
-   }
-   dock.dataset.mode=next;
-   toggle.setAttribute('aria-expanded',String(next==='open'));
-   if(next==='closed')ebChatMobileView(root,'list');
-   if(next==='open'){
-    readVisibleChat();ebChatPaintRoomList();
-    if(root.dataset.mobileView==='conversation')ebChatPaint(true);
-    dock.querySelector('[data-dock=mini]').focus();
-   }else{
-    toggle.querySelector('span').textContent=root.dataset.mobileView==='conversation'?ebChatRoomName():'聊天室';
-    toggle.focus();
-   }
-  }
-  toggle.onclick=()=>mode('open');
-  dock.querySelectorAll('[data-dock]').forEach(b=>b.onclick=()=>mode(b.dataset.dock));
-  dock.addEventListener('keydown',e=>{if(e.key==='Escape'&&dock.dataset.mode==='open')mode('mini');});
- }
- dock.hidden=page==='團隊通訊';
- if(old&&old.dataset.owner===cloud.uid){
-  if(dock.hidden){
-   const full=shell.querySelector('.content #eb-chat');
-   if(full&&full!==old)full.replaceWith(old);
-  }else if(!dock.contains(old))dock.querySelector('.cd-window').append(old);
- }
- dockCount();
-}
-
 function ebChatMount(){
- const root=document.querySelector('#eb-chat');
+ const root=host.querySelector('#eb-chat');
  if(!root||!cloudReady||!cloud||guestMode){if(ebChat.owner){ebChatStop();ebChat.owner='';ebChat.room='team';}return;}
- if(ebChat.owner!==cloud.uid){ebChatStop();ebChat.owner=cloud.uid;ebChat.room='team';}
- if(root.dataset.mounted)return;const drafts=new Map();root.dataset.mounted='1';ebChatMobileView(root,'list');ebChatPaintRoomList();
+ if(ebChat.owner!==cloud.uid){ebChatStop();ebChat.owner=cloud.uid;ebChat.room=initialRoom;}
+ if(root.dataset.mounted)return;const drafts=new Map();root.draftsByRoom=drafts;root.dataset.mounted='1';ebChatMobileView(root,'list');ebChatPaintRoomList();
  root.querySelector('#eb-chat-room-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();root.querySelectorAll('[data-chat-room]').forEach(b=>b.hidden=!!q&&!b.textContent.toLowerCase().includes(q));});
  root.querySelector('#eb-chat-search-toggle').addEventListener('click',()=>{root.classList.toggle('eb-chat-searching');const input=root.querySelector('#eb-chat-search');if(root.classList.contains('eb-chat-searching'))input.focus();else{input.value='';ebChat.search='';ebChatPaint();}});
  let pressTimer=null,pressX=0,pressY=0;const cancelPress=()=>{clearTimeout(pressTimer);pressTimer=null;};root.addEventListener('pointerdown',e=>{cancelPress();const m=e.target.closest('.eb-chat-bubble');if(!m||e.pointerType==='mouse'||e.target.closest('button,a'))return;pressX=e.clientX;pressY=e.clientY;pressTimer=setTimeout(()=>{const details=m.closest('.eb-chat-message')?.querySelector('.eb-chat-actions');if(details){root.querySelectorAll('.eb-chat-actions[open]').forEach(d=>d.removeAttribute('open'));details.open=true;}},550);});root.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-pressX)>10||Math.abs(e.clientY-pressY)>10)cancelPress();});['pointerup','pointercancel'].forEach(type=>root.addEventListener(type,cancelPress));
  root.querySelector('#eb-chat-search').addEventListener('input',e=>{ebChat.search=e.target.value.trim();ebChatPaint();});
  root.addEventListener('click',e=>{const image=e.target.closest('.eb-chat-image-open');if(image){e.preventDefault();ebChatOpenImage(image.querySelector('img').src);return;}if(e.target.closest('#eb-chat-back')){ebChatMobileView(root,'list');root.classList.remove('eb-chat-searching');root.querySelector('textarea').blur();ebChatPaintRoomList();return;}const unpin=e.target.closest('[data-chat-unpin]');if(unpin&&ebChatCanPin()&&ebChat.ref&&ebChat.ready){const c=cloud;void c.sdk.deleteDoc(c.sdk.doc(c.sdk.collection(ebChat.ref.parent,'pins'),unpin.dataset.chatUnpin)).catch(()=>notify('取消釘選失敗'));return;}const op=e.target.closest('[data-chat-op]');if(op){op.closest('details')?.removeAttribute('open');void ebChatOperate(op.dataset.chatOp,op.dataset.mid,root);return;}const jump=e.target.closest('[data-chat-jump]');if(jump){ebChatJump(jump.dataset.chatJump);return;}const b=e.target.closest('[data-chat-room]');if(b){ebChatMobileView(root,'conversation');root.classList.remove('eb-chat-searching');if(ebChat.room===b.dataset.chatRoom){readVisibleChat();ebChatPaint(true);return;}
- if(!ebChat.edit)drafts.set(ebChat.room,root.querySelector('textarea').value);
+ if(!ebChat.edit){
+ const text=root.querySelector('textarea').value;
+ drafts.set(ebChat.room,text);
+ const win=chatWindows.get(ebChat.room);
+ if(host===document&&win&&!win.api.state.edit)win.root.querySelector('textarea').value=text;
+ }
  ebChat.room=b.dataset.chatRoom;readVisibleChat();ebChatPaintRoomList();root.querySelector('textarea').value=drafts.get(ebChat.room)||'';root.querySelector('#eb-chat-search').value='';root.querySelector('#eb-chat-context').hidden=true;root.querySelector('#eb-chat-preview').hidden=true;void ebChatConnect();}else if(e.target.closest('#eb-chat-retry'))void ebChatConnect();else if(e.target.closest('#eb-chat-remove-image')){ebChat.image='';root.querySelector('#eb-chat-preview').hidden=true;}});
  root.querySelector('#eb-chat-file').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -577,6 +492,160 @@ function ebChatMount(){
  void ebChatConnect();
 }
 
+return {state:ebChat,page:ebChatPage,list:ebChatPaintRoomList,name:ebChatRoomName,stop:ebChatStop,mount:ebChatMount,paint:ebChatPaint};
+}
+const fullChat=createChat(document), chatWindows=new Map();
+let dockOwner='',dockRoot=null,activeFull='',sequence=0;
+const ebChatPage=fullChat.page;
+function ebChatStop(){
+ fullChat.stop();fullChat.state.owner='';activeFull='';
+ for(const win of chatWindows.values())win.api.stop();
+ chatWindows.clear();dockRoot?.remove();dockRoot=null;dockOwner='';
+}
+function ebChatPaintRoomList(){
+ fullChat.list();
+ if(dockRoot)fullChat.list(dockRoot);
+ dockCount();
+}
+function chatVisible(room){
+ if(document.visibilityState!=='visible')return false;
+ if(page==='團隊通訊')return fullChat.state.room===room&&!!document.querySelector('#eb-chat')&&
+ (!matchMedia('(max-width:760px)').matches||document.querySelector('#eb-chat').dataset.mobileView==='conversation');
+ return !!dockRoot?.isConnected&&!dockRoot.hidden&&chatWindows.get(room)?.node.hidden===false;
+}
+function readVisibleChat(){
+ let changed=false;
+ for(const room of ebSystem.roomUnread.keys())if(chatVisible(room)){ebSystem.roomUnread.delete(room);changed=true;}
+ if(changed){
+  ebSystem.unread=[...ebSystem.roomUnread.values()].reduce((a,b)=>a+b,0);
+  ebChatPaintRoomList();updateReviewNotificationBadge();
+ }
+}
+document.addEventListener('visibilitychange',readVisibleChat);
+function dockCount(){
+ if(!dockRoot)return;
+ const badge=dockRoot.querySelector('output');
+ badge.hidden=!ebSystem.unread;badge.textContent=ebSystem.unread>99?'99+':String(ebSystem.unread);
+ for(const [room,w] of chatWindows){
+  const n=ebSystem.roomUnread.get(room)||0;
+  w.chip.textContent=w.api.name()+(n?' · '+n:'');
+ }
+}
+function fitWindows(){
+ if(!dockRoot)return;
+ const width=innerWidth,capacity=width<780?1:Math.max(1,Math.floor((width-92)/362));
+ const opened=[...chatWindows.values()].filter(w=>!w.node.hidden).sort((a,b)=>b.order-a.order);
+ for(const w of opened.slice(capacity)){w.node.hidden=true;w.chip.hidden=false;}
+}
+window.addEventListener('resize',fitWindows);
+function showRoom(room){
+ if(!dockRoot||!cloudReady||cloud?.uid!==dockOwner)return;
+ dockRoot.querySelector('.cd-list').hidden=true;
+ let w=chatWindows.get(room);
+ if(!w){
+  const node=document.createElement('section'),chip=document.createElement('button');
+  node.className='cd-chat';chip.type='button';chip.className='cd-chip';
+  dockRoot.querySelector('.cd-row').append(node);dockRoot.querySelector('.cd-tray').append(chip);
+  const shadow=node.attachShadow({mode:'open'}),api=createChat(shadow,room);
+  const box=document.createElement('div');box.innerHTML=api.page();
+  const root=box.querySelector('#eb-chat');
+  shadow.innerHTML=`<link rel="stylesheet" href="/styles.css"><style>
+   :host{display:flex;flex-direction:column;overflow:hidden;color:#624b47}
+   *{box-sizing:border-box}
+   .tools{display:flex;align-items:center;padding:6px 10px;background:#fcebef;gap:4px}
+   .tools strong{flex:1;font-size:14px;padding-left:6px}
+   .tools button{border:0;background:transparent;color:#834553;font-size:21px;cursor:pointer;border-radius:50%;width:34px;height:34px}
+   .tools button:hover{background:white}
+   #eb-chat{display:flex;position:relative;min-height:0;flex:1;width:100%;height:auto;overflow:hidden;border:none;border-radius:0;margin:0;padding:0}
+   #eb-chat .eb-chat-rooms,#eb-chat-back,[hidden]{display:none!important}
+   #eb-chat .eb-chat-main{display:flex;width:100%;min-height:0}
+   #eb-chat .eb-chat-main>header,#eb-chat .eb-chat-compose{padding:9px;gap:6px}
+   #eb-chat .eb-chat-messages{padding:12px;min-height:0;overflow:auto}
+   #eb-chat-search{max-width:126px}
+   #eb-chat textarea{min-width:0;flex:1}
+   #eb-chat .eb-chat-menu{max-width:290px}
+  </style><div class="tools"><strong>團隊通訊</strong><button type="button" aria-label="全頁開啟" title="全頁開啟">↗</button><button type="button" aria-label="縮小聊天室" title="縮小">−</button><button type="button" aria-label="關閉聊天室" title="關閉">×</button></div>`;
+  shadow.append(root);
+  w={node,chip,api,root,order:0};chatWindows.set(room,w);
+  api.mount();root.dataset.mobileView='conversation';
+  node.setAttribute('aria-label',api.name());
+  chip.onclick=()=>showRoom(room);
+  const [expand,mini,close]=shadow.querySelectorAll('.tools button');
+  expand.onclick=()=>{activeFull=room;page='團隊通訊';view='';render();};
+  mini.onclick=()=>{node.hidden=true;chip.hidden=false;dockCount();chip.focus();};
+  close.onclick=()=>{api.stop();node.remove();chip.remove();chatWindows.delete(room);dockRoot.querySelector('.cd-toggle').focus();};
+  shadow.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();mini.click();}});
+  node.addEventListener('pointerdown',()=>w.order=++sequence);
+ }
+ w.order=++sequence;w.node.hidden=false;w.chip.hidden=true;
+ fitWindows();readVisibleChat();dockCount();w.api.paint(true);
+ if(innerWidth>=780)w.root.querySelector('textarea').focus({preventScroll:true});
+}
+function syncChatDock(shell,old){
+ if(!cloudReady||!cloud||guestMode||!signedInAccount){ebChatStop();return;}
+ if(dockRoot&&(dockOwner!==cloud.uid||!dockRoot.isConnected))ebChatStop();
+ if(!dockRoot){
+  dockOwner=cloud.uid;
+  const dock=dockRoot=document.createElement('div');dock.id='chatDock';
+  dock.innerHTML=`<style>
+  #chatDock{position:fixed;right:16px;bottom:16px;z-index:85;color:#624b47;display:flex;gap:12px;align-items:flex-end;pointer-events:none}
+  #chatDock[hidden],#chatDock [hidden]{display:none!important}
+  #chatDock .cd-chat,#chatDock button,#chatDock .cd-list,#chatDock .cd-tray{pointer-events:auto}
+  #chatDock .cd-row,#chatDock .cd-tray{display:flex;gap:12px;flex-direction:row-reverse}
+  #chatDock .cd-chat,#chatDock .cd-list{width:350px;height:min(540px,calc(100dvh - 100px));background:#fffdfb;box-shadow:0 10px 42px #50302d35;border:1px solid white;border-radius:20px;overflow:hidden}
+  #chatDock .cd-list{position:absolute;bottom:66px;right:0;z-index:2;height:auto;max-height:calc(100dvh - 112px);overflow:auto;padding:16px}
+  #chatDock .cd-list input{width:100%}
+  #chatDock .cd-tray{position:absolute;right:0;bottom:calc(100% + 8px);max-width:calc(100vw - 32px);overflow:auto;padding:3px;gap:6px}
+  #chatDock .cd-chip{background:#fff4f6;border:1px solid #e7c5cb;color:#77384b;white-space:nowrap;border-radius:24px;padding:9px 15px;cursor:pointer}
+  #chatDock .cd-toggle{position:relative;display:grid;place-items:center;border:0;width:52px;height:52px;border-radius:50%;background:#ab5166;color:white;box-shadow:0 5px 20px #8d374642;cursor:pointer}
+  #chatDock output{position:absolute;top:-5px;right:-4px;background:#bd303b;border:2px solid white;border-radius:30px;font:bold 12px/20px sans-serif;min-width:24px;padding:0 3px}
+  @media(max-width:779px){
+   #chatDock{bottom:calc(82px + env(safe-area-inset-bottom));right:12px}
+   #chatDock .cd-chat,#chatDock .cd-list{position:absolute;bottom:60px;right:0;width:min(350px,calc(100vw - 24px));height:min(500px,calc(100dvh - 208px - env(safe-area-inset-bottom)))}
+   #chatDock .cd-tray{right:56px;bottom:4px;max-width:calc(100vw - 86px)}
+  }</style>
+  <div class="cd-row"></div><div class="cd-tray"></div>
+  <button class="cd-toggle" type="button" aria-label="聊天室清單" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 18a9 9 0 1 1 5 3H3zM8 10h8m-8 4h5"/></svg><output hidden></output></button>
+  <section class="cd-list" hidden aria-label="聊天室清單"></section>`;
+  shell.append(dock);dock.dataset.owner=cloud.uid;
+  const toggle=dock.querySelector('.cd-toggle'),list=dock.querySelector('.cd-list');
+  toggle.onclick=()=>{
+   list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));
+   if(list.hidden)return;
+   const temp=document.createElement('div');temp.innerHTML=fullChat.page();
+   list.innerHTML=temp.querySelector('.eb-chat-rooms').innerHTML;
+   list.querySelector('input').oninput=e=>{const q=e.target.value.trim().toLowerCase();list.querySelectorAll('[data-chat-room]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q));};
+   ebChatPaintRoomList();
+  };
+  list.onclick=e=>{const b=e.target.closest('[data-chat-room]');if(b){toggle.setAttribute('aria-expanded','false');showRoom(b.dataset.chatRoom);}};
+ }
+ dockRoot.hidden=page==='團隊通訊';
+ if(old&&!old.isConnected&&old.dataset.owner===cloud.uid){
+  const w=chatWindows.get(fullChat.state.room);
+  if(w&&!fullChat.state.edit&&!w.api.state.edit)w.root.querySelector('textarea').value=old.querySelector('textarea').value;
+  fullChat.stop();fullChat.state.owner='';
+ }
+ if(dockRoot.hidden){
+  const root=shell.querySelector('#eb-chat');
+  const entering=root&&!root.dataset.mounted;
+  fullChat.mount();
+  if(entering){
+   root.querySelectorAll('[data-chat-room]').forEach(btn=>{
+    const win=chatWindows.get(btn.dataset.chatRoom);
+    if(win&&!win.api.state.edit)root.draftsByRoom.set(btn.dataset.chatRoom,win.root.querySelector('textarea').value);
+   });
+   root.querySelector('textarea').value=root.draftsByRoom.get(fullChat.state.room)||'';
+  }
+  if(activeFull&&root){
+   
+   const target=Array.from(root.querySelectorAll('[data-chat-room]')).find(b=>b.dataset.chatRoom===activeFull);
+   target?.click();
+   
+   activeFull='';
+  }
+ }
+ dockCount();
+}
 const pages={'團隊通訊':ebChatPage,'首頁':home,'資料管理':manager,'一週照護排程':scheduling,'照護紀錄':records,'統計資料':statistics,'個人資料':profile,'出勤管理':attendancePage};
 function legacyRender(){document.querySelector('#app').innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><a href="#" class="brand-line brand-home-link" data-action="goto" data-value="首頁" aria-label="一伴一伴，返回首頁"><span class="brand-mark"><img src="/assets/1794759674791.png" alt="一伴一伴 Logo"></span><span class="brand-word">一伴一伴</span></a><div class="tagline">讓每一份陪伴，都被看見</div></div><div class="nav-label">照護工作台</div><nav class="nav" aria-label="主要導覽">${navs.map(([name,icon])=>`<button class="nav-btn ${page===name?'active':''}" data-action="goto" data-value="${name}" title="${name}"><span class="nav-icon">${icon}</span><span class="nav-text">${name}</span></button>`).join('')}</nav><div class="user-mini"><div class="avatar">${safe((db.user.name||'照').slice(0,1))}</div><div class="user-name"><strong>${safe(db.user.name)}</strong><div class="subtext">${safe(db.user.role)}</div></div></div></aside><main class="main"><div class="topbar"><span>工作台　/　${safe(page)}</span><button class="bell" data-action="notifications" aria-label="通知">♧</button></div><section class="content">${pages[page]()}</section></main></div>${modal?modalMarkup():''}`}
 function input(name,label,value='',type='text',attrs=''){return `<label class="field">${label}<input name="${name}" type="${type}" value="${safe(value)}" ${attrs}></label>`}
@@ -1162,7 +1231,6 @@ function render(){
  const content=document.querySelector('.content'), html=pages[page]();
  if(!(page==='團隊通訊'&&content.querySelector('#eb-chat')?.dataset.owner===cloud?.uid&&cloudReady&&!guestMode)&&content.innerHTML!==html){content.innerHTML=html;if(key!==lastView&&!keyboardInput){content.animate(reduceMotion.matches?[{opacity:.6},{opacity:1}]:[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(0.23,1,0.32,1)'});}}
  syncChatDock(shell,oldChat);
- ebChatMount();
  ebNoticeSync();
  readVisibleChat();
  updateReviewNotificationBadge();
@@ -1633,7 +1701,7 @@ let developerMode=false, publicWorkbench=false;
 function enterGuest(isPublic=false,demoOutcome=''){
  publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;
  ebNoticeStop();++cloudSession;if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
- cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
+ ebChatStop();cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
  guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'測試志工'}];
  db=structuredClone(demo);db.user={name:isPublic?'訪客':'開發者',role:'測試管理員',email:''};normalize();
  scope=isPublic?'全所任務':'我的任務'; filter='全部'; weekOffset=0;
