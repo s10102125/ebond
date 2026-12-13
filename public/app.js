@@ -372,7 +372,7 @@ function ebChatPage(){
  if(guestMode)return title('團隊通訊','')+'<div class="glass panel">請使用正式團隊帳號登入，才能使用聊天室。</div>';
  if(!cloudReady||!cloud)return title('團隊通訊','')+'<div class="glass panel">尚未連線，請確認登入與雲端同步狀態。</div>';
  const peers=ebChatPeers();
- return title('團隊通訊','')+'<section class="glass eb-chat" id="eb-chat" data-owner="'+safe(cloud.uid)+'"><aside class="eb-chat-rooms"><div class="eb-chat-list-heading"><h2>聊天室</h2></div><label class="eb-chat-list-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="eb-chat-room-search" type="search" placeholder="搜尋聊天室" aria-label="搜尋聊天室"></label><div class="eb-chat-room-list">'+Object.entries(ebChatRooms).map(([k,v])=>ebChatRoomEntry(k,v,ebChatIcon(k))).join('')+'</div><h3>私人訊息</h3><div class="eb-chat-room-list">'+peers.map(p=>ebChatRoomEntry('dm:'+p.uid,p.name,safe(p.name.slice(0,1)))).join('')+(peers.length?'':'<p>尚無其他已綁定成員</p>')+'</div></aside><div class="eb-chat-main"><header><button type="button" id="eb-chat-back" aria-label="返回聊天室清單"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 id="eb-chat-name"></h2><div class="eb-chat-header-actions"><button type="button" id="eb-chat-search-toggle" aria-label="搜尋訊息"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input id="eb-chat-search" type="search" placeholder="搜尋訊息" aria-label="搜尋最近訊息"><button type="button" class="btn" id="eb-chat-retry" hidden>重新連線</button></div></header><div id="eb-chat-pins" hidden></div><div class="eb-chat-messages" id="eb-chat-messages" role="log" aria-live="polite"></div><div id="eb-chat-context" hidden></div><div id="eb-chat-preview" hidden></div><form id="eb-chat-form" class="eb-chat-compose"><label class="eb-chat-attach" title="加入圖片">＋<input type="file" accept="image/jpeg,image/png,image/webp" id="eb-chat-file" aria-label="加入圖片"></label><textarea name="message" rows="1" maxlength="1500" placeholder="輸入訊息…" aria-label="訊息"></textarea><button class="btn yellow eb-chat-send" type="submit" aria-label="傳送"><span>傳送</span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><p id="eb-chat-status" role="status"></p></div></section>';
+ return title('團隊通訊','')+'<section class="glass eb-chat" id="eb-chat" data-owner="'+safe(cloud.uid)+'"><style>#eb-chat #eb-chat-search-toggle{display:grid;place-items:center;background:transparent;border:0;color:#734959;cursor:pointer;padding:5px;width:34px;height:34px;border-radius:50%;flex:none}#eb-chat #eb-chat-search-toggle:is(:hover,[aria-expanded=true]){background:#fae9ee}#eb-chat:not(.eb-chat-searching) #eb-chat-search{display:none!important}#eb-chat.eb-chat-searching #eb-chat-search{display:block;min-width:0}#eb-chat.eb-chat-searching #eb-chat-name{display:none}#eb-chat.eb-chat-searching .eb-chat-header-actions{display:flex;flex:1;min-width:0}</style><aside class="eb-chat-rooms"><div class="eb-chat-list-heading"><h2>聊天室</h2></div><label class="eb-chat-list-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="eb-chat-room-search" type="search" placeholder="搜尋聊天室" aria-label="搜尋聊天室"></label><div class="eb-chat-room-list">'+Object.entries(ebChatRooms).map(([k,v])=>ebChatRoomEntry(k,v,ebChatIcon(k))).join('')+'</div><h3>私人訊息</h3><div class="eb-chat-room-list">'+peers.map(p=>ebChatRoomEntry('dm:'+p.uid,p.name,safe(p.name.slice(0,1)))).join('')+(peers.length?'':'<p>尚無其他已綁定成員</p>')+'</div></aside><div class="eb-chat-main"><header><button type="button" id="eb-chat-back" aria-label="返回聊天室清單"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 id="eb-chat-name"></h2><div class="eb-chat-header-actions"><button type="button" id="eb-chat-search-toggle" aria-expanded="false" aria-controls="eb-chat-search" aria-label="搜尋訊息"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input id="eb-chat-search" type="search" placeholder="搜尋訊息" aria-label="搜尋最近訊息"><button type="button" class="btn" id="eb-chat-retry" hidden>重新連線</button></div></header><div id="eb-chat-pins" hidden></div><div class="eb-chat-messages" id="eb-chat-messages" role="log" aria-live="polite"></div><div id="eb-chat-context" hidden></div><div id="eb-chat-preview" hidden></div><form id="eb-chat-form" class="eb-chat-compose"><label class="eb-chat-attach" title="加入圖片">＋<input type="file" accept="image/jpeg,image/png,image/webp" id="eb-chat-file" aria-label="加入圖片"></label><textarea name="message" rows="1" maxlength="1500" placeholder="輸入訊息…" aria-label="訊息"></textarea><button class="btn yellow eb-chat-send" type="submit" aria-label="傳送"><span>傳送</span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><p id="eb-chat-status" role="status"></p></div></section>';
 }
 
 const ebChatEmoji=['👍','❤️','😊','🎉','🙏','🐾'];
@@ -456,10 +456,19 @@ function ebChatMount(){
  if(ebChat.owner!==cloud.uid){ebChatStop();ebChat.owner=cloud.uid;ebChat.room=initialRoom;}
  if(root.dataset.mounted)return;const drafts=new Map();root.draftsByRoom=drafts;root.dataset.mounted='1';ebChatMobileView(root,'list');ebChatPaintRoomList();
  root.querySelector('#eb-chat-room-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();root.querySelectorAll('[data-chat-room]').forEach(b=>b.hidden=!!q&&!b.textContent.toLowerCase().includes(q));});
- root.querySelector('#eb-chat-search-toggle').addEventListener('click',()=>{root.classList.toggle('eb-chat-searching');const input=root.querySelector('#eb-chat-search');if(root.classList.contains('eb-chat-searching'))input.focus();else{input.value='';ebChat.search='';ebChatPaint();}});
+ const searchToggle=root.querySelector('#eb-chat-search-toggle'),searchInput=root.querySelector('#eb-chat-search');
+ function setSearch(open){
+  root.classList.toggle('eb-chat-searching',open);
+  searchToggle.setAttribute('aria-expanded',String(open));
+  searchToggle.setAttribute('aria-label',open?'關閉搜尋':'搜尋訊息');
+  if(open)searchInput.focus();
+  else{searchInput.value='';ebChat.search='';ebChatPaint();}
+ }
+ searchToggle.onclick=()=>setSearch(!root.classList.contains('eb-chat-searching'));
+ searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();setSearch(false);searchToggle.focus();}});
  let pressTimer=null,pressX=0,pressY=0;const cancelPress=()=>{clearTimeout(pressTimer);pressTimer=null;};root.addEventListener('pointerdown',e=>{cancelPress();const m=e.target.closest('.eb-chat-bubble');if(!m||e.pointerType==='mouse'||e.target.closest('button,a'))return;pressX=e.clientX;pressY=e.clientY;pressTimer=setTimeout(()=>{const details=m.closest('.eb-chat-message')?.querySelector('.eb-chat-actions');if(details){root.querySelectorAll('.eb-chat-actions[open]').forEach(d=>d.removeAttribute('open'));details.open=true;}},550);});root.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-pressX)>10||Math.abs(e.clientY-pressY)>10)cancelPress();});['pointerup','pointercancel'].forEach(type=>root.addEventListener(type,cancelPress));
  root.querySelector('#eb-chat-search').addEventListener('input',e=>{ebChat.search=e.target.value.trim();ebChatPaint();});
- root.addEventListener('click',e=>{const image=e.target.closest('.eb-chat-image-open');if(image){e.preventDefault();ebChatOpenImage(image.querySelector('img').src);return;}if(e.target.closest('#eb-chat-back')){ebChatMobileView(root,'list');root.classList.remove('eb-chat-searching');root.querySelector('textarea').blur();ebChatPaintRoomList();return;}const unpin=e.target.closest('[data-chat-unpin]');if(unpin&&ebChatCanPin()&&ebChat.ref&&ebChat.ready){const c=cloud;void c.sdk.deleteDoc(c.sdk.doc(c.sdk.collection(ebChat.ref.parent,'pins'),unpin.dataset.chatUnpin)).catch(()=>notify('取消釘選失敗'));return;}const op=e.target.closest('[data-chat-op]');if(op){op.closest('details')?.removeAttribute('open');void ebChatOperate(op.dataset.chatOp,op.dataset.mid,root);return;}const jump=e.target.closest('[data-chat-jump]');if(jump){ebChatJump(jump.dataset.chatJump);return;}const b=e.target.closest('[data-chat-room]');if(b){ebChatMobileView(root,'conversation');root.classList.remove('eb-chat-searching');if(ebChat.room===b.dataset.chatRoom){readVisibleChat();ebChatPaint(true);return;}
+ root.addEventListener('click',e=>{const image=e.target.closest('.eb-chat-image-open');if(image){e.preventDefault();ebChatOpenImage(image.querySelector('img').src);return;}if(e.target.closest('#eb-chat-back')){ebChatMobileView(root,'list');if(root.classList.contains('eb-chat-searching'))setSearch(false);root.querySelector('textarea').blur();ebChatPaintRoomList();return;}const unpin=e.target.closest('[data-chat-unpin]');if(unpin&&ebChatCanPin()&&ebChat.ref&&ebChat.ready){const c=cloud;void c.sdk.deleteDoc(c.sdk.doc(c.sdk.collection(ebChat.ref.parent,'pins'),unpin.dataset.chatUnpin)).catch(()=>notify('取消釘選失敗'));return;}const op=e.target.closest('[data-chat-op]');if(op){op.closest('details')?.removeAttribute('open');void ebChatOperate(op.dataset.chatOp,op.dataset.mid,root);return;}const jump=e.target.closest('[data-chat-jump]');if(jump){ebChatJump(jump.dataset.chatJump);return;}const b=e.target.closest('[data-chat-room]');if(b){ebChatMobileView(root,'conversation');if(root.classList.contains('eb-chat-searching'))setSearch(false);if(ebChat.room===b.dataset.chatRoom){readVisibleChat();ebChatPaint(true);return;}
  if(!ebChat.edit){
  const text=root.querySelector('textarea').value;
  drafts.set(ebChat.room,text);
@@ -531,7 +540,7 @@ function dockCount(){
   const name=w.api.name(),peer=room.startsWith('dm:')?db.staff.find(s=>s.authUid===room.slice(3)):null;
   const chip=w.chip,src=peer?.photo||'';
   if(chip.dataset.src!==src||chip.title!==name){
-   chip.dataset.src=src;chip.title=name;
+   chip.dataset.src=src;chip.title=name;chip.nextElementSibling.setAttribute('aria-label','關閉'+name+'視窗');
    const face=document.createElement('span');
    if(peer)face.textContent=Array.from(name||'志')[0];
    else face.innerHTML=ebChatIcon('team');
@@ -558,7 +567,12 @@ function showRoom(room){
  if(!w){
   const node=document.createElement('section'),chip=document.createElement('button');
   node.className='cd-chat';chip.type='button';chip.className='cd-chip';
-  dockRoot.querySelector('.cd-row').append(node);dockRoot.querySelector('.cd-tray').append(chip);
+  dockRoot.querySelector('.cd-row').append(node);
+  const bubble=document.createElement('div'),dismiss=document.createElement('button');
+  bubble.className='cd-bubble';
+  dismiss.type='button';dismiss.className='cd-dismiss';dismiss.textContent='×';
+  bubble.append(chip,dismiss);
+  dockRoot.querySelector('.cd-tray').append(bubble);
   const shadow=node.attachShadow({mode:'open'}),api=createChat(shadow,room);
   const box=document.createElement('div');box.innerHTML=api.page();
   const root=box.querySelector('#eb-chat');
@@ -586,7 +600,8 @@ function showRoom(room){
   const [expand,mini,close]=shadow.querySelectorAll('.tools button');
   expand.onclick=()=>{activeFull=room;page='團隊通訊';view='';render();};
   mini.onclick=()=>{node.hidden=true;chip.hidden=false;dockCount();chip.focus();};
-  close.onclick=()=>{api.stop();node.remove();chip.remove();chatWindows.delete(room);dockRoot.querySelector('.cd-toggle').focus();};
+  close.onclick=()=>{api.stop();node.remove();bubble.remove();chatWindows.delete(room);dockRoot.querySelector('.cd-toggle').focus();};
+  dismiss.onclick=close.onclick;
   shadow.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();mini.click();}});
   node.addEventListener('pointerdown',()=>w.order=++sequence);
  }
@@ -609,6 +624,12 @@ function syncChatDock(shell,old){
   #chatDock .cd-list{position:absolute;bottom:66px;right:0;z-index:2;height:auto;max-height:calc(100dvh - 112px);overflow:auto;padding:16px}
   #chatDock .cd-list input{width:100%}
   #chatDock .cd-tray{position:absolute;right:-9px;bottom:59px;flex-direction:column;max-height:calc(100dvh - 90px);overflow:auto;padding:8px 9px;gap:10px;scrollbar-width:none}
+  #chatDock .cd-bubble{position:relative;flex:none}
+  #chatDock .cd-bubble:has(.cd-chip[hidden]){display:none}
+  #chatDock .cd-dismiss{display:grid;place-items:center;position:absolute;right:-4px;top:-4px;width:21px;height:21px;transition:none;padding:0;border:1px solid #eedde1;border-radius:50%;background:white;color:#74394b;font:18px/1 Arial,sans-serif;box-shadow:0 1px 5px #50233130;cursor:pointer;opacity:0;pointer-events:none}
+  #chatDock .cd-bubble:is(:hover,:focus-within) .cd-dismiss{opacity:1;pointer-events:auto}
+  #chatDock .cd-bubble:is(:hover,:focus-within) .cd-chip b{visibility:hidden}
+  #chatDock .cd-dismiss:is(:hover,:focus-visible){background:#a9465e;color:white;border-color:#a9465e}
   #chatDock .cd-chip{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;padding:0;background:#fbe8ee;border:2px solid white;border-radius:50%;color:#843d52;box-shadow:0 2px 8px #65334926;cursor:pointer;font-size:18px;font-weight:600}
   #chatDock .cd-chip span{display:grid;place-items:center;position:absolute;inset:0;overflow:hidden;border-radius:50%}
   #chatDock .cd-chip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
