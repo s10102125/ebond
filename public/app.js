@@ -249,10 +249,23 @@ async function refreshHomeWeather(){
 function bondPanel(){
  const dogs=careReview();
  if(!dogs.length)return '';
- const reason=d=>[d.observation?'志工標記關注':'',d.overdue?'超過陪伴間隔 '+d.overdue+' 天':!d.lastCare?'尚無陪伴日期':d.days+' 天前陪伴',d.needsSchedule?'待安排':''].filter(Boolean).join(' · ');
+ const reason=d=>[d.observation?'志工標記關注':'',d.overdue?'超過陪伴間隔 '+d.overdue+' 天':!d.lastCare?'尚無陪伴日期':d.days===0?'今天已陪伴':d.days+' 天前陪伴',d.needsSchedule?'待安排':''].filter(Boolean).join(' · ');
  return `<section class="glass panel bond" style="margin-bottom:18px"><h2>今天，誰需要多一點陪伴？</h2>
- <label class="field">全所犬隻 · 優先顯示需關注的狗狗<select data-bond-select>${dogs.map(d=>`<option value="${safe(d.id)}">${safe(d.name)} ｜ ${reason(d)}</option>`).join('')}</select></label>
- <div data-bond-body>${bondBody(dogs[0])}</div></section>`;
+ <style>
+ .bond-layout{display:grid;grid-template-columns:minmax(245px,31%) minmax(0,1fr);gap:24px;margin-top:16px}
+ .bond-list{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:305px;padding:3px}
+ .bond-list button{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid transparent;background:transparent;color:inherit;text-align:left;border-radius:15px;font:inherit;cursor:pointer;flex:none}
+ .bond-list button:hover{background:#ffffff90}
+ .bond-list button[aria-pressed=true]{background:#fff1f2;border-color:#dc9ba8;color:#853c50}
+ .bond-list button:focus-visible{outline:2px solid #944357}
+ .bond-list small{display:block;margin-top:3px;line-height:1.4}
+ .bond-list .dog-avatar{flex:none}
+ .bond [data-bond-body]{min-width:0;overflow-wrap:anywhere;padding:12px 0}
+ .bond summary{cursor:pointer}
+ @media(max-width:900px){.bond-layout{grid-template-columns:minmax(0,1fr);gap:4px}.bond-list{flex-direction:row}.bond-list button{max-width:235px}.bond [data-bond-body] button{white-space:normal;height:auto;min-height:42px}}
+ </style>
+ <div class="bond-layout"><div class="bond-list" role="group" aria-label="全所犬隻，優先列出需關注的狗狗">${dogs.map((d,i)=>`<button type="button" data-bond-select="${safe(d.id)}" aria-pressed="${i===0}">${iconDog(d,true)}<span><strong>${safe(d.name)}</strong><small>${reason(d)}</small></span></button>`).join('')}</div>
+ <div data-bond-body aria-live="polite">${bondBody(dogs[0])}</div></div></section>`;
 }
 function bondHistory(d,skip){
  return db.tasks.filter(t=>t.dogId===d.id&&t.id!==skip&&window.EbondCarePriority.isCompanionship(t.activity))
@@ -273,10 +286,14 @@ function bondTools(d,draft=false){
  <p class="subtext">${guestMode?'示範模式不會呼叫 Gemini。':'點擊後會將犬隻偏好、敏感點、最近最多 6 筆陪伴筆記'+(draft?'與本次備註':'')+'送給 Gemini，請先移除個資。'}</p>
  <div role="status" data-bond-result></div></div>`;
 }
-document.addEventListener('change',e=>{
- if(!e.target.matches('[data-bond-select]'))return;
- const d=careReview().find(x=>String(x.id)===e.target.value);
- if(d)e.target.closest('.bond').querySelector('[data-bond-body]').innerHTML=bondBody(d);
+document.addEventListener('click',e=>{
+ const item=e.target.closest('[data-bond-select]');
+ if(!item||item.getAttribute('aria-pressed')==='true')return;
+ const d=careReview().find(x=>String(x.id)===item.dataset.bondSelect);
+ if(!d)return;
+ const panel=item.closest('.bond');
+ panel.querySelectorAll('[data-bond-select]').forEach(b=>b.setAttribute('aria-pressed',String(b===item)));
+ panel.querySelector('[data-bond-body]').innerHTML=bondBody(d);
 });
 document.addEventListener('click',async e=>{
  const button=e.target.closest('[data-bond-run]');
