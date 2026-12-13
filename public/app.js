@@ -246,10 +246,114 @@ async function refreshHomeWeather(){
   homeWeatherAt=Date.now();
  }finally{homeWeatherLoading=false;paintHomeWeather();}
 }
+// Use only confirmed observations for longitudinal comparisons.
+function bondSeries(d){
+ return db.tasks.filter(t=>t.dogId===d.id&&window.EbondCarePriority.isCompanionship(t.activity))
+ .map(t=>({date:window.EbondCarePriority.completionDate(t,today),person:t.staffId,activity:t.activity,
+ signal:String(t.note||'').match(/^【反應：(主動靠近|安靜休息|保持距離|主動退開|其他)】/)?.[1]}))
+ .filter(r=>r.date).sort((a,b)=>b.date.localeCompare(a.date));
+}
+function bondShift(rows){
+ const tagged=rows.filter(r=>r.signal);
+ if(tagged.length<5||tagged[1].date<shift(today,-13)||tagged[0].date===tagged[1].date)return '';
+ const first=tagged[0].signal;
+ if(first!==tagged[1].signal||tagged.slice(2,5).some(r=>r.signal===first))return '';
+ return '最近兩次都記錄「'+first+'」，先前三次未出現。請比對當時的環境與陪伴方式。';
+}
+function bondSummary(d){
+ const all=bondSeries(d), rows=all.filter(r=>r.date>=shift(today,-83)), change=bondShift(all);
+ const weeks=Array.from({length:12},(_,i)=>{
+  const start=shift(today,7*i-83),end=shift(start,6);
+  const entries=rows.filter(r=>r.signal&&r.date>=start&&r.date<=end);
+  return {start,end,entries};
+ });
+ const groups=new Map();
+ for(const r of rows.filter(r=>r.signal)){
+  if(!groups.has(r.activity))groups.set(r.activity,[]);
+  groups.get(r.activity).push(r);
+ }
+ const count=(list,s)=>list.filter(r=>r.signal===s).length;
+ const preference=(d.favoriteActivities||[]).find(k=>window.EbondCarePriority.isCompanionship(k));
+ const repeated=[...groups].filter(([k,list])=>list.length>=3&&count(list,'主動退開')===0&&count(list,'主動靠近')+count(list,'安靜休息')>=2)
+ .sort((a,b)=>b[1].length-a[1].length)[0];
+ const activity=preference||repeated?.[0]||rows[0]?.activity||'陪伴互動';
+ const due=d.lastCare?shift(d.lastCare,Math.max(1,Number(d.daysInterval)||2)):today;
+ const date=due<today||change||d.observation?today:due;
+ const scheduled=db.tasks.filter(t=>t.dogId===d.id&&t.date>=today&&window.EbondCarePriority.isCompanionship(t.activity)&&!['已完成','已取消','延期'].includes(t.status)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const candidates=scheduled&&scheduled.date<=date?[]:db.staff.filter(p=>!p.restrictions?.length&&['am','pm'].some(slot=>!validateTask({dogId:d.id,staffId:p.id,activity,date,shift:slot,minutes:15},db.tasks)))
+ .map(p=>({name:p.name,n:rows.filter(r=>r.person===p.id).length})).sort((a,b)=>b.n-a.n);
+ const match=scheduled&&scheduled.date<=date?'已安排 '+safe(scheduled.date)+' · '+safe(db.staff.find(p=>p.id===scheduled.staffId)?.name||'待確認'):
+ candidates.length?'建議人選　'+candidates.slice(0,2).map(p=>safe(p.name)+'（近 12 週陪伴 '+p.n+' 次）').join('、'):'尚無符合出勤與限制條件的人選';
+ const signals=['主動靠近','安靜休息','保持距離','主動退開','其他'];
+ const colors=['#538577','#ab7744','#9276ac','#bd566d','#888'];
+ const chart=weeks.map(({start,end,entries})=>{
+  const desc=start+' 至 '+end+'　'+signals.map(s=>s+' '+count(entries,s)).join('、');
+  return `<div title="${desc}" aria-label="${desc}" role="img" style="flex:1;min-width:0;text-align:center;font-size:12px">${entries.length||'–'}<div style="display:flex;flex-direction:column;height:56px;background:#eee8e5;border-radius:5px;overflow:hidden">${signals.map((s,i)=>'<span style="background:'+colors[i]+';height:'+100*count(entries,s)/Math.max(1,entries.length)+'%"></span>').join('')}</div></div>`;
+ }).join('');
+ return `${change?'<p role="status" style="color:#943957"><strong>互動變化提醒</strong>　'+change+'</p>':''}
+ <div style="border-left:3px solid #ce8796;padding-left:14px;margin:15px 0">
+ <strong>下次陪伴 · ${date===today?'今天':safe(date)} 評估</strong>
+ <p>${safe(tagName('activity',scheduled&&scheduled.date<=date?scheduled.activity:activity))}　${change?'先保持距離，觀察是否願意互動。':safe(d.calming||'讓牠自己決定是否靠近，記下活動前後的反應。')}</p>
+ ${!preference&&repeated&&!change&&!(scheduled&&scheduled.date<=date)?'<small>參考近 12 週同活動 '+repeated[1].length+' 筆觀察，其中 '+(count(repeated[1],'主動靠近')+count(repeated[1],'安靜休息'))+' 次主動靠近或安靜休息。</small>':''}
+ <p>${match}</p><small>依陪伴間隔和最新紀錄更新，推薦以可出勤 15 分鐘及熟悉度為準，尚未自動派班。</small></div>
+ <details><summary>近 12 週反應趨勢與活動比較 · ${rows.filter(r=>r.signal).length} 筆觀察</summary>
+ ${groups.size?`<p>每欄代表一週，數字為觀察次數，色塊為各反應占比。灰底空欄代表沒有紀錄。</p>
+ <div style="display:flex;gap:4px">${chart}</div><div style="display:flex;justify-content:space-between"><small>${weeks[0].start}</small><small>${today}</small></div>
+ <p>${signals.map((s,i)=>'<span style="color:'+colors[i]+'">●</span> '+s).join('　')}</p>
+ ${[...groups].map(([k,list])=>'<p><strong>'+safe(tagName('activity',k))+' · '+list.length+' 次</strong>　'+signals.filter(s=>count(list,s)).map(s=>s+' '+count(list,s)+' 次').join('、')+'</p>').join('')}
+ <small>反應分布僅供比較，不能據此認定活動造成情緒改變。</small>`:'<p>在陪伴回報選擇「本次觀察」，完成後就能累積趨勢。舊筆記仍可供 Gemini 解讀。</p>'}
+ </details>`;
+}
+function bondObservation(t){
+ if(!window.EbondCarePriority.isCompanionship(t.activity))return '';
+ return `<label class="field">本次觀察（選填）<select data-bond-observe><option value="">保留原筆記</option>${['主動靠近','安靜休息','保持距離','主動退開','其他'].map(x=>'<option>'+x+'</option>').join('')}<option value="-">移除觀察標記</option></select></label>`;
+}
+document.addEventListener('change',e=>{
+ if(!e.target.matches('[data-bond-observe]')||!e.target.value)return;
+ const area=e.target.form.elements.note;
+ area.value=(e.target.value==='-'?'':'【反應：'+e.target.value+'】')+area.value.replace(/^【反應：(主動靠近|安靜休息|保持距離|主動退開|其他)】/,'');
+ area.dispatchEvent(new Event('input',{bubbles:true}));
+});
+const bondWatch=new Map();
+function bondKey(d){return JSON.stringify([cloudSession,cloud?.uid,d.id]);}
+function bondRefresh(d){
+ if(guestMode||!cloudReady)return;
+ const key=bondKey(d),state=bondWatch.get(key);
+ if(!state)return;
+ queueMicrotask(()=>{
+  const box=document.querySelector('.bond [data-bond-id]');
+  if(!box||box.dataset.bondId!==String(d.id)||bondWatch.get(key)!==state||key!==bondKey(d))return;
+  const signature=JSON.stringify([bondHistory(d),d.habit,d.sensitivity,d.calming,d.favoriteActivities]);
+  const out=box.querySelector('[data-bond-result]');
+  if(state.signature===signature){out.innerHTML=state.html||'正在比對陪伴筆記…';return;}
+  if(!bondHistory(d).length){out.textContent='新增第一筆已完成的陪伴筆記後會自動分析。';return;}
+  state.signature=signature;state.html='';
+  box.querySelector('[data-bond-run]').click();
+ });
+}
+document.addEventListener('change',e=>{
+ if(!e.target.matches('[data-bond-watch]'))return;
+ const box=e.target.closest('[data-bond-id]');
+ const d=db.dogs.find(x=>String(x.id)===box.dataset.bondId);
+ if(!d)return;
+ if(e.target.checked){bondWatch.set(bondKey(d),{});bondRefresh(d);}
+ else bondWatch.delete(bondKey(d));
+});
+async function bondMedia(file){
+ if(!file)return null;
+ if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(file.type)||!file.size||file.size>6*1024*1024)throw Error('請使用 6 MB 以內的 JPG、PNG、WebP、MP4 或 WebM。');
+ const data=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result.split(',')[1]);
+  reader.onerror=()=>reject(Error('無法讀取檔案'));
+  reader.readAsDataURL(file);
+ });
+ return {mimeType:file.type,data};
+}
 function bondPanel(){
- const dogs=careReview();
+ const dogs=careReview().map(d=>({...d,change:bondShift(bondSeries(d))})).sort((a,b)=>Number(!!b.change)-Number(!!a.change));
  if(!dogs.length)return '';
- const reason=d=>[d.observation?'志工標記關注':'',d.overdue?'超過陪伴間隔 '+d.overdue+' 天':!d.lastCare?'尚無陪伴日期':d.days===0?'今天已陪伴':d.days+' 天前陪伴',d.needsSchedule?'待安排':''].filter(Boolean).join(' · ');
+ const reason=d=>[d.change?'反應有變化':'',d.observation?'志工標記關注':'',d.overdue?'超過陪伴間隔 '+d.overdue+' 天':!d.lastCare?'尚無陪伴日期':d.days===0?'今天已陪伴':d.days+' 天前陪伴',d.needsSchedule?'待安排':''].filter(Boolean).join(' · ');
  return `<section class="glass panel bond" style="margin-bottom:18px"><h2>今天，誰需要多一點陪伴？</h2>
  <style>
  .bond-layout{display:grid;grid-template-columns:minmax(245px,31%) minmax(0,1fr);gap:24px;margin-top:16px}
@@ -273,15 +377,18 @@ function bondHistory(d,skip){
  .filter(r=>r.date&&r.note).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
 }
 function bondBody(d){
+ bondRefresh(d);
  const rows=bondHistory(d);
  const task=db.tasks.find(t=>t.dogId===d.id&&t.date===today&&window.EbondCarePriority.isCompanionship(t.activity)&&!['已完成','延期','已取消'].includes(t.status));
  return `<div class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong>　上次陪伴 ${safe(d.lastCare||'未記錄')} · 每 ${safe(d.daysInterval||2)} 天一次</div>
  <p>${safe(d.calming||d.habit||'尚未記錄陪伴偏好')}${d.sensitivity?'　留意 '+safe(d.sensitivity):''}</p>
+ ${bondSummary(d)}
  <details><summary>近期陪伴筆記（${rows.length}）</summary>${rows.map(r=>'<p>'+safe(r.date)+' · '+safe(r.activity)+'　'+safe(r.note)+'</p>').join('')||'完成陪伴後，記下牠的反應，才能比較前後變化。'}</details>
  ${bondTools(d)}${task?`<button class="btn" data-action="task" data-id="${safe(task.id)}">填寫今日陪伴回報</button>`:''}`;
 }
 function bondTools(d,draft=false){
  return `<div style="margin:12px 0;overflow-wrap:anywhere" data-bond-id="${safe(d.id)}">
+ ${guestMode?'':draft?`<details><summary>加入照片或短片輔助觀察</summary><p>限 6 MB，請避開人臉與個資。按下 AI 分析才將檔案送交 Gemini，系統不保存原檔。</p><input style="max-width:100%" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" data-bond-media><button type="button" class="btn" data-bond-clear>移除檔案</button></details>`:cloudReady?`<label style="display:block;margin:10px 0"><input type="checkbox" data-bond-watch ${bondWatch.has(bondKey(d))?'checked':''}> 本頁開啟期間，查看這隻狗狗時自動將偏好與最近 6 筆筆記送給 Gemini，有更新就重新分析</label>`:''}
  <button type="button" class="btn primary" data-bond-run>${guestMode?'預覽陪伴提示（本機規則）':draft?'AI 整理觀察與交班建議':'AI 分析行為變化與陪伴方式'}</button>
  <p class="subtext">${guestMode?'示範模式不會呼叫 Gemini。':'點擊後會將犬隻偏好、敏感點、最近最多 6 筆陪伴筆記'+(draft?'與本次備註':'')+'送給 Gemini，請先移除個資。'}</p>
  <div role="status" data-bond-result></div></div>`;
@@ -296,20 +403,24 @@ document.addEventListener('click',e=>{
  panel.querySelector('[data-bond-body]').innerHTML=bondBody(d);
 });
 document.addEventListener('click',async e=>{
+ if(e.target.closest('[data-bond-clear]')){e.target.closest('details').querySelector('[data-bond-media]').value='';return;}
  const button=e.target.closest('[data-bond-run]');
  if(!button)return;
  const box=button.closest('[data-bond-id]'),out=box.querySelector('[data-bond-result]');
  const d=db.dogs.find(x=>String(x.id)===box.dataset.bondId),form=button.form;
  const note=form?.elements.note.value.trim()||'';
- if(form&&!note){out.textContent='先寫下這次互動和狗狗的反應。';return;}
+ const file=box.querySelector('[data-bond-media]')?.files[0];
+ const state=!form&&bondWatch.get(bondKey(d)),signature=state?.signature;
+ if(form&&!note&&!file){out.textContent='先寫下這次互動和狗狗的反應。';return;}
  const history=bondHistory(d,form?modal.id:undefined);
  if(guestMode){out.textContent='陪伴偏好：'+(d.calming||d.habit||'待觀察')+'。下次請記錄牠是否主動靠近，以及在哪種情況下拉開距離。';return;}
- if(!history.length&&!note&&!d.calming&&!d.habit&&!d.sensitivity&&!d.favoriteActivities?.length){out.textContent='先補充狗狗的偏好或陪伴筆記。';return;}
+ if(!file&&!history.length&&!note&&!d.calming&&!d.habit&&!d.sensitivity&&!d.favoriteActivities?.length){out.textContent='先補充狗狗的偏好或陪伴筆記。';return;}
  button.disabled=true;
  out.textContent='正在比對陪伴筆記…';
  try{
-  const result=await api('/api/companion','POST',{history,note:note.slice(0,1000),profile:[d.habit,d.calming,d.sensitivity,(d.favoriteActivities||[]).map(k=>tagName('activity',k)).join('、')].map(v=>String(v||'').slice(0,240))});
-  if(form&&note!==form.elements.note.value.trim()){out.textContent='備註已更動，請重新分析。';return;}
+  const media=await bondMedia(file);
+  const result=await api('/api/companion','POST',{media,history,note:note.slice(0,1000),profile:[d.habit,d.calming,d.sensitivity,(d.favoriteActivities||[]).map(k=>tagName('activity',k)).join('、')].map(v=>String(v||'').slice(0,240))});
+  if(form&&(note!==form.elements.note.value.trim()||file!==box.querySelector('[data-bond-media]')?.files[0])){out.textContent='備註已更動，請重新分析。';return;}
   out.innerHTML=['觀察依據','前後變化','下次怎麼陪','交班建議'].map((title,i)=>'<p><strong>'+title+'</strong>　'+safe(result.parts[i])+'</p>').join('')+'<small>Gemini 建議，請對照現場觀察確認。</small>';
   if(form){
    const apply=document.createElement('button');
@@ -323,7 +434,7 @@ document.addEventListener('click',async e=>{
    out.append(apply);
   }
  }catch(err){out.textContent=err.message||'分析暫時無法使用';}
- finally{button.disabled=false;}
+ finally{button.disabled=false;if(state&&signature===state.signature){state.html=out.innerHTML;const active=document.querySelector('.bond [data-bond-id]');if(active&&active.dataset.bondId===String(d.id)&&bondWatch.get(bondKey(d))===state)active.querySelector('[data-bond-result]').innerHTML=state.html;}}
 });
 
 function homeHeading(){
@@ -778,7 +889,7 @@ function careSelect(name,items,selected){
 }
 function legacyModalMarkup(){if(!modal)return '';let body='',head='';const t=db.tasks.find(t=>t.id===modal.id),kind=modal.kind,entity=(kind==='dogs'?db.dogs:db.staff).find(x=>x.id===modal.id);
 if(modal.type==='entity'){const isDog=kind==='dogs';head=entity?'編輯'+(isDog?'狗狗':'照護人員'):'新增'+(isDog?'狗狗':'照護人員');body=`<form id="entity-form">${isDog?`<div class="dog-photo-editor"><label class="dog-photo-picker" for="dog-photo-upload"><span class="dog-photo-preview">${entity?.photo?`<img src="${safe(entity.photo)}" alt="狗狗大頭貼">`:safe(entity?.name?.slice(0,1)||'🐶')}</span><span class="dog-photo-overlay">更換照片</span></label><div class="dog-photo-info"><input id="dog-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="dog-photo-remove">移除大頭貼</button></div><input type="hidden" name="photo" value="${safe(entity?.photo||'')}"></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>`:``}${input('name','名字 *',entity?.name||'','text','required maxlength="30"')}<div class="two-cols">${isDog?`${input('age','年齡',entity?.age||1,'number','min="0" max="40"')}${input('daysInterval','每幾天帶出去一次',entity?.daysInterval||2,'number','min="1" max="60"')}`:''}</div>${isDog?`<div class="field dog-size-field"><span class="dog-size-label">狗狗體型</span><details class="dog-size-select"><summary aria-label="選擇狗狗體型" aria-required="true"><span class="dog-size-current">${safe(tagName('sizes',entity?.size)||'請選擇體型')}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dog-size-menu" role="group" aria-label="狗狗體型選項">${tagKeys('sizes',[entity?.size]).map(size=>`<label class="dog-size-choice"><input type="radio" name="size" value="${safe(size)}" ${entity?.size===size?'checked':''}><span>${safe(tagName("sizes",size))}</span><svg class="dog-size-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></label>`).join('')}</div></details></div>${input('lastCompanionship','最近一次陪伴日期（選填）',entity?.lastCompanionship||'','date',`max="${today}"`)}<p class="subtext">已完成的散步、陪伴、嗅聞或遊戲會列入計算，不必再手動填寫。</p><label class="field">活動習慣<textarea name="habit">${safe(entity?.habit||'')}</textarea></label>${choiceGroup('喜歡的娛樂與照護活動（可複選）','favoriteActivities',[],entity?.favoriteActivities||[])}<label class="field">情緒敏感點（選填）<textarea maxlength="200" name="sensitivity" rows="2" placeholder="例如：陌生人靠近時容易退縮">${safe(entity?.sensitivity||'')}</textarea></label><label class="field">偏好的陪伴方式（選填）<textarea maxlength="200" name="calming" rows="2" placeholder="例如：讓熟悉的照護員先坐在附近">${safe(entity?.calming||'')}</textarea></label>`:`<label class="field">能力（逗號分隔）<textarea name="ability">${safe(entity?.ability||'')}</textarea></label><label class="field">排班日（可複選）<div class="tabs">${['日','一','二','三','四','五','六'].map((x,i)=>`<label class="tiny"><input type="checkbox" name="shift" value="${i}" ${(entity?.shifts||[1,2,3,4,5]).includes(i)?'checked':''}>週${x}</label>`).join('')}</div></label>`}<div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">儲存資料</button></div></form>`}
-else if(modal.type==='task'&&t){const d=dog(t.dogId),status=modal.completionRequested?'已完成':t.status,completed=status==='已完成',actualCareDate=window.EbondCarePriority.completionDate(t,today)||today;head='照護任務 · '+d.name;body=`<p>${safe(t.date)} · ${safe(tagName('activity',t.activity))} · ${safe(staff(t.staffId).name)}</p><form id="task-update-form"><label class="field">活動狀態<select name="status">${['待開始','進行中','已完成','延期'].map(x=>`<option ${x===status?'selected':''}>${x}</option>`).join('')}</select></label><div data-actual-care-date ${completed?'':'hidden'}>${input('actualCareDate','實際照護日',actualCareDate,'date',`max="${today}" ${completed?'required':'disabled'}`)}<p class="subtext">請填實際完成活動的日期，不會改動原訂排程。</p></div><label class="field">完成情況 / 特殊狀況備註<textarea name="note" placeholder="記錄今天的互動、活動完成情況及需要注意的事">${safe(t.note||'')}</textarea></label>${bondTools(d,true)}<label class="field">接下來的陪伴安排<select name="attentionSignal"><option value="">不變更關注狀態</option><option value="watch">未來 7 天優先關注</option><option value="clear">解除優先關注</option></select></label><p class="subtext">由照護員判斷是否標記。備註不會傳給排程 AI。</p><label class="field">交給下一班（選填）<textarea name="handoffNote" maxlength="240" rows="2" placeholder="例如：旺旺散步已結束；下一班留意水碗並補水。">${safe(t.handoffNote||'')}</textarea></label><p class="subtext">留言會顯示在交班事項。${t.handoffNote?'<button type="button" class="link-btn" data-clear-handoff>標記已處理</button> 儲存後生效。':""}</p><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button type="submit" class="btn primary">儲存紀錄</button></div></form>`}
+else if(modal.type==='task'&&t){const d=dog(t.dogId),status=modal.completionRequested?'已完成':t.status,completed=status==='已完成',actualCareDate=window.EbondCarePriority.completionDate(t,today)||today;head='照護任務 · '+d.name;body=`<p>${safe(t.date)} · ${safe(tagName('activity',t.activity))} · ${safe(staff(t.staffId).name)}</p><form id="task-update-form"><label class="field">活動狀態<select name="status">${['待開始','進行中','已完成','延期'].map(x=>`<option ${x===status?'selected':''}>${x}</option>`).join('')}</select></label><div data-actual-care-date ${completed?'':'hidden'}>${input('actualCareDate','實際照護日',actualCareDate,'date',`max="${today}" ${completed?'required':'disabled'}`)}<p class="subtext">請填實際完成活動的日期，不會改動原訂排程。</p></div>${bondObservation(t)}<label class="field">完成情況 / 特殊狀況備註<textarea name="note" placeholder="記錄今天的互動、活動完成情況及需要注意的事">${safe(t.note||'')}</textarea></label>${bondTools(d,true)}<label class="field">接下來的陪伴安排<select name="attentionSignal"><option value="">不變更關注狀態</option><option value="watch">未來 7 天優先關注</option><option value="clear">解除優先關注</option></select></label><p class="subtext">由照護員判斷是否標記。備註不會傳給排程 AI。</p><label class="field">交給下一班（選填）<textarea name="handoffNote" maxlength="240" rows="2" placeholder="例如：旺旺散步已結束；下一班留意水碗並補水。">${safe(t.handoffNote||'')}</textarea></label><p class="subtext">留言會顯示在交班事項。${t.handoffNote?'<button type="button" class="link-btn" data-clear-handoff>標記已處理</button> 儲存後生效。':""}</p><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button type="submit" class="btn primary">儲存紀錄</button></div></form>`}
 else if(modal.type==='delay'&&t){head='調整照護任務';body=`<p>留下調整原因，讓接手的夥伴了解狀況。</p><div class="notice delay-summary">${iconDog(dog(t.dogId))}<div>${safe(dog(t.dogId).name)} · ${safe(tagName('activity',t.activity))}<br>原定 ${safe(t.date)} · 負責人 ${safe(staff(t.staffId).name)}</div></div><form id="delay-form"><div class="two-cols">${input('date','延期至 *',shift(t.date,1),'date','required')}</div><label class="field">延期原因 *<select name="reason" required><option>天候不佳</option><option>人力不足</option><option>狗狗當日不適合活動</option><option>其他原因</option></select></label><label class="field">補充說明<textarea name="note" placeholder="例如：戶外場地積水，改至明天進行。"></textarea></label><p class="tiny muted">延期後保留原任務與調整紀錄，完成前仍列入待完成。</p><div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">確認延期</button></div></form>`}
 else if(modal.type==='new-task'){head='新增照護活動';body=`<form id="new-task-form"><div class="field"><span>狗狗</span>${careSelect("dogId",db.dogs,modal.id)}</div><div class="field"><span>負責人</span>${careSelect("staffId",db.staff,"s1")}</div><div class="two-cols">${input('date','活動日期',scheduleDate==='all'?today:scheduleDate,'date','required')}${shiftSelect()}</div><div class="two-cols"><div class="field activity-field"><span>活動內容</span><input type="hidden" name="activity" value="${safe(defaultActivity(modal.companion))}"><details class="activity-picker"><summary><span class="activity-selected">${safe(tagName('activity',defaultActivity(modal.companion)))}</span><span class="activity-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="activity-options" role="group" aria-label="活動內容選項">${tagKeys('activity').map(name=>[name,['walk','heart','search','food','game','bath','nails'][tagDefaults.activity.indexOf(name)]||'heart']).map(([name,icon])=>`<button type="button" class="activity-option ${name===defaultActivity(modal.companion)?"selected":""}" data-activity-choice="${safe(name)}" aria-pressed="${name===defaultActivity(modal.companion)}"><span class="activity-icon" aria-hidden="true">${activityIcon(icon)}</span><span style="border-bottom:2px solid ${tagColor('activity',name)}">${safe(tagName('activity',name))}</span><span class="activity-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span></button>`).join("")}</div></details></div>${input('minutes','分鐘',30,'number','min="15" max="120" required')}</div><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button class="btn primary" type="submit">新增活動</button></div></form>`}
 return `<div class="modal-overlay" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${safe(head)}"><div style="display:flex;align-items:center;justify-content:space-between"><h2>${safe(head)}</h2><button class="link-btn" data-action="close" aria-label="關閉">✕</button></div>${body}</div></div>`}
