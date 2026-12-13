@@ -528,7 +528,20 @@ function dockCount(){
  badge.hidden=!ebSystem.unread;badge.textContent=ebSystem.unread>99?'99+':String(ebSystem.unread);
  for(const [room,w] of chatWindows){
   const n=ebSystem.roomUnread.get(room)||0;
-  w.chip.textContent=w.api.name()+(n?' · '+n:'');
+  const name=w.api.name(),peer=room.startsWith('dm:')?db.staff.find(s=>s.authUid===room.slice(3)):null;
+  const chip=w.chip,src=peer?.photo||'';
+  if(chip.dataset.src!==src||chip.title!==name){
+   chip.dataset.src=src;chip.title=name;
+   const face=document.createElement('span');
+   if(peer)face.textContent=Array.from(name||'志')[0];
+   else face.innerHTML=ebChatIcon('team');
+   if(src){
+    const img=new Image();img.alt='';img.onerror=()=>img.remove();img.src=src;face.append(img);
+   }
+   chip.replaceChildren(face,document.createElement('b'));
+  }
+  chip.setAttribute('aria-label','開啟'+name+(n?'，'+n+' 則未讀':''));
+  chip.lastElementChild.hidden=!n;chip.lastElementChild.textContent=n>99?'99+':String(n);
  }
 }
 function fitWindows(){
@@ -595,14 +608,20 @@ function syncChatDock(shell,old){
   #chatDock .cd-chat,#chatDock .cd-list{width:350px;height:min(540px,calc(100dvh - 100px));background:#fffdfb;box-shadow:0 10px 42px #50302d35;border:1px solid white;border-radius:20px;overflow:hidden}
   #chatDock .cd-list{position:absolute;bottom:66px;right:0;z-index:2;height:auto;max-height:calc(100dvh - 112px);overflow:auto;padding:16px}
   #chatDock .cd-list input{width:100%}
-  #chatDock .cd-tray{position:absolute;right:0;bottom:calc(100% + 8px);max-width:calc(100vw - 32px);overflow:auto;padding:3px;gap:6px}
-  #chatDock .cd-chip{background:#fff4f6;border:1px solid #e7c5cb;color:#77384b;white-space:nowrap;border-radius:24px;padding:9px 15px;cursor:pointer}
+  #chatDock .cd-tray{position:absolute;right:-9px;bottom:59px;flex-direction:column;max-height:calc(100dvh - 90px);overflow:auto;padding:8px 9px;gap:10px;scrollbar-width:none}
+  #chatDock .cd-chip{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;padding:0;background:#fbe8ee;border:2px solid white;border-radius:50%;color:#843d52;box-shadow:0 2px 8px #65334926;cursor:pointer;font-size:18px;font-weight:600}
+  #chatDock .cd-chip span{display:grid;place-items:center;position:absolute;inset:0;overflow:hidden;border-radius:50%}
+  #chatDock .cd-chip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #chatDock .cd-chip svg{width:24px;height:24px}
+  #chatDock .cd-chip b{position:absolute;right:-6px;top:-5px;background:#bd303b;color:white;border:2px solid white;border-radius:20px;min-width:21px;font:700 11px/17px sans-serif;padding:0 3px}
+  #chatDock .cd-chip:is(:hover,:focus-visible){outline:2px solid #ab5166;outline-offset:1px}
   #chatDock .cd-toggle{position:relative;display:grid;place-items:center;border:0;width:52px;height:52px;border-radius:50%;background:#ab5166;color:white;box-shadow:0 5px 20px #8d374642;cursor:pointer}
   #chatDock output{position:absolute;top:-5px;right:-4px;background:#bd303b;border:2px solid white;border-radius:30px;font:bold 12px/20px sans-serif;min-width:24px;padding:0 3px}
   @media(max-width:779px){
+   #chatDock:has(.cd-chat:not([hidden])) .cd-chat{right:60px;width:min(350px,calc(100vw - 84px));bottom:0}
    #chatDock{bottom:calc(82px + env(safe-area-inset-bottom));right:12px}
    #chatDock .cd-chat,#chatDock .cd-list{position:absolute;bottom:60px;right:0;width:min(350px,calc(100vw - 24px));height:min(500px,calc(100dvh - 208px - env(safe-area-inset-bottom)))}
-   #chatDock .cd-tray{right:56px;bottom:4px;max-width:calc(100vw - 86px)}
+   #chatDock .cd-tray{max-height:calc(100dvh - 160px - env(safe-area-inset-bottom))}
   }</style>
   <div class="cd-row"></div><div class="cd-tray"></div>
   <button class="cd-toggle" type="button" aria-label="聊天室清單" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 18a9 9 0 1 1 5 3H3zM8 10h8m-8 4h5"/></svg><output hidden></output></button>
