@@ -326,18 +326,55 @@ function bondRefresh(d){
   const signature=JSON.stringify([bondHistory(d),d.habit,d.sensitivity,d.calming,d.favoriteActivities]);
   const out=box.querySelector('[data-bond-result]');
   if(state.signature===signature){out.innerHTML=state.html||'正在比對陪伴筆記…';return;}
-  if(!bondHistory(d).length){out.textContent='新增第一筆已完成的陪伴筆記後會自動分析。';return;}
+  if(!bondHistory(d).length){out.textContent='還沒有陪伴筆記。完成第一次回報後，就能追蹤牠的變化。';return;}
   state.signature=signature;state.html='';
   box.querySelector('[data-bond-run]').click();
  });
 }
-document.addEventListener('change',e=>{
- if(!e.target.matches('[data-bond-watch]'))return;
- const box=e.target.closest('[data-bond-id]');
- const d=db.dogs.find(x=>String(x.id)===box.dataset.bondId);
+function bondInsight(d){
+ const n=bondHistory(d).length;
+ return `<section class="eb-insight" data-bond-id="${safe(d.id)}">
+ <style>
+ .eb-insight{margin:16px 0;padding:14px 18px;border:1px solid #fff;border-radius:20px;background:rgba(255,253,249,.76);box-shadow:0 4px 18px #78483708;overflow-wrap:anywhere}
+ .eb-insight .insight-title{display:flex;align-items:center;flex-wrap:wrap;gap:5px;position:static;background:none;padding:0}
+ .eb-insight .insight-title strong{margin-right:auto}
+ .eb-insight button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:5px;min-width:32px;min-height:34px;border:0;background:none;color:#874759;font:inherit;font-size:14px;cursor:pointer;border-radius:10px}
+ .eb-insight button:hover{background:#f9e9e9}
+ .eb-insight button:disabled{opacity:.45}
+ .eb-insight [data-bond-result],.eb-insight [data-consent]{margin-top:8px;font-size:14px;line-height:1.7;color:#715951}
+ .eb-insight [hidden]{display:none!important}
+ </style>
+ <div class="insight-title"><strong>AI 陪伴洞察</strong>
+ <button type="button" data-insight="once" title="重新分析" aria-label="重新分析" ${!n&&!d.habit&&!d.calming&&!d.sensitivity&&!d.favoriteActivities?.length?'disabled':''}><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div>
+ <div hidden data-consent>將這隻狗狗的偏好、敏感點和最近最多 6 筆筆記送給 Gemini 分析？請先移除個資。<div><button type="button" data-insight="yes">分析這一次</button><button type="button" data-insight="cancel">取消</button></div></div>
+ <button hidden type="button" data-bond-run>分析</button>
+ <div role="status" data-bond-result>${n?'已有 '+n+' 筆陪伴筆記，點右上角的更新圖示查看建議。':'還沒有陪伴筆記。完成第一次回報後，就能追蹤牠的變化。'}</div></section>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-insight]');
+ if(!b)return;
+ const box=b.closest('.eb-insight'),d=db.dogs.find(x=>String(x.id)===box.dataset.bondId);
  if(!d)return;
- if(e.target.checked){bondWatch.set(bondKey(d),{});bondRefresh(d);}
- else bondWatch.delete(bondKey(d));
+ const info=box.querySelector('[data-consent]');
+ const action=b.dataset.insight;
+ info.hidden=action!=='once'||bondWatch.has(bondKey(d));
+ if(action==='yes'||(action==='once'&&info.hidden))box.querySelector('[data-bond-run]').click();
+});
+function bondSettings(){
+ return `<section class="glass panel"><h2>陪伴分析</h2>
+ <p>開啟後，查看該犬隻時，系統會將偏好、敏感點與最近最多 6 筆陪伴筆記送給 Gemini。資料有變化才會重新分析。請先移除個資。</p>
+ <p class="subtext">設定僅在本頁開啟期間有效，重新整理或登出後會關閉。</p>
+ <style>.bond-pref{display:flex;width:100%;align-items:center;gap:12px;background:transparent;border:0;border-bottom:1px solid #eddeda;padding:14px 0;color:inherit;font:inherit;cursor:pointer}.bond-pref i{margin-left:auto;border-radius:30px;background:#b5aaa4;width:40px;padding:3px;box-sizing:border-box}.bond-pref i:after{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white;transition:transform .2s}.bond-pref[aria-checked=true] i{background:#ad536c}.bond-pref[aria-checked=true] i:after{transform:translateX(16px)}</style>
+ <h3>自動分析</h3>${db.dogs.map(d=>`<button type="button" role="switch" class="bond-pref" data-pref-dog="${safe(d.id)}" aria-checked="${bondWatch.has(bondKey(d))}">${iconDog(d,true)}${safe(d.name)}<i></i></button>`).join('')||'尚未建立狗狗資料。'}</section>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-pref-dog]');
+ if(!b||!cloudReady||guestMode)return;
+ const d=db.dogs.find(x=>String(x.id)===b.dataset.prefDog);
+ if(!d)return;
+ const k=bondKey(d);
+ if(bondWatch.has(k))bondWatch.delete(k);else bondWatch.set(k,{});
+ b.setAttribute('aria-checked',String(bondWatch.has(k)));
 });
 async function bondMedia(file){
  if(!file)return null;
@@ -387,8 +424,9 @@ function bondBody(d){
  ${bondTools(d)}${task?`<button class="btn" data-action="task" data-id="${safe(task.id)}">填寫今日陪伴回報</button>`:''}`;
 }
 function bondTools(d,draft=false){
+ if(!draft&&!guestMode)return bondInsight(d);
  return `<div style="margin:12px 0;overflow-wrap:anywhere" data-bond-id="${safe(d.id)}">
- ${guestMode?'':draft?`<details><summary>加入照片或短片輔助觀察</summary><p>限 6 MB，請避開人臉與個資。按下 AI 分析才將檔案送交 Gemini，系統不保存原檔。</p><input style="max-width:100%" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" data-bond-media><button type="button" class="btn" data-bond-clear>移除檔案</button></details>`:cloudReady?`<label style="display:block;margin:10px 0"><input type="checkbox" data-bond-watch ${bondWatch.has(bondKey(d))?'checked':''}> 本頁開啟期間，查看這隻狗狗時自動將偏好與最近 6 筆筆記送給 Gemini，有更新就重新分析</label>`:''}
+ ${guestMode?'':draft?`<details><summary>加入照片或短片輔助觀察</summary><p>限 6 MB，請避開人臉與個資。按下 AI 分析才將檔案送交 Gemini，系統不保存原檔。</p><input style="max-width:100%" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" data-bond-media><button type="button" class="btn" data-bond-clear>移除檔案</button></details>`:''}
  <button type="button" class="btn primary" data-bond-run>${guestMode?'預覽陪伴提示（本機規則）':draft?'AI 整理觀察與交班建議':'AI 分析行為變化與陪伴方式'}</button>
  <p class="subtext">${guestMode?'示範模式不會呼叫 Gemini。':'點擊後會將犬隻偏好、敏感點、最近最多 6 筆陪伴筆記'+(draft?'與本次備註':'')+'送給 Gemini，請先移除個資。'}</p>
  <div role="status" data-bond-result></div></div>`;
@@ -421,7 +459,7 @@ document.addEventListener('click',async e=>{
   const media=await bondMedia(file);
   const result=await api('/api/companion','POST',{media,history,note:note.slice(0,1000),profile:[d.habit,d.calming,d.sensitivity,(d.favoriteActivities||[]).map(k=>tagName('activity',k)).join('、')].map(v=>String(v||'').slice(0,240))});
   if(form&&(note!==form.elements.note.value.trim()||file!==box.querySelector('[data-bond-media]')?.files[0])){out.textContent='備註已更動，請重新分析。';return;}
-  out.innerHTML=['觀察依據','前後變化','下次怎麼陪','交班建議'].map((title,i)=>'<p><strong>'+title+'</strong>　'+safe(result.parts[i])+'</p>').join('')+'<small>Gemini 建議，請對照現場觀察確認。</small>';
+  out.innerHTML=['觀察依據','近期變化','陪伴建議','交班提醒'].map((title,i)=>'<p><strong>'+title+'</strong>　'+safe(result.parts[i])+'</p>').join('')+'<small>Gemini 建議，請對照現場觀察確認。</small>';
   if(form){
    const apply=document.createElement('button');
    apply.type='button';apply.className='btn';apply.textContent='加入交班草稿';
@@ -1200,8 +1238,9 @@ document.addEventListener('submit',e=>{const f=e.target;if(!guestMode||!f.matche
 document.addEventListener('click',e=>{if(!guestMode)return;const el=e.target.closest('[data-guest-test],[data-guest-clear],[data-guest-save-role],[data-guest-request],[data-guest-approve],[data-guest-reject]');if(!el)return;e.preventDefault();e.stopImmediatePropagation();const d=el.dataset;if(d.guestTest!==undefined){notify(guestKeys[d.guestTest]?.configured?'模擬測試成功（未呼叫外部 API）':'請先儲存示範金鑰');return;}if(d.guestClear!==undefined){delete guestKeys[d.guestClear];}if(d.guestSaveRole!==undefined){const field=document.querySelector('[data-guest-role="'+CSS.escape(d.guestSaveRole)+'"]');if(field)guestRoles[d.guestSaveRole]=field.value;}if(d.guestRequest!==undefined)guestRequests.push({id:id(),name:'示範志工 '+(guestRequests.length+1)});if(d.guestApprove!==undefined){const p=guestRequests.find(x=>x.id===d.guestApprove);if(p){const role=document.querySelector('[data-guest-review-role="'+CSS.escape(p.id)+'"]')?.value;db.staff.push({id:p.id,name:p.name,ability:'',shifts:[],availableDates:[]});guestRoles[p.id]=role==='admin'?'admin':'member';guestRequests=guestRequests.filter(x=>x!==p);}}if(d.guestReject!==undefined)guestRequests=guestRequests.filter(x=>x.id!==d.guestReject);render();notify('示範資料已更新');},true);
 function profile(){
  const mine=db.tasks.filter(t=>(myStaffId()!==null&&t.staffId===myStaffId())), completed=mine.filter(t=>t.status==='已完成'), thisMonth=completed.filter(t=>t.date.startsWith(today.slice(0,7)));
- const settingsTabs=['個人資料',...(cloudAdmin?['團隊管理','API 設定','資料備份']:guestMode?['團隊管理','API 設定']:[])];
+ const settingsTabs=['個人資料',...(cloudReady&&!guestMode?['陪伴分析']:[]),...(cloudAdmin?['團隊管理','API 設定','資料備份']:guestMode?['團隊管理','API 設定']:[])];
  const top=`${title('帳號與設定','')}<nav class="profile-settings-navigation" aria-label="帳號與設定分頁"><div class="management-tabs">${settingsTabs.map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div></nav>`
+ if(cloudReady&&!guestMode&&profileTab==='陪伴分析')return top+bondSettings();
  if(guestMode&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))return top+guestApiMarkup();
  if(guestMode&&profileTab==='團隊管理')return top+guestTeamMarkup();
  if(cloudAdmin&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))return top+geminiSettings()+weatherSettingsMarkup();
@@ -1618,7 +1657,7 @@ document.addEventListener('click',async e=>{
  if(a==='confirm-delete-schedule'){if(!(cloudAdmin||guestMode)||modal?.type!=='delete-schedule-confirm')return;const task=db.tasks.find(t=>t.id===modal.id);if(!task||task.status==='已完成'){notify('已完成的照護活動不可刪除');modal=null;render();return;}db.tasks=db.tasks.filter(t=>t.id!==task.id);db.demo=false;save();modal=null;render();notify('活動已刪除');return;}
  if(a==='edit-schedule'){modal={type:'edit-schedule',id:ix};render();}
  
- if(a==='profile-tab'){if(!cloudAdmin&&v!=='個人資料'&&!(guestMode&&['團隊管理','API 設定'].includes(v)))return;profileTab=v;render();if(guestMode)return;if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
+ if(a==='profile-tab'){if(!cloudAdmin&&v!=='個人資料'&&!(v==='陪伴分析'&&cloudReady&&!guestMode)&&!(guestMode&&['團隊管理','API 設定'].includes(v)))return;profileTab=v;render();if(guestMode)return;if(!settingsLoaded)loadSettings();if(v==='API 設定')loadWeatherSettings();}
  if(a==='profile-edit'){avatarEditor=null;pendingProfilePhoto=null;modal={type:'profile'};render();}
  if(a==='settings-open'){if(!cloudAdmin)return;page='個人資料';profileTab='API 設定';render();loadSettings();loadWeatherSettings();}
  if(a==='backup-open'){if(!cloudAdmin)return;profileTab='資料備份';render();}
