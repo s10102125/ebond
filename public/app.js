@@ -586,11 +586,13 @@ function bondInsight(d){
  .eb-insight .bond-query-head small{font-size:12px;color:#827068}
  .eb-insight .bond-prompts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
  .eb-insight .bond-prompts button{background:#f6efeb;border:1px solid #eee1dc;font-size:12px;min-height:30px;padding:5px 10px;color:#745650;border-radius:20px}
- .eb-insight .bond-composer{display:flex;align-items:center;gap:8px;padding:5px;border:1px solid #ddcec5;border-radius:14px;background:white}
- .eb-insight .bond-composer:focus-within{border-color:#b87e85}
- .eb-insight .bond-composer input{flex:1;min-width:0;width:0;border:0;background:none;box-shadow:none;padding:9px 8px;font:inherit;font-size:14px;color:inherit}
- .eb-insight .bond-composer button{flex:none;background:#92576a;color:white;width:38px;height:38px;border-radius:10px;padding:0}
+ .eb-insight .bond-composer{display:flex;align-items:center;gap:8px;padding:5px;border:1px solid #dfd1ca;border-radius:16px;background:#fff;transition:border-color .16s,box-shadow .16s}
+ .eb-insight .bond-composer:focus-within{border-color:#ab7b86;box-shadow:0 0 0 3px rgba(146,87,106,.12)}
+ .eb-insight .bond-composer input,.eb-insight .bond-composer input:focus,.eb-insight .bond-composer input:focus-visible{flex:1;min-width:0;width:0;min-height:40px;box-sizing:border-box;border:0;outline:none;background:transparent;box-shadow:none;appearance:none;-webkit-appearance:none;padding:8px 10px;margin:0;font:inherit;font-size:14px;color:inherit;border-radius:0}
+ .eb-insight .bond-composer input::placeholder{color:#a18c84}
+ .eb-insight .bond-composer button{flex:none;background:#92576a;color:white;width:40px;height:40px;border-radius:11px;padding:0;box-shadow:none}
  .eb-insight .bond-composer button:hover{background:#784455}
+ .eb-insight .bond-composer button:focus-visible{outline:2px solid #92576a;outline-offset:2px}
  .eb-insight .bond-privacy{display:block;margin:8px 0 0;color:#827068;font-size:11px;line-height:1.5}
  .eb-insight [data-answer]{margin-top:12px;background:#f8f3ef;border-radius:13px;padding:12px;color:#493a36;font-size:14px;line-height:1.65}
  .eb-insight .bond-answer-copy{white-space:pre-wrap}
@@ -611,7 +613,7 @@ function bondInsight(d){
  .eb-insight .bond-source p{margin:6px 0 0;white-space:pre-wrap;font-size:13px}
  .eb-insight .bond-spinner{display:inline-block;width:13px;height:13px;border:2px solid #dfc8cb;border-top-color:#92576a;border-radius:50%;animation:bondSpin .8s linear infinite;vertical-align:middle}
  @keyframes bondSpin{to{transform:rotate(360deg)}} @media(prefers-reduced-motion:reduce){.eb-insight .bond-spinner{animation:none}}
- @media(max-width:520px){.eb-insight{padding:13px}.eb-insight .bond-composer button{width:40px;height:40px}}
+ @media(max-width:520px){.eb-insight{padding:13px}.eb-insight .bond-composer input,.eb-insight .bond-composer input:focus,.eb-insight .bond-composer input:focus-visible{font-size:16px}.eb-insight .bond-composer button{width:40px;height:40px}}
  </style>
  <div class="insight-title"><strong>AI 陪伴洞察</strong>
  <button type="button" data-insight="once" title="重新分析" aria-label="重新分析" ${!n&&!d.habit&&!d.calming&&!d.sensitivity&&!d.favoriteActivities?.length?'disabled':''}><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div>
