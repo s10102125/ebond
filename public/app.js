@@ -418,7 +418,7 @@ function bondCareRows(d){
   const activity=String(tagName('activity',r.activity)||r.activity).slice(0,100);
   const actual=mins(r.actualMinutes),plan=mins(r.plannedMinutes??task?.minutes);
   const note=String(r.note||'').trim(),status=r.status==='已完成'?'已完成':'照護觀察（'+String(r.status||'狀態未記錄')+'，不代表活動完成）';
-  rows.set(key,{date,activity,note:[status,actual!==null?'實際回報 '+actual+' 分鐘':plan!==null?'原定 '+plan+' 分鐘，未記錄實際耗時':'未記錄實際耗時',note?'備註：'+note:''].filter(Boolean).join('；').slice(0,480)});
+  rows.set(key,{date,activity,completed:r.status==='已完成',actual,plan,note:[status,actual!==null?'實際回報 '+actual+' 分鐘':plan!==null?'原定 '+plan+' 分鐘，未記錄實際耗時':'未記錄實際耗時',note?'備註：'+note:''].filter(Boolean).join('；').slice(0,480)});
  }
  for(const r of db.records||[]){
   if(String(r.dogId)!==id||/^(狀態變更|調整排程|拖曳調整)[：:]/.test(r.note||''))continue;
@@ -438,37 +438,104 @@ function bondCareRows(d){
  for(const [key,t] of tasks)if(!rows.has('task:'+key))add(t,t,'task:'+key,window.EbondCarePriority.completionDate(t,today));
  return [...rows.values()].sort((a,b)=>b.date.localeCompare(a.date));
 }
-function bondRetrieve(d,q){
+const bondTopics=[['walk',/散步|遛狗|走路/,/散步|遛狗|走路/],['food',/吃飯|食慾|餵食|喝水|飲食/,/餵食|飲食|喝水/],['play',/玩耍|遊戲|嗅聞/,/遊戲|嗅聞/],['clean',/洗澡|清潔|美容/,/清潔|美容|洗澡/],['company',/陪伴|互動/,/陪伴|互動/]];
+function bondRange(q,preset='all'){
+ const text=q.trim(),exact=text.match(/(?:^|[^\d])(\d{4}-\d{2}-\d{2})(?!\d)/);
+ if(exact&&window.EbondCarePriority.validCareDate(exact[1],today))return {start:exact[1],end:exact[1],label:exact[1]};
+ if(/前天/.test(text))return {start:shift(today,-2),end:shift(today,-2),label:'前天'};
+ if(/昨天|昨日/.test(text))return {start:shift(today,-1),end:shift(today,-1),label:'昨天'};
+ if(/今天|今日/.test(text))return {start:today,end:today,label:'今天'};
+ const n=text.match(/(?:近|最近|過去|過去的)\s*(\d{1,3})\s*天/);
+ if(n&&Number(n[1])>0&&Number(n[1])<=365)return {start:shift(today,1-Number(n[1])),end:today,label:'近 '+Number(n[1])+' 天'};
+ if(/上週|上星期|本週|這週|這星期/.test(text)){
+  const weekday=(new Date(today+'T12:00:00').getDay()+6)%7,mon=shift(today,-weekday),last=/上週|上星期/.test(text);
+  return {start:last?shift(mon,-7):mon,end:last?shift(mon,-1):today,label:last?'上週':'本週'};
+ }
+ if(preset==='today')return {start:today,end:today,label:'今天'};
+ if(preset==='7'||preset==='30')return {start:shift(today,1-Number(preset)),end:today,label:'近 '+preset+' 天'};
+ return {start:'',end:today,label:'全部紀錄'};
+}
+function bondDataset(d,q,state){
+ const all=bondCareRows(d);
+ let topics=bondTopics.filter(([,pattern])=>pattern.test(q)).map(([id])=>id);
+ if(topics.length===1&&topics[0]==='company'&&/情緒|反應|行為|心情/.test(q))topics=[];
+ const last=state?.turns?.slice().reverse().find(t=>t.topics?.length);
+ const follow=!!last&&!topics.length&&q.length<45&&/^(那|所以|又|總共|平均|多久|幾次|多少|上次|最近一次|前一次|比較|實際|牠呢|他呢)/.test(q)&&!/情緒|反應|行為|心情|照護狀況/.test(q);
+ if(follow)topics=last.topics;
+ let range=bondRange(q,state?.range||'all');
+ if(follow&&range.label==='全部紀錄'&&last.range&&state?.range==='all'&&last.preset===state.range&&!/全部|所有|不限/.test(q))range=last.range;
+ const scoped=all.filter(r=>(!range.start||r.date>=range.start)&&r.date<=range.end);
+ const matches=bondTopics.filter(([id])=>topics.includes(id)).map(([,_,re])=>re);
+ const relevant=matches.length?scoped.filter(r=>matches.some(re=>re.test(r.activity))):scoped;
  const clean=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
  const query=clean(q),terms=[...new Set(Array.from(query,(_,i)=>query.slice(i,i+2)).filter(v=>v.length===2||query.length===1))];
- const categories=[[/散步|遛狗|走路/,/散步|遛狗|走路/],[/吃飯|食慾|餵食|喝水|飲食/,/餵食|飲食|喝水/],[/玩耍|遊戲|嗅聞/,/遊戲|嗅聞/],[/洗澡|清潔|美容/,/清潔|美容|洗澡/],[/陪伴|互動/,/陪伴|互動/]];
- const match=categories.filter(([re])=>re.test(q)).map(([,re])=>re);
- return bondCareRows(d).map((r,i)=>{
-  const activity=clean(r.activity),s=clean(r.date+r.activity+r.note);
-  return {r,i,score:(match.some(re=>re.test(r.activity))?100:0)+terms.reduce((n,w)=>n+Number(s.includes(w))+2*Number(activity.includes(w)),0)};
- }).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,12).map(x=>x.r);
+ const history=relevant.map((r,i)=>{const s=clean(r.date+r.activity+r.note);return {r,i,score:terms.reduce((n,w)=>n+Number(s.includes(w)),0)};})
+ .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,12).map(x=>x.r);
+ return {all,range,topics,relevant,history,context:follow?last.q:''};
+}
+function bondNumericAnswer(q,data){
+ const {relevant,topics,range}=data;
+ if(!topics.length||topics.length!==1||/變化|原因|情緒|比較|建議|為什麼|趨勢|之前|前一次|第一次|哪天|哪一|多少天|幾天/.test(q))return null;
+ const completed=relevant.filter(r=>r.completed),actual=completed.filter(r=>r.actual!==null);
+ const count=/(幾次|多少次|次數)/.test(q),total=/(總共|合計|累計|加起來|總時長|總時間)/.test(q),average=/平均/.test(q),duration=/多久|幾分鐘|多少分鐘|時長|時間/.test(q);
+ const latest=/最近一次|上一次|上次|最後一次/.test(q);
+ if((count||((total||average)&&/幾次|多少次|次數/.test(data.context)&&!duration&&!average))&&!duration&&!average)return {answer:range.label+'共有 '+completed.length+' 次符合條件的已完成活動。'+(relevant.length>completed.length?'另有 '+(relevant.length-completed.length)+' 筆觀察，未算入完成次數。':''),sources:completed.slice(0,5)};
+ if((total||average)&&(duration||/多久|幾分鐘|多少分鐘|時長|時間/.test(data.context))&&completed.length){
+  const sum=actual.reduce((n,r)=>n+r.actual,0);
+  const note=actual.length<completed.length?' 其餘 '+(completed.length-actual.length)+' 次未記錄實際耗時，無法計算完整'+(average?'平均':'總量')+'。':'';
+  return {answer:range.label+'共完成 '+completed.length+' 次；'+(actual.length?(average?'有實際時間的 '+actual.length+' 次平均 '+Math.round(sum/actual.length*10)/10+' 分鐘。':'已記錄的 '+actual.length+' 次合計 '+sum+' 分鐘。'):'沒有任何實際耗時紀錄。')+note,sources:completed.slice(0,5)};
+ }
+ if(latest&&duration&&completed.length){
+  const day=completed[0].date,rows=completed.filter(r=>r.date===day);
+  const description=r=>r.actual!==null?'實際 '+r.actual+' 分鐘':r.plan!==null?'原訂 '+r.plan+' 分鐘（實際耗時未記錄）':'未記錄活動耗時';
+  return {answer:day+' '+(rows.length===1?'的最近一次活動：'+description(rows[0])+'。':'有 '+rows.length+' 次活動，紀錄未必有實際開始時間，無法確認最後一次。'+rows.slice(0,5).map(r=>description(r)).join('；')+'。'),sources:rows.slice(0,5)};
+ }
+ return null;
 }
 const bondQuestions=new Map();
 function bondQuestionKey(d){return JSON.stringify([cloudSession,cloud?.uid,d.id]);}
+function bondQuestionState(d){
+ const key=bondQuestionKey(d);
+ if(!bondQuestions.has(key)){if(bondQuestions.size>=60)bondQuestions.delete(bondQuestions.keys().next().value);bondQuestions.set(key,{range:'all',draft:'',busy:false,turns:[]});}
+ return bondQuestions.get(key);
+}
 function bondAnswerMarkup(answer,sources=[]){
- return '<div class="bond-answer-copy">'+safe(answer)+'</div>'+(sources.length?'<div class="bond-source-head">參考紀錄 · '+sources.length+' 筆</div>'+sources.map(r=>'<details class="bond-source"><summary><span>'+safe(r.activity)+'</span><small>'+safe(r.date)+'</small></summary><p>'+safe(r.note)+'</p></details>').join(''):'');
+ return '<div class="bond-answer-copy">'+safe(answer)+'</div>'+(sources.length?'<details class="bond-citations"><summary>參考紀錄 · '+sources.length+' 筆</summary>'+sources.map(r=>'<details class="bond-source"><summary><span>'+safe(r.activity)+'</span><small>'+safe(r.date)+'</small></summary><p>'+safe(r.note)+'</p></details>').join('')+'</details>':'');
+}
+function bondChatMarkup(d,state){
+ const stamp=bondStamp(bondCareRows(d));
+ return state.turns.map(t=>'<div class="bond-turn"><div class="bond-user-message">'+safe(t.q)+'</div><div class="bond-reply"><div class="bond-reply-meta">'+safe(t.range.label)+' · '+safe(String(t.count))+' 筆相關紀錄'+(t.stamp!==stamp?' · 紀錄已更新':'')+'</div>'+(t.busy?'<div class="bond-answer-copy"><span class="bond-spinner" aria-hidden="true"></span> 正在整理照護紀錄…</div>':bondAnswerMarkup(t.answer,t.sources))+'</div></div>').join('')+(state.error?'<div role="alert" class="bond-reply">'+safe(state.error)+'</div>':'');
 }
 function bondPaintQuestion(d){
  const box=document.querySelector('.eb-insight');
  if(box?.dataset.bondId!==String(d.id))return;
- const state=bondQuestions.get(bondQuestionKey(d));
- if(!state)return;
- const field=box.querySelector('[data-question]'),out=box.querySelector('[data-answer]'),btn=box.querySelector('[data-ask-dog]');
+ const state=bondQuestionState(d),field=box.querySelector('[data-question]'),out=box.querySelector('[data-answer]'),btn=box.querySelector('[data-ask-dog]');
  if(!field||!out||!btn)return;
- if(field.value!==state.q&&state.busy)field.value=state.q;
+ if(field.value!==state.draft)field.value=state.draft;
  btn.disabled=state.busy;
- out.innerHTML=state.html;out.hidden=!state.html;
+ box.querySelector('[data-bond-reset]').disabled=state.busy||!state.turns.length;
+ out.innerHTML=bondChatMarkup(d,state);out.hidden=!state.turns.length&&!state.error;
+ if(state.turns.length)out.scrollTop=out.scrollHeight;
 }
+function bondCurrent(target){
+ const box=target.closest('.eb-insight');
+ return box&&db.dogs.find(x=>String(x.id)===box.dataset.bondId);
+}
+document.addEventListener('input',e=>{
+ if(!e.target.matches('.eb-insight [data-question]'))return;
+ const d=bondCurrent(e.target);if(d)bondQuestionState(d).draft=e.target.value;
+});
+document.addEventListener('change',e=>{
+ if(!e.target.matches('[data-bond-range]'))return;
+ const d=bondCurrent(e.target);if(d)bondQuestionState(d).range=e.target.value;
+});
 document.addEventListener('click',e=>{
+ const reset=e.target.closest('[data-bond-reset]');
+ if(reset){const d=bondCurrent(reset);if(d){const state=bondQuestionState(d);if(!state.busy){state.turns=[];state.draft='';state.error='';bondPaintQuestion(d);}}return;}
  const suggestion=e.target.closest('[data-bond-prompt]');
  if(!suggestion)return;
- const field=suggestion.closest('.eb-insight').querySelector('[data-question]');
- field.value=suggestion.dataset.bondPrompt;field.focus();
+ const field=suggestion.closest('.eb-insight').querySelector('[data-question]'),d=bondCurrent(suggestion);
+ field.value=suggestion.dataset.bondPrompt;if(d)bondQuestionState(d).draft=field.value;field.focus();
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.eb-insight [data-question]')){
@@ -478,31 +545,30 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('click',async e=>{
  const btn=e.target.closest('[data-ask-dog]');
  if(!btn||guestMode||!cloudReady)return;
- const box=btn.closest('.eb-insight'),d=db.dogs.find(x=>String(x.id)===box.dataset.bondId);
- const q=box.querySelector('[data-question]').value.trim(),out=box.querySelector('[data-answer]');
- if(!q||!d){out.hidden=false;out.textContent='請輸入想了解的問題。';return;}
- if(cloudDirty||cloudConflict){out.hidden=false;out.textContent='請先完成雲端同步，再查詢最新紀錄。';return;}
- const key=bondQuestionKey(d),session=cloudSession,history=bondRetrieve(d,q);
- if(bondQuestions.get(key)?.busy)return;
- const state={q,busy:false,html:''};bondQuestions.set(key,state);
- if(!history.length){
-  state.html=bondAnswerMarkup('目前沒有已完成的照護活動或觀察回報。完成任務或新增照護回報後，就能在這裡查詢。');
-  bondPaintQuestion(d);return;
- }
- state.busy=true;state.html='<div class="bond-answer-copy"><span class="bond-spinner" aria-hidden="true"></span> 正在整理照護紀錄…</div>';bondPaintQuestion(d);
+ const box=btn.closest('.eb-insight'),d=bondCurrent(btn);
+ if(!d)return;
+ const state=bondQuestionState(d),q=box.querySelector('[data-question]').value.trim();
+ if(state.busy)return;
+ if(!q||cloudDirty||cloudConflict){state.error=!q?'請輸入想了解的問題。':'請先完成雲端同步，再查詢最新紀錄。';bondPaintQuestion(d);return;}
+ const session=cloudSession,data=bondDataset(d,q,state),{history,range,relevant,topics,context}=data;
+ const turn={q,range,topics,preset:state.range,count:relevant.length,stamp:bondStamp(data.all),busy:true,answer:'',sources:[]};
+ state.error='';state.draft='';state.turns.push(turn);state.turns=state.turns.slice(-8);
+ const finish=(answer,sources=[])=>{turn.answer=answer;turn.sources=sources;turn.busy=false;state.busy=false;bondPaintQuestion(d);};
+ if(!relevant.length){finish(range.label+'沒有符合這個問題的照護紀錄。你可以切換時間範圍，或完成活動後再查詢。');return;}
+ const numeric=bondNumericAnswer(q,data);
+ if(numeric){finish(numeric.answer,numeric.sources);return;}
+ state.busy=true;bondPaintQuestion(d);
  try{
-  const result=await api('/api/companion','POST',{question:q,history,profile:['','','',''],note:''});
+  const result=await api('/api/companion','POST',{question:q,context,scope:range.label+'；相關紀錄共 '+relevant.length+' 筆，提供其中 '+history.length+' 筆',history:history.map(({date,activity,note})=>({date,activity,note})),profile:['','','',''],note:''});
   if(session!==cloudSession)return;
-  state.html=bondAnswerMarkup(result.answer,(result.sources||[]).map(i=>history[i]).filter(Boolean));
+  finish(result.answer,(result.sources||[]).map(i=>history[i]).filter(Boolean));
  }catch(err){
   if(session!==cloudSession)return;
-  state.html=bondAnswerMarkup(err.message||'暫時無法取得回答，請稍後再試。');
- }finally{
-  if(session===cloudSession){state.busy=false;bondPaintQuestion(d);}
+  finish(err.message||'暫時無法取得回答，請稍後再試。');
  }
 });
 function bondInsight(d){
- const n=bondHistory(d).length,care=bondCareRows(d),state=bondQuestions.get(bondQuestionKey(d));
+ const n=bondHistory(d).length,care=bondCareRows(d),state=bondQuestionState(d);
  return `<section class="eb-insight" data-bond-id="${safe(d.id)}">
  <style>
  .eb-insight{margin:16px 0;padding:18px;border:1px solid #e9ddd7;border-radius:18px;background:#fffdfb;overflow-wrap:anywhere;min-width:0}
@@ -528,7 +594,17 @@ function bondInsight(d){
  .eb-insight .bond-privacy{display:block;margin:8px 0 0;color:#827068;font-size:11px;line-height:1.5}
  .eb-insight [data-answer]{margin-top:12px;background:#f8f3ef;border-radius:13px;padding:12px;color:#493a36;font-size:14px;line-height:1.65}
  .eb-insight .bond-answer-copy{white-space:pre-wrap}
- .eb-insight .bond-source-head{margin-top:12px;font-size:12px;font-weight:600;color:#827068}
+ .eb-insight .bond-query-head small{display:block;margin-top:4px}
+ .eb-insight .bond-query-actions{display:flex;align-items:center;gap:5px}
+ .eb-insight .bond-query-actions select{font:inherit;font-size:12px;padding:6px 22px 6px 8px;border:1px solid #e5d8d0;border-radius:8px;color:#715951;background:#fffdfb;max-width:115px}
+ .eb-insight [data-answer]{background:transparent;padding:0;max-height:420px;overflow:auto;overscroll-behavior:contain;margin:12px 0}
+ .eb-insight .bond-turn{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;padding:0 2px}
+ .eb-insight .bond-user-message{align-self:flex-end;max-width:85%;padding:9px 13px;background:#eee0da;color:#513e38;border-radius:14px 14px 3px 14px;white-space:pre-wrap}
+ .eb-insight .bond-reply{align-self:flex-start;max-width:96%;padding:12px 14px;border:1px solid #ede3dd;background:#f9f5f1;border-radius:3px 14px 14px 14px}
+ .eb-insight .bond-reply-meta{font-size:11px;color:#827068;margin-bottom:5px}
+ .eb-insight .bond-citations{margin-top:9px;font-size:12px;color:#827068}
+ .eb-insight .bond-citations>summary{cursor:pointer}
+
  .eb-insight .bond-source{margin-top:6px;padding:8px 10px;border:1px solid #eae0da;border-radius:9px;background:#fffdfb}
  .eb-insight .bond-source summary{cursor:pointer;display:flex;gap:8px;justify-content:space-between;align-items:center}
  .eb-insight .bond-source summary small{color:#827068;flex:none}
@@ -543,11 +619,11 @@ function bondInsight(d){
  <button hidden type="button" data-bond-run>分析</button>
  <div role="status" data-bond-result>${bondReport(d)}</div>
  <section class="bond-query" aria-label="${safe(d.name)}的照護問答">
- <div class="bond-query-head"><strong>問問${safe(d.name)}的照護紀錄</strong><small>${care.length} 筆可查詢紀錄</small></div>
+ <div class="bond-query-head"><div><strong>問問${safe(d.name)}的照護紀錄</strong><small>${care.length} 筆可查詢紀錄</small></div><div class="bond-query-actions"><select data-bond-range aria-label="查詢時間範圍">${[['all','全部時間'],['today','今天'],['7','近 7 天'],['30','近 30 天']].map(([k,v])=>'<option value="'+k+'" '+(state.range===k?'selected':'')+'>'+v+'</option>').join('')}</select><button type="button" data-bond-reset ${state.busy||!state.turns.length?'disabled':''} title="清除問答" aria-label="清除問答"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div></div>
  <div class="bond-prompts"><button type="button" data-bond-prompt="牠最近一次散步多久？">最近散步多久</button><button type="button" data-bond-prompt="牠最近的情緒和互動有什麼變化？">情緒變化</button><button type="button" data-bond-prompt="最近的餵食與照護狀況如何？">餵食與照護</button></div>
- <div class="bond-composer"><input type="text" maxlength="240" data-question aria-label="照護問題" value="${safe(state?.q||'')}" placeholder="想了解牠的什麼？"><button type="button" data-ask-dog ${state?.busy?'disabled':''} title="送出問題" aria-label="送出問題"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
- <small class="bond-privacy">送出問題及最多 12 筆相關紀錄至 Gemini，請先移除個資。</small>
- <div role="status" aria-live="polite" data-answer ${state?.html?'':'hidden'}>${state?.html||''}</div>
+ <div role="log" aria-live="polite" data-answer ${state.turns.length||state.error?'':'hidden'}>${bondChatMarkup(d,state)}</div>
+ <div class="bond-composer"><input type="text" maxlength="240" data-question aria-label="照護問題" value="${safe(state.draft)}" placeholder="想了解牠的什麼？"><button type="button" data-ask-dog ${state?.busy?'disabled':''} title="送出問題" aria-label="送出問題"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+ <small class="bond-privacy">一般問答會將問題、相關追問及最多 12 筆紀錄送至 Gemini；統計可在本機計算。請先移除個資。</small>
  </section></section>`;
 }
 document.addEventListener('click',e=>{
