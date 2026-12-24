@@ -26,9 +26,10 @@
       if(!latest.has(r.dogId)||key>=latest.get(r.dogId).key)latest.set(r.dogId,{key,r});
     }
     for(const d of dogs)keep(d.id,d.lastCompanionship);
-    for(const t of tasks)if(isCompanionship(t.activity))keep(t.dogId,completionDate(t,today));
-    for(const d of dogs)if(!last.has(d.id))keep(d.id,d.lastActivity);
-    const upcoming=new Set(tasks.filter(t=>isCompanionship(t.activity)&&t.date>=today&&day(t.date)<todayMs+7*dayMs&&!['已完成','已取消','延期'].includes(t.status)).map(t=>t.dogId));
+    const stats=typeof module==='object'&&module.exports?require('./care-stats'):root.EbondCareStats;
+    for(const v of stats.completedActivities(tasks,records,today))if(v.verified&&isCompanionship(v.activity))keep(v.dogId,v.date);
+    // lastActivity is a legacy generic date, not evidence of actual companionship.
+    const upcoming=new Set(tasks.filter(t=>isCompanionship(t.activity)&&t.date>=today&&day(t.date)<todayMs+7*dayMs&&!['已完成','已取消','取消','延期','已延期'].includes(t.status)).map(t=>t.dogId));
     return dogs.map(d=>{
       const lastCare=last.get(d.id)||'', interval=Math.max(1,Number(d.daysInterval)||2);
       const days=lastCare?(todayMs-day(lastCare))/dayMs:null;

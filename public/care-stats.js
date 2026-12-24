@@ -80,42 +80,67 @@
     return segments;
   }
 
-  // Strict observation dashboard: explicit completion dates and historical
-  // dates inferred from old task status are intentionally kept separate.
+  // Canonical completed activities. Task status is authoritative when present;
+  // orphan histories use their latest state, including reversals. Report timestamps
+  // establish revision order only, never the date of actual care.
+  function completedActivities(tasks=[], records=[], today) {
+    const valid=d=>Number.isFinite(dayNumber(d))&&(!today||dayNumber(d)<=dayNumber(today));
+    const keyOf=v=>v==null||v===''?null:String(v);
+    const taskMap=new Map(), revisions=new Map(), standalone=new Map();
+    for(const t of tasks||[])if(t&&keyOf(t.id)!==null)taskMap.set(keyOf(t.id),t);
+    const stamp=r=>String(r.savedAt||r.date||'');
+    const latest=(map,key,r)=>{const old=map.get(key);if(!old||stamp(r)>=stamp(old))map.set(key,r);};
+    for(const [i,r] of (records||[]).entries()){
+      if(!r||typeof r!=='object')continue;
+      const key=keyOf(r.taskId);
+      if(key!==null)latest(revisions,key,r);
+      else latest(standalone,keyOf(r.id)===null?'index:'+i:'id:'+keyOf(r.id),r);
+    }
+    const visits=[];
+    function add(t,r,key){
+      const current=t||r;
+      if(!current||current.status!=='已完成'||!current.dogId||!current.activity)return;
+      // A linked report must describe the same activity and dog; legacy reports
+      // sometimes omit activity, in which case the existing task supplies it.
+      const linked=r?.status==='已完成'&&String(r.dogId)===String(current.dogId)&&
+        (!r.activity||r.activity===current.activity)?r:null;
+      const actual=valid(t?.actualCareDate)?t.actualCareDate:valid(linked?.actualCareDate)?linked.actualCareDate:'';
+      const planned=valid(t?.date)?t.date:valid(r?.taskDate)?r.taskDate:'';
+      const verified=!!actual;
+      const raw=verified?(t?.actualCareDate===actual?t.actualMinutes:undefined)??(linked?.actualCareDate===actual?linked.actualMinutes:undefined):undefined;
+      const minutes=raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>0&&Number(raw)<=1440?Number(raw):null;
+      const data={...linked,...t,actualCareDate:actual,actualMinutes:minutes};
+      visits.push({id:key,dogId:current.dogId,activity:current.activity,date:actual,plannedDate:planned,day:dayNumber(actual),verified,minutes,
+        taskId:t?.id??r?.taskId,task:t||null,record:linked,data});
+    }
+    for(const [key,t] of taskMap)add(t,revisions.get(key),'task:'+key);
+    for(const [key,r] of revisions)if(!taskMap.has(key))add(null,r,'task:'+key);
+    for(const [key,r] of standalone)add(null,r,'record:'+key);
+    // Id-less tasks are old imports; retain as separate observations, never
+    // guess identity from a matching activity/day.
+    for(const [i,t] of (tasks||[]).entries())if(t&&keyOf(t.id)===null)add(t,null,'task-index:'+i);
+    return visits.sort((a,b)=>b.date.localeCompare(a.date)||b.plannedDate.localeCompare(a.plannedDate));
+  }
+
   function dashboard(dogs, tasks, records, start, end) {
     const first=dayNumber(start), last=dayNumber(end), days=last-first+1;
     const inRange=n=>Number.isFinite(n)&&n>=first&&n<=last;
     const dateOf=n=>new Date(n*DAY).toISOString().slice(0,10);
     const ids=new Set(dogs.map(d=>d.id));
     const relevant=tasks.filter(t=>ids.has(t.dogId)&&companionship.has(t.activity));
-    const completedRecords=new Map();
-    for(const r of records||[]){
-      if(r.status!=='已完成'||r.taskId==null||!Number.isFinite(dayNumber(r.date)))continue;
-      const key=String(r.taskId),old=completedRecords.get(key);
-      if(!old||String(r.savedAt||r.date)>=String(old.savedAt||old.date))completedRecords.set(key,r);
-    }
-    const visits=[];
     const scheduled=relevant.filter(t=>inRange(dayNumber(t.date)));
-    for(const t of relevant){
-      if(t.status!=='已完成')continue;
-      const r=completedRecords.get(String(t.id));
-      const explicit=dayNumber(t.actualCareDate), recordDate=r&&r.dogId===t.dogId?dayNumber(r.actualCareDate):NaN;
-      const verified=Number.isFinite(explicit)||Number.isFinite(recordDate);
-      const day=Number.isFinite(explicit)?explicit:Number.isFinite(recordDate)?recordDate:dayNumber(t.date);
-      if(!inRange(day))continue;
-      const reported=t.actualMinutes??(r&&r.dogId===t.dogId&&r.actualCareDate===dateOf(day)?r.actualMinutes:null);
-      const mins=reported!==null&&reported!==undefined&&reported!==''?Number(reported):NaN;
-      visits.push({id:t.id,dogId:t.dogId,activity:t.activity,date:dateOf(day),day,verified,minutes:Number.isFinite(mins)&&mins>=0?mins:null});
-    }
+    const visits=completedActivities(tasks,records).filter(v=>ids.has(v.dogId)&&companionship.has(v.activity)&&
+      (v.verified?inRange(v.day):!v.plannedDate||inRange(dayNumber(v.plannedDate))));
     const frequency=dogs.map(d=>{
       const interval=Math.max(1,Math.floor(Number(d.daysInterval)||2));
       const expected=Math.ceil(days/interval),rows=visits.filter(v=>v.dogId===d.id);
       const confirmed=[...new Set(rows.filter(v=>v.verified).map(v=>v.day))].sort((a,b)=>a-b);
-      const legacy=[...new Set(rows.filter(v=>!v.verified&&!confirmed.includes(v.day)).map(v=>v.day))];
+      const legacy=[...new Set(rows.filter(v=>!v.verified&&v.plannedDate&&!confirmed.includes(dayNumber(v.plannedDate))).map(v=>v.plannedDate))];
+      const undated=rows.filter(v=>!v.verified&&!v.plannedDate).length;
       const count=confirmed.length, planned=scheduled.filter(t=>t.dogId===d.id);
       const explicitlyMissed=planned.filter(t=>canceledStatuses.has(t.status)||postponedStatuses.has(t.status)).length;
       const met=count>=expected&&confirmed[0]-first<interval&&last-confirmed.at(-1)<interval&&confirmed.every((n,i)=>!i||n-confirmed[i-1]<=interval);
-      return {dogId:d.id,interval,expected,count,legacy:legacy.length,missing:Math.max(0,expected-count),met,planned:planned.length,explicitlyMissed,rows};
+      return {dogId:d.id,interval,expected,count,legacy:legacy.length,undated,missing:Math.max(0,expected-count),met,planned:planned.length,explicitlyMissed,rows};
     });
     const types=[...companionship].map(name=>({name,rows:visits.filter(v=>v.activity===name&&v.verified)}));
     const bucketSize=days<=7?1:days<=30?5:15;
@@ -123,14 +148,14 @@
     for(let n=first;n<=last;n+=bucketSize){
       const finish=Math.min(last,n+bucketSize-1),rows=visits.filter(v=>v.verified&&v.day>=n&&v.day<=finish);
       const planned=scheduled.filter(t=>dayNumber(t.date)>=n&&dayNumber(t.date)<=finish);
-      const legacy=visits.filter(v=>!v.verified&&v.day>=n&&v.day<=finish).length;
+      const legacy=visits.filter(v=>!v.verified&&dayNumber(v.plannedDate)>=n&&dayNumber(v.plannedDate)<=finish).length;
       trend.push({start:dateOf(n),end:dateOf(finish),count:new Set(rows.map(v=>v.dogId+'|'+v.date)).size,rows,legacy,planned:planned.length,missed:planned.filter(t=>canceledStatuses.has(t.status)||postponedStatuses.has(t.status)).length});
     }
     const actual=visits.filter(v=>v.verified);
     return {frequency,types,trend,actual,legacy:visits.filter(v=>!v.verified),scheduled:scheduled.length,covered:frequency.filter(f=>f.count>0).length,met:frequency.filter(f=>f.met).length,missing:frequency.reduce((n,f)=>n+f.missing,0),minutes:actual.reduce((n,v)=>n+(v.minutes??0),0),minutesRecorded:actual.filter(v=>v.minutes!==null).length};
   }
 
-  const api = { summarize, trendSegments, dashboard };
+  const api = { summarize, trendSegments, dashboard, completedActivities };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.EbondCareStats = api;
 })(globalThis);

@@ -36,3 +36,36 @@ test('AI suggestion review rejects past, duplicates, and stimulating activity fo
  const result=reviewSuggestions({tasks:[{...task,activity:'戶外散步'},task,task,{...task,date:'2020-01-01'}]},{dogs,staff,tasks:[],startDate:date},date);
  assert.equal(result.tasks.length,1);assert.equal(result.rejected,3);
 });
+
+test('synthetic Gemini, empty and unavailable weekly paths share the strict confirmed-shift gate and source labels',async()=>{
+ const {schedule}=require('../server'),planner=require('../public/month-planner');
+ const today='2026-12-25',date='2027-01-01',end='2027-01-07',key=planner.monday(date);
+ const dog={id:'d',name:'D',habit:'膽小',size:'小型犬',daysInterval:2},person={id:'p',name:'P',ability:'陪伴安撫',sizes:['小型犬'],weeklyAvailability:{[key]:{dates:[date],slots:{[date]:['am']}}}};
+ const legacy={id:'legacy',name:'L',ability:'陪伴',shifts:[5],availableDates:[date]};
+ const task={dogId:'d',staffId:'p',date,shift:'am',activity:'陪伴互動',minutes:20,reason:'強迫接觸'};
+ const input={period:'week',startDate:date,dogs:[dog],staff:[person,legacy],tasks:[],hours:{am:['09:30','10:00'],pm:['13:30','16:00']}};
+ const bad=[{...task,staffId:'legacy'},{...task,shift:'pm'},{...task,activity:'戶外散步'},{...task,minutes:90},{...task,date:'2026-12-24'}];
+ const good=await schedule(input,async()=>JSON.stringify({reason:'不可信欄位',tasks:[...bad,task,task]}),today);
+ assert.equal(good.source,'gemini');assert.equal(good.tasks.length,1);assert.equal(good.rejected,6);assert.equal(good.tasks[0].recommendationSource,'gemini');assert.doesNotMatch(good.tasks[0].reason,/強迫接觸/);
+ const empty=await schedule(input,async()=>JSON.stringify({tasks:bad}),today);
+ const offline=await schedule(input,async()=>{throw Object.assign(Error('offline'),{status:503});},today);
+ assert.equal(empty.geminiStatus,'empty');assert.equal(offline.geminiStatus,'unavailable');
+ for(const result of [empty,offline]){
+  assert.equal(result.source,'local');assert.ok(result.tasks.length);
+  assert.ok(result.tasks.every(t=>t.recommendationSource==='local'&&t.staffId==='p'));
+  assert.ok(result.tasks.every(t=>!planner.validateSuggestion(t,[],input.staff,input.dogs,input.hours,today,date,end)));
+ }
+ assert.deepEqual(empty.tasks,offline.tasks);
+ const malformed=await schedule(input,async()=>'not json',today);assert.equal(malformed.geminiStatus,'empty');
+});
+test('synthetic monthly source describes adopted activity, not simple model receipt; unsafe prose never becomes instructions',async()=>{
+ const {schedule}=require('../server'),planner=require('../public/month-planner');
+ const today='2026-12-25',date='2027-01-01',key=planner.monday(date);
+ const dog={id:'d',name:'D',habit:'膽小',daysInterval:2},p={id:'p',name:'P',ability:'陪伴、嗅聞遊戲',weeklyAvailability:{[key]:{dates:[date],slots:{[date]:['am']}}}};
+ const data={period:'month',startDate:date,endDate:'2027-01-31',dogs:[dog],staff:[p],tasks:[]};
+ const model=async()=>JSON.stringify({preferences:[{dogId:'d',activity:'嗅聞遊戲',note:'強迫接觸'}]});
+ const cautious=await schedule(data,model,today);
+ assert.equal(cautious.geminiStatus,'received');assert.equal(cautious.source,'local');assert.ok(cautious.tasks.every(t=>t.activity==='陪伴互動'&&t.recommendationSource==='local'));
+ const calm=await schedule({...data,dogs:[{...dog,habit:'喜歡嗅聞'}]},model,today);
+ assert.equal(calm.source,'hybrid');assert.equal(calm.tasks[0].activity,'嗅聞遊戲');assert.equal(calm.tasks[0].recommendationSource,'gemini');assert.doesNotMatch(calm.tasks[0].reason,/強迫接觸/);
+});

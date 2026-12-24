@@ -32,3 +32,51 @@ test('render dashboard from task data, escape dog name, provide drilldown, disti
  const html=context.statistics();a.match(html,/示範資料/);a.match(html,/1 \/ 4 天/);a.match(html,/目標紀錄缺口/);a.match(html,/data-stats-insight="d"/);a.match(html,/&lt;犬&gt;/);a.doesNotMatch(html,/<犬>/);a.doesNotMatch(html,/情緒改善率/);
  context.db.tasks=[];const empty=context.statistics();a.match(empty,/尚無陪伴任務或完成紀錄/);a.match(empty,/未有完成紀錄/);
 });
+
+const {completedActivities}=require('../public/care-stats');
+const rec=(id,taskId,actualCareDate,extra={})=>({id,taskId,dogId:'d',activity:'陪伴互動',status:'已完成',date:'2026-12-07',actualCareDate,...extra});
+test('orphan and task-less dated histories count, revisions and duplicate IDs dedupe, dog-days dedupe separately',()=>{
+ const tasks=[t('a','2026-12-01','已完成','2026-12-02',{actualMinutes:12}),t('other','2026-12-02','已完成','2026-12-02')];
+ const records=[rec('a1','a','2026-12-02',{actualMinutes:12}),rec('o1','gone','2026-12-03',{actualMinutes:10,savedAt:'2026-12-06T00:00:00Z'}),rec('o2','gone','2026-12-04',{actualMinutes:22,savedAt:'2026-12-07T00:00:00Z'}),rec('standalone',null,'2026-12-04',{actualMinutes:8}),rec('standalone',null,'2026-12-04',{actualMinutes:8}),rec('out',null,'2026-11-30'),rec('feeding',null,'2026-12-04',{activity:'餵食照護'}),rec('unknown',null,'2026-12-04',{dogId:'gone-dog'})];
+ const d=dashboard([dog],tasks,records,'2026-12-01','2026-12-07');
+ a.equal(d.actual.length,4);a.equal(d.frequency[0].count,2);a.equal(d.minutes,42);a.equal(d.minutesRecorded,3);a.equal(d.trend.reduce((n,x)=>n+x.count,0),2);a.equal(d.types.reduce((n,x)=>n+x.rows.length,0),4);
+});
+test('current task revocations and orphan history reversal prevent resurrection; a later valid re-completion is counted',()=>{
+ const tasks=['待開始','進行中','延期','已延期','已取消','取消'].map((status,i)=>t('rev'+i,'2026-12-02',status));
+ const old=tasks.map((task,i)=>rec('old'+i,task.id,'2026-12-02'));
+ const records=[...old,rec('a','gone','2026-12-03',{savedAt:'2026-12-06T00:00:00Z'}),rec('b','gone',undefined,{status:'延期',savedAt:'2026-12-07T00:00:00Z',note:'狀態變更：已完成 → 延期'}),rec('stand',null,'2026-12-03',{savedAt:'2026-12-06T00:00:00Z'}),rec('stand',null,undefined,{status:'已取消',savedAt:'2026-12-07T00:00:00Z'})];
+ a.equal(dashboard([dog],tasks,records,'2026-12-01','2026-12-07').actual.length,0);
+ records.push(rec('c','gone','2026-12-05',{savedAt:'2026-12-07T01:00:00Z'}));
+ a.deepEqual(dashboard([dog],tasks,records,'2026-12-01','2026-12-07').actual.map(v=>v.date),['2026-12-05']);
+});
+test('unconfirmed dates remain review-only, no report timestamp or mismatched identity supplies a completion',()=>{
+ const tasks=[t('a','2026-12-01','已完成'),t('b','2026-12-02','已完成','2026-12-03',{actualMinutes:14}),t('future','2026-12-02','已完成','2026-12-08')];
+ const records=[rec('wrong','a','2026-12-04',{dogId:'other'}),rec('b','b','2026-12-04',{actualMinutes:66}),rec('legacy',null,undefined,{taskDate:'2026-12-05',actualMinutes:50}),rec('unknown',null,undefined),rec('bad',null,'2026-02-30',{date:'2026-12-03'}),rec('date-only','orphan','2026-12-06',{date:undefined,savedAt:undefined,actualMinutes:7})];
+ const d=dashboard([dog],tasks,records,'2026-12-01','2026-12-07');
+ a.deepEqual(d.actual.map(x=>x.date),['2026-12-06','2026-12-03']);a.equal(d.minutes,21);a.equal(d.frequency[0].legacy,2);a.equal(d.frequency[0].undated,2);a.equal(d.legacy.length,4);a.ok(d.legacy.every(x=>x.date===''&&x.minutes===null));
+ a.equal(d.trend.reduce((n,x)=>n+x.legacy,0),2);
+});
+test('insight and statistics share canonical verified activity counts, and priority uses historical actual date not report date',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');const src=fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
+ const tasks=[t('a','2026-12-01','已完成','2026-12-02',{actualMinutes:12}),t('b','2026-12-03','待開始')];
+ const records=[rec('same','a','2026-12-02'),rec('history','deleted','2026-12-05',{actualMinutes:18,note:'【反應：保持距離】安靜陪伴'}),rec('old','b','2026-12-06'),rec('legacy',null,undefined,{note:'舊筆記'}),rec('other',null,'2026-12-01',{activity:'餵食照護'})];
+ const priority=require('../public/care-priority'),stats=require('../public/care-stats');
+ const context=vm.createContext({db:{tasks,records},today:'2026-12-07',window:{EbondCareStats:stats,EbondCarePriority:priority},tagName:(_,v)=>v,bondPlanHistoryNote:t=>t.note||''});
+ for(const [start,end] of [['function bondCareRows(d){','const bondTopics='],['function bondSeries(d){','function bondShift('],['function bondHistory(d,skip,limit=6){','function bondBody(']])vm.runInContext(src.slice(src.indexOf(start),src.indexOf(end,src.indexOf(start))),context);
+ const dashboardRows=stats.dashboard([dog],tasks,records,'2026-12-01','2026-12-07');
+ const insight=context.bondCareRows(dog).filter(v=>v.completed&&priority.isCompanionship(v.activity));
+ a.equal(insight.length,dashboardRows.actual.length);a.equal(insight.reduce((n,v)=>n+(v.actual||0),0),dashboardRows.minutes);
+ a.equal(context.bondSeries(dog).length,2);a.equal(context.bondHistory(dog)[0].date,'2026-12-05');a.equal(priority.review([dog],tasks,records,'2026-12-07')[0].lastCare,'2026-12-05');
+});
+test('schedule evidence includes dated orphan today but not undated/revoked history; does not change original shared tasks',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');const src=fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
+ const tasks=[t('a','2026-12-01','已完成'),t('rev','2026-12-07','待開始')];
+ const records=[rec('linked','a','2026-12-02'),rec('orphan','deleted','2026-12-07',{note:'【反應：主動退開】'}),rec('old','rev','2026-12-07'),rec('no-date',null,undefined)];
+ const original=JSON.stringify([tasks,records]),stats=require('../public/care-stats'),priority=require('../public/care-priority');
+ const context=vm.createContext({window:{EbondCareStats:stats,EbondCarePriority:priority}});
+ vm.runInContext(src.slice(src.indexOf('function scheduleEvidence('),src.indexOf('function scheduleInput(')),context);
+ const e=context.scheduleEvidence(tasks,records,'2026-12-07');
+ a.equal(e.length,3);a.equal(e[0].actualCareDate,'2026-12-02');a.equal(e[1].actualCareDate,undefined);a.equal(e[2].actualCareDate,'2026-12-07');a.equal(e[2].minutes,0);a.equal(e[2].staffId,'');a.equal(e[2].observationSignal,'主動退開');a.equal(JSON.stringify([tasks,records]),original);
+ const date='2026-12-07',planner=require('../public/month-planner'),p={id:'s',ability:'陪伴',weeklyAvailability:{[planner.monday(date)]:{dates:[date],slots:{[date]:['am']}}}};
+ a.match(planner.validateSuggestion({dogId:'d',staffId:'s',date,shift:'am',activity:'陪伴互動',minutes:20},[e[2]],[p],[dog],undefined,date),/當日已有/);
+});
