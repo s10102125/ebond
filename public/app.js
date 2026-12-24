@@ -344,12 +344,73 @@ function bondStamp(input){
  for(const ch of JSON.stringify(input)){a=Math.imul(a^ch.codePointAt(0),16777619);b=Math.imul(b,33)^ch.codePointAt(0);}
  return a+'.'+b;
 }
+// Confirmed plans are attached to existing shared tasks. Generated drafts remain local.
+const bondOutcomes={followed:'依計畫執行',adjusted:'依現場調整',not_used:'未採用'};
+function bondPlanTracked(t){
+ return !!(typeof t?.companionPlan==='string'&&t.companionPlan.trim()&&/^\d{4}-\d{2}-\d{2}$/.test(t.companionPlanDate||''));
+}
+function bondPlanOutcome(t,today){
+ if(!bondPlanTracked(t)||t.status!=='已完成'||!Object.hasOwn(bondOutcomes,t.companionPlanOutcome))return '';
+ const date=t.actualCareDate;
+ return typeof date==='string'&&date===t.companionPlanResultDate&&date>=t.companionPlanDate&&date<=today&&String(t.note||'').replace(/^【反應：[^】]+】/,'').trim()?t.companionPlanOutcome:'';
+}
+function bondPlanMetrics(tasks,today){
+ const rows=tasks.filter(bondPlanTracked),active=rows.filter(t=>['待開始','進行中','延期','已延期'].includes(t.status)),completed=rows.filter(t=>t.status==='已完成'&&t.actualCareDate&&t.actualCareDate>=t.companionPlanDate&&t.actualCareDate<=today);
+ const reviewed=completed.filter(t=>bondPlanOutcome(t,today));
+ return {total:rows.length,active:active.length,completed:completed.length,reviewed:reviewed.length,followed:reviewed.filter(t=>t.companionPlanOutcome==='followed').length,adjusted:reviewed.filter(t=>t.companionPlanOutcome==='adjusted').length,notUsed:reviewed.filter(t=>t.companionPlanOutcome==='not_used').length,unreviewed:completed.length-reviewed.length};
+}
+function bondCanAttach(t,d){
+ return t.dogId===d.id&&t.date>=today&&['待開始','進行中'].includes(t.status)&&window.EbondCarePriority.isCompanionship(t.activity)&&!bondPlanTracked(t)&&(guestMode||cloudAdmin||myStaffId()===t.staffId);
+}
+function bondLocalPlan(d){
+ const activity=(d.favoriteActivities||[]).find(k=>window.EbondCarePriority.isCompanionship(k))||'陪伴互動';
+ return tagName('activity',activity)+'：'+(d.calming||d.habit||'先保持距離，讓牠自主選擇是否靠近。')+'；觀察是否主動靠近或退開，不強迫互動。';
+}
+function bondPlanOffer(d,source){
+ if(!guestMode&&(!cloudReady||cloudConflict||cloudDirty))return '';
+ const options=db.tasks.filter(t=>bondCanAttach(t,d)).sort((a,b)=>a.date.localeCompare(b.date));
+ if(!options.length)return '<small>若要採用建議，請先安排可執行的陪伴任務（已有計畫的任務不會被覆蓋）。</small>';
+ return '<div class="bond-plan-offer"><label class="field">選擇要採用計畫的陪伴任務<select data-bond-task>'+options.map(t=>'<option value="'+safe(t.id)+'">'+safe(t.date)+' · '+safe(tagName('activity',t.activity))+' · '+safe(staff(t.staffId).name)+'</option>').join('')+'</select></label><button type="button" class="btn primary" data-bond-adopt="'+source+'" data-dog-id="'+safe(d.id)+'">確認採用到任務</button><small>需人工確認；不會變更原活動、人選與日期。'+(guestMode?'示範不會同步。':'採用後將隨任務同步給團隊。')+'</small></div>';
+}
+function bondPlanHistory(d){
+ const list=db.tasks.filter(t=>t.dogId===d.id&&bondPlanTracked(t)).sort((a,b)=>b.companionPlanDate.localeCompare(a.companionPlanDate)||b.date.localeCompare(a.date));
+ if(!list.length)return '<p class="subtext">尚無已採用的陪伴計畫。</p>';
+ return '<section class="bond-evidence"><strong>陪伴計畫執行追蹤</strong>'+list.map((t,i)=>{
+  const result=bondPlanOutcome(t,today),label=result?bondOutcomes[result]:t.status==='已完成'?'已完成 · 尚無可核對回報':t.status;
+  return '<details '+(i===0?'open':'')+'><summary>'+safe(t.date)+' · '+safe(tagName('activity',t.activity))+' · '+safe(label)+'</summary><p><strong>已採用計畫（'+(t.companionPlanSource==='local'?'本機規則示範':'Gemini AI')+'）</strong> '+safe(t.companionPlan)+'</p><p><strong>採用前最近觀察：</strong> '+safe(t.companionPlanBaseline||'沒有較早的已完成陪伴筆記')+'</p><p><strong>實際回報：</strong> '+safe(result?t.actualCareDate+' · '+t.note:'尚無經確認的執行結果')+'</p>'+
+   (['待開始','進行中','延期'].includes(t.status)?button('填寫照護回報','task','btn','data-id="'+safe(t.id)+'"'):'')+'</details>';
+ }).join('')+'<small>前後觀察僅供照護員比較，不能證明心理改善或因果關係。</small></section>';
+}
+function bondPlanFields(t){
+ if(!bondPlanTracked(t))return '';
+ return '<div class="notice bond-evidence"><strong>本次已採用的陪伴計畫</strong><p>'+safe(t.companionPlan)+'</p><small>採用前觀察：'+safe(t.companionPlanBaseline||'未記錄')+'</small><label class="field">實際執行方式（完成時回報）<select name="companionPlanOutcome"><option value="">未記錄</option>'+Object.entries(bondOutcomes).map(([k,v])=>'<option value="'+k+'" '+(t.companionPlanOutcome===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><small>如選擇執行、調整或未採用，請在備註記下真實反應或原因。</small></div>';
+}
+function bondPlanHistoryNote(t,today){
+ const note=String(t.note||'').trim(),outcome=bondPlanOutcome(t,today);
+ if(!outcome)return note.slice(0,480);
+ return ('已採用陪伴計畫：'+t.companionPlan.slice(0,180)+'；實際執行：'+bondOutcomes[outcome]+'；照護員觀察：'+note.slice(0,240)).slice(0,480);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-bond-adopt]');if(!b)return;
+ const d=db.dogs.find(x=>String(x.id)===b.dataset.dogId),select=b.closest('.bond-plan-offer')?.querySelector('[data-bond-task]');
+ if(!d||!select)return;
+ if(!guestMode&&(!cloudReady||cloudDirty||cloudConflict)){notify('請先完成雲端同步');return;}
+ const task=db.tasks.find(t=>String(t.id)===select.value);
+ if(!task||!bondCanAttach(task,d)){notify('此任務已變更，請重新選擇');render();return;}
+ const source=guestMode?'local':'gemini',draft=bondRead(d).current;
+ if(!guestMode&&(!draft||draft.stamp!==bondStamp(bondInput(d)))){notify('資料已更新，請重新分析後採用');return;}
+ const plan=String(guestMode?bondLocalPlan(d):draft.parts[2]||'').trim().slice(0,600);
+ if(!plan)return;
+ const baseline=bondHistory(d,task.id,Infinity).find(h=>h.date<today);
+ Object.assign(task,{companionPlan:plan,companionPlanDate:today,companionPlanSource:source,companionPlanBaseline:baseline?(baseline.date+' · '+baseline.activity+' · '+baseline.note).slice(0,600):''});
+ db.demo=false;save();render();notify(guestMode?'已採用示範計畫（不會同步）':'已採用計畫，正在儲存至團隊');
+});
 function bondReport(d){
  const data=bondRead(d),r=data.current;
  if(!r)return bondHistory(d).length?'可從右上角更新陪伴建議。':'完成第一次陪伴回報後，就能追蹤牠的變化。';
  const input=bondInput(d),stale=r.stamp!==bondStamp(input);
  if(stale)return '陪伴資料有更新，舊建議不再顯示。請重新分析。';
- const plan='<div class="bond-evidence"><strong>下次陪伴計畫</strong><p>'+safe(r.parts[2])+'</p><small>先由照護員依現場狀況確認，再執行並回報。</small></div>';
+ const plan='<div class="bond-evidence"><strong>下次陪伴計畫</strong><p>'+safe(r.parts[2])+'</p><small>先由照護員依現場狀況確認，再執行並回報。</small>'+bondPlanOffer(d,'gemini')+'</div>';
  const sources=input.history.map(h=>'<div class="bond-evidence"><strong>'+safe(h.date)+' · '+safe(h.activity)+'</strong><p>'+safe(h.note)+'</p></div>').join('');
  return '<small>Gemini 分析 · '+safe(r.day)+' · 參考 '+safe(r.count)+' 筆陪伴筆記</small>'+
  plan+
@@ -749,7 +810,7 @@ function bondPanel(){
 }
 function bondHistory(d,skip,limit=6){
  return db.tasks.filter(t=>t.dogId===d.id&&t.id!==skip&&window.EbondCarePriority.isCompanionship(t.activity))
- .map(t=>({date:window.EbondCarePriority.completionDate(t,today),activity:tagName('activity',t.activity),note:String(t.note||'').trim().slice(0,480)}))
+ .map(t=>({date:window.EbondCarePriority.completionDate(t,today),activity:tagName('activity',t.activity),note:bondPlanHistoryNote(t,today)}))
  .filter(r=>r.date&&r.note).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit);
 }
 function bondBody(d){
@@ -763,6 +824,7 @@ function bondBody(d){
  ${d.observation?'<div class="bond-evidence"><strong>志工關注紀錄 · '+safe(d.observation.date)+'</strong><p>'+safe(d.observation.note||'照護人員標記關注')+'</p></div>':''}
  <p>${safe(d.calming||d.habit||'尚未記錄陪伴偏好')}${d.sensitivity?'　留意 '+safe(d.sensitivity):''}</p>
  ${bondTools(d)}
+ ${bondPlanHistory(d)}
  ${bondSummary(d)}
  <details><summary>近期陪伴筆記（${rows.length}）</summary>${rows.map(r=>'<p>'+safe(r.date)+' · '+safe(r.activity)+'　'+safe(r.note)+'</p>').join('')||'完成陪伴後，記下牠的反應，才能比較前後變化。'}</details>
  <div class="toolbar" style="margin-top:12px">${task?`<button class="btn primary" data-action="task" data-id="${safe(task.id)}">填寫今日陪伴回報</button>`:d.attention?button((cloudAdmin||guestMode)?'查看／安排陪伴':'查看照護排程','care-gap','btn',`data-id="${safe(d.id)}"`):''}</div>`;
@@ -801,7 +863,7 @@ document.addEventListener('click',async e=>{
   const activity=(d.favoriteActivities||[]).find(k=>window.EbondCarePriority.isCompanionship(k))||'陪伴互動';
   out.innerHTML='<small>訪客示範 · 本機規則（未呼叫 Gemini）</small><div class="bond-evidence"><strong>下次陪伴計畫</strong><p>'+safe(tagName('activity',activity))+' · '+safe(d.calming||d.habit||'先保持距離，讓牠自主選擇是否靠近。')+'</p><p>觀察是否主動靠近或退開；不要強迫互動。</p></div>'+
    (change?'<p><strong>待複查：</strong>'+safe(change)+'</p>':'<p>未偵測到符合本機規則的反應變化，不代表心理狀態正常。</p>')+
-   '<details><summary>示範參考紀錄（'+entries.length+' 筆）</summary>'+ (entries.map(h=>'<p>'+safe(h.date)+' · '+safe(h.activity)+'　'+safe(h.note)+'</p>').join('')||'<p>暫無筆記，僅依犬隻資料提供建議。</p>')+'</details>';
+   '<details><summary>示範參考紀錄（'+entries.length+' 筆）</summary>'+ (entries.map(h=>'<p>'+safe(h.date)+' · '+safe(h.activity)+'　'+safe(h.note)+'</p>').join('')||'<p>暫無筆記，僅依犬隻資料提供建議。</p>')+'</details>'+(!form?bondPlanOffer(d,'local'):'');
   return;
  }
  if(!file&&!history.length&&!note&&!d.calming&&!d.habit&&!d.sensitivity&&!d.favoriteActivities?.length){out.textContent='先補充狗狗的偏好或陪伴筆記。';return;}
@@ -1279,7 +1341,7 @@ function careSelect(name,items,selected){
 }
 function legacyModalMarkup(){if(!modal)return '';let body='',head='';const t=db.tasks.find(t=>t.id===modal.id),kind=modal.kind,entity=(kind==='dogs'?db.dogs:db.staff).find(x=>x.id===modal.id);
 if(modal.type==='entity'){const isDog=kind==='dogs';head=entity?'編輯'+(isDog?'狗狗':'照護人員'):'新增'+(isDog?'狗狗':'照護人員');body=`<form id="entity-form">${isDog?`<div class="dog-photo-editor"><label class="dog-photo-picker" for="dog-photo-upload"><span class="dog-photo-preview">${entity?.photo?`<img src="${safe(entity.photo)}" alt="狗狗大頭貼">`:safe(entity?.name?.slice(0,1)||'🐶')}</span><span class="dog-photo-overlay">更換照片</span></label><div class="dog-photo-info"><input id="dog-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="dog-photo-remove">移除大頭貼</button></div><input type="hidden" name="photo" value="${safe(entity?.photo||'')}"></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>`:``}${input('name','名字 *',entity?.name||'','text','required maxlength="30"')}<div class="two-cols">${isDog?`${input('age','年齡',entity?.age||1,'number','min="0" max="40"')}${input('daysInterval','每幾天帶出去一次',entity?.daysInterval||2,'number','min="1" max="60"')}`:''}</div>${isDog?`<div class="field dog-size-field"><span class="dog-size-label">狗狗體型</span><details class="dog-size-select"><summary aria-label="選擇狗狗體型" aria-required="true"><span class="dog-size-current">${safe(tagName('sizes',entity?.size)||'請選擇體型')}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dog-size-menu" role="group" aria-label="狗狗體型選項">${tagKeys('sizes',[entity?.size]).map(size=>`<label class="dog-size-choice"><input type="radio" name="size" value="${safe(size)}" ${entity?.size===size?'checked':''}><span>${safe(tagName("sizes",size))}</span><svg class="dog-size-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></label>`).join('')}</div></details></div>${input('lastCompanionship','最近一次陪伴日期（選填）',entity?.lastCompanionship||'','date',`max="${today}"`)}<p class="subtext">已完成的散步、陪伴、嗅聞或遊戲會列入計算，不必再手動填寫。</p><label class="field">活動習慣<textarea name="habit">${safe(entity?.habit||'')}</textarea></label>${choiceGroup('喜歡的娛樂與照護活動（可複選）','favoriteActivities',[],entity?.favoriteActivities||[])}<label class="field">情緒敏感點（選填）<textarea maxlength="200" name="sensitivity" rows="2" placeholder="例如：陌生人靠近時容易退縮">${safe(entity?.sensitivity||'')}</textarea></label><label class="field">偏好的陪伴方式（選填）<textarea maxlength="200" name="calming" rows="2" placeholder="例如：讓熟悉的照護員先坐在附近">${safe(entity?.calming||'')}</textarea></label>`:`<label class="field">能力（逗號分隔）<textarea name="ability">${safe(entity?.ability||'')}</textarea></label><label class="field">排班日（可複選）<div class="tabs">${['日','一','二','三','四','五','六'].map((x,i)=>`<label class="tiny"><input type="checkbox" name="shift" value="${i}" ${(entity?.shifts||[1,2,3,4,5]).includes(i)?'checked':''}>週${x}</label>`).join('')}</div></label>`}<div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">儲存資料</button></div></form>`}
-else if(modal.type==='task'&&t){const d=dog(t.dogId),status=modal.completionRequested?'已完成':t.status,completed=status==='已完成',actualCareDate=window.EbondCarePriority.completionDate(t,today)||today;head='照護任務 · '+d.name;body=`<p>${safe(t.date)} · ${safe(tagName('activity',t.activity))} · ${safe(staff(t.staffId).name)}</p><form id="task-update-form"><label class="field">活動狀態<select name="status">${['待開始','進行中','已完成','延期'].map(x=>`<option ${x===status?'selected':''}>${x}</option>`).join('')}</select></label><div data-actual-care-date ${completed?'':'hidden'}>${input('actualCareDate','實際照護日',actualCareDate,'date',`max="${today}" ${completed?'required':'disabled'}`)}<p class="subtext">請填實際完成活動的日期，不會改動原訂排程。</p>${input('actualMinutes','實際照護分鐘（選填）',t.actualMinutes||'','number','min="1" max="1440" step="1" placeholder="未記錄可留空"')}</div>${bondObservation(t)}<label class="field">完成情況 / 特殊狀況備註<textarea name="note" placeholder="記錄今天的互動、活動完成情況及需要注意的事">${safe(t.note||'')}</textarea></label>${bondTools(d,true)}<label class="field">接下來的陪伴安排<select name="attentionSignal"><option value="">不變更關注狀態</option><option value="watch">未來 7 天優先關注</option><option value="clear">解除優先關注</option></select></label><p class="subtext">由照護員判斷是否標記。備註不會傳給排程 AI。</p><label class="field">交給下一班（選填）<textarea name="handoffNote" maxlength="240" rows="2" placeholder="例如：旺旺散步已結束；下一班留意水碗並補水。">${safe(t.handoffNote||'')}</textarea></label><p class="subtext">留言會顯示在交班事項。${t.handoffNote?'<button type="button" class="link-btn" data-clear-handoff>標記已處理</button> 儲存後生效。':""}</p><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button type="submit" class="btn primary">儲存紀錄</button></div></form>`}
+else if(modal.type==='task'&&t){const d=dog(t.dogId),status=modal.completionRequested?'已完成':t.status,completed=status==='已完成',actualCareDate=window.EbondCarePriority.completionDate(t,today)||today;head='照護任務 · '+d.name;body=`<p>${safe(t.date)} · ${safe(tagName('activity',t.activity))} · ${safe(staff(t.staffId).name)}</p><form id="task-update-form"><label class="field">活動狀態<select name="status">${['待開始','進行中','已完成','延期'].map(x=>`<option ${x===status?'selected':''}>${x}</option>`).join('')}</select></label><div data-actual-care-date ${completed?'':'hidden'}>${input('actualCareDate','實際照護日',actualCareDate,'date',`max="${today}" ${completed?'required':'disabled'}`)}<p class="subtext">請填實際完成活動的日期，不會改動原訂排程。</p>${input('actualMinutes','實際照護分鐘（選填）',t.actualMinutes||'','number','min="1" max="1440" step="1" placeholder="未記錄可留空"')}</div>${bondPlanFields(t)}${bondObservation(t)}<label class="field">完成情況 / 特殊狀況備註<textarea name="note" placeholder="記錄今天的互動、活動完成情況及需要注意的事">${safe(t.note||'')}</textarea></label>${bondTools(d,true)}<label class="field">接下來的陪伴安排<select name="attentionSignal"><option value="">不變更關注狀態</option><option value="watch">未來 7 天優先關注</option><option value="clear">解除優先關注</option></select></label><p class="subtext">由照護員判斷是否標記。備註不會傳給排程 AI。</p><label class="field">交給下一班（選填）<textarea name="handoffNote" maxlength="240" rows="2" placeholder="例如：旺旺散步已結束；下一班留意水碗並補水。">${safe(t.handoffNote||'')}</textarea></label><p class="subtext">留言會顯示在交班事項。${t.handoffNote?'<button type="button" class="link-btn" data-clear-handoff>標記已處理</button> 儲存後生效。':""}</p><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button type="submit" class="btn primary">儲存紀錄</button></div></form>`}
 else if(modal.type==='delay'&&t){head='調整照護任務';body=`<p>留下調整原因，讓接手的夥伴了解狀況。</p><div class="notice delay-summary">${iconDog(dog(t.dogId))}<div>${safe(dog(t.dogId).name)} · ${safe(tagName('activity',t.activity))}<br>原定 ${safe(t.date)} · 負責人 ${safe(staff(t.staffId).name)}</div></div><form id="delay-form"><div class="two-cols">${input('date','延期至 *',shift(t.date,1),'date','required')}</div><label class="field">延期原因 *<select name="reason" required><option>天候不佳</option><option>人力不足</option><option>狗狗當日不適合活動</option><option>其他原因</option></select></label><label class="field">補充說明<textarea name="note" placeholder="例如：戶外場地積水，改至明天進行。"></textarea></label><p class="tiny muted">延期後保留原任務與調整紀錄，完成前仍列入待完成。</p><div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">確認延期</button></div></form>`}
 else if(modal.type==='new-task'){head='新增照護活動';body=`<form id="new-task-form"><div class="field"><span>狗狗</span>${careSelect("dogId",db.dogs,modal.id)}</div><div class="field"><span>負責人</span>${careSelect("staffId",db.staff,"s1")}</div><div class="two-cols">${input('date','活動日期',scheduleDate==='all'?today:scheduleDate,'date','required')}${shiftSelect()}</div><div class="two-cols"><div class="field activity-field"><span>活動內容</span><input type="hidden" name="activity" value="${safe(defaultActivity(modal.companion))}"><details class="activity-picker"><summary><span class="activity-selected">${safe(tagName('activity',defaultActivity(modal.companion)))}</span><span class="activity-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="activity-options" role="group" aria-label="活動內容選項">${tagKeys('activity').map(name=>[name,['walk','heart','search','food','game','bath','nails'][tagDefaults.activity.indexOf(name)]||'heart']).map(([name,icon])=>`<button type="button" class="activity-option ${name===defaultActivity(modal.companion)?"selected":""}" data-activity-choice="${safe(name)}" aria-pressed="${name===defaultActivity(modal.companion)}"><span class="activity-icon" aria-hidden="true">${activityIcon(icon)}</span><span style="border-bottom:2px solid ${tagColor('activity',name)}">${safe(tagName('activity',name))}</span><span class="activity-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span></button>`).join("")}</div></details></div>${input('minutes','分鐘',30,'number','min="15" max="120" required')}</div><div class="modal-actions"><button class="btn" type="button" data-action="close">取消</button><button class="btn primary" type="submit">新增活動</button></div></form>`}
 return `<div class="modal-overlay" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${safe(head)}"><div style="display:flex;align-items:center;justify-content:space-between"><h2>${safe(head)}</h2><button class="link-btn" data-action="close" aria-label="關閉">✕</button></div>${body}</div></div>`}
@@ -1308,7 +1370,7 @@ document.addEventListener('click',e=>{
   const t=db.tasks.find(t=>t.id===choice.dataset.statusTask),next=choice.dataset.statusChoice;
   closeStatusMenu();if(!t||!['待開始','進行中','已完成','延期'].includes(next)||next===t.status)return;
   if(next==='已完成'){modal={type:'task',id:t.id,completionRequested:true};render();return;}
-  const before=t.status;t.status=next;delete t.actualCareDate;delete t.actualMinutes;
+  const before=t.status;t.status=next;delete t.actualCareDate;delete t.actualMinutes;delete t.companionPlanOutcome;delete t.companionPlanResultDate;
   db.records.push({id:id(),taskId:t.id,dogId:t.dogId,activity:t.activity,date:today,taskDate:t.date,note:`狀態變更：${before} → ${next}`,status:next,author:careReporter(),savedAt:new Date().toISOString()});
   db.demo=false;save();render();notify('活動狀態已更新');return;
  }
@@ -1335,8 +1397,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='schedule-date'){scheduleDate=e.target.value;render()}else if(e.target.id==='import-file'&&e.target.files[0])importFile(e.target.files[0])});
 document.addEventListener('submit',e=>{const form=e.target;if(!['entity-form','task-update-form','delay-form','new-task-form','profile-form'].includes(form.id))return;e.preventDefault();const f=new FormData(form),v=k=>String(f.get(k)||'').trim();if(form.id==='profile-form'){db.user={...db.user,name:v('name'),role:v('role'),email:v('email')};db.demo=false;save();render();notify('帳號資料已更新');return}
 if(form.id==='entity-form'){if(!(cloudAdmin||guestMode)){notify('僅管理員可修改狗狗資料');return;}if(modal.kind==='dogs'&&!v('size')){notify('請先選擇狗狗體型');const picker=form.querySelector('.dog-size-select');if(picker){picker.open=true;picker.querySelector('summary')?.focus();}return;}const dogs=modal.kind==='dogs',arr=db[modal.kind],target=arr.find(x=>x.id===modal.id)||{id:id()};target.name=v('name');target.photo=v('photo');if(dogs){target.size=v('size');target.favoriteActivities=f.getAll('favoriteActivities');target.age=Number(v('age'))||0;target.daysInterval=Math.max(1,Number(v('daysInterval'))||2);target.habit=v('habit');target.lastActivity=target.lastActivity||'';target.lastCompanionship=v('lastCompanionship');target.sensitivity=v('sensitivity').slice(0,200);target.calming=v('calming').slice(0,200)}else{target.ability=v('ability');target.shifts=f.getAll('shift').map(Number)}if(!arr.includes(target))arr.push(target);db.demo=false;save();modal=null;render();notify('資料已儲存');return}
-if(form.id==='task-update-form'){const t=db.tasks.find(x=>x.id===modal.id);if(!t)return;if(!guestMode&&cloudConflict){notify('雲端資料已更新，請先確認同步狀態');return;}const completed=v('status')==='已完成',actualCareDate=v('actualCareDate');if(completed&&!window.EbondCarePriority.validCareDate(actualCareDate,today)){form.elements.actualCareDate.focus();notify('請選擇有效的實際照護日，不能晚於今天');return;}const update=window.EbondHandoff.edit(t,{status:v('status'),note:v('note'),handoffNote:v('handoffNote')},careReporter(),{id:id(),date:today,savedAt:new Date().toISOString(),assigneeName:staff(t.staffId).name});if(!update)return;const signal=v('attentionSignal');if(signal==='watch'&&!v('note')){form.querySelector('[name="note"]').focus();notify('請先寫下需要關注的照護觀察');return;}if(['watch','clear'].includes(signal))update.record.attentionSignal=signal;Object.assign(t,update.changes);if(completed){t.actualCareDate=actualCareDate;update.record.actualCareDate=actualCareDate;if(Number.isFinite(Number(t.minutes))&&Number(t.minutes)>0)update.record.plannedMinutes=Number(t.minutes);const actual=Number(v('actualMinutes'));if(v('actualMinutes')&&Number.isFinite(actual)&&actual>0){t.actualMinutes=actual;update.record.actualMinutes=actual;}else{delete t.actualMinutes;}}else{delete t.actualCareDate;delete t.actualMinutes;}db.records.push(update.record);db.demo=false;save();modal=null;render();if(guestMode)notify('已更新示範照護紀錄');else if(!cloudReady)notify('已儲存至這台裝置，尚未同步至團隊');return}
-if(form.id==='delay-form'){const t=db.tasks.find(x=>x.id===modal.id);if(!t)return;const prev=t.date;const future={...t,date:v('date')};const why=validateTask(future,db.tasks);if(why){notify('無法延期：'+why);return}t.date=future.date;t.status='延期';delete t.actualCareDate;delete t.actualMinutes;t.note=`原定 ${prev}；延期原因：${v('reason')}。${v('note')}`;db.records.push({id:id(),taskId:t.id,dogId:t.dogId,activity:t.activity,date:today,taskDate:t.date,note:t.note,status:'延期',author:careReporter(),savedAt:new Date().toISOString()});db.demo=false;save();modal=null;render();notify('延期已儲存');return}
+if(form.id==='task-update-form'){const t=db.tasks.find(x=>x.id===modal.id);if(!t)return;if(!guestMode&&cloudConflict){notify('雲端資料已更新，請先確認同步狀態');return;}const completed=v('status')==='已完成',actualCareDate=v('actualCareDate');if(completed&&!window.EbondCarePriority.validCareDate(actualCareDate,today)){form.elements.actualCareDate.focus();notify('請選擇有效的實際照護日，不能晚於今天');return;}const planOutcome=v('companionPlanOutcome');if(completed&&bondPlanTracked(t)&&planOutcome&&(!Object.hasOwn(bondOutcomes,planOutcome)||actualCareDate<t.companionPlanDate||!v('note').replace(/^【反應：[^】]+】/,'').trim())){notify('請填寫採用計畫後的實際照護日期及觀察／未採用原因');form.querySelector('[name="note"]').focus();return;}const update=window.EbondHandoff.edit(t,{status:v('status'),note:v('note'),handoffNote:v('handoffNote')},careReporter(),{id:id(),date:today,savedAt:new Date().toISOString(),assigneeName:staff(t.staffId).name});if(!update)return;const signal=v('attentionSignal');if(signal==='watch'&&!v('note')){form.querySelector('[name="note"]').focus();notify('請先寫下需要關注的照護觀察');return;}if(['watch','clear'].includes(signal))update.record.attentionSignal=signal;Object.assign(t,update.changes);if(bondPlanTracked(t)){delete t.companionPlanOutcome;delete t.companionPlanResultDate; if(completed&&planOutcome){t.companionPlanOutcome=planOutcome;t.companionPlanResultDate=actualCareDate;}for(const key of ['companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate'])if(t[key]!==undefined)update.record[key]=t[key];}if(completed){t.actualCareDate=actualCareDate;update.record.actualCareDate=actualCareDate;if(Number.isFinite(Number(t.minutes))&&Number(t.minutes)>0)update.record.plannedMinutes=Number(t.minutes);const actual=Number(v('actualMinutes'));if(v('actualMinutes')&&Number.isFinite(actual)&&actual>0){t.actualMinutes=actual;update.record.actualMinutes=actual;}else{delete t.actualMinutes;}}else{delete t.actualCareDate;delete t.actualMinutes;}db.records.push(update.record);db.demo=false;save();modal=null;render();if(guestMode)notify('已更新示範照護紀錄');else if(!cloudReady)notify('已儲存至這台裝置，尚未同步至團隊');return}
+if(form.id==='delay-form'){const t=db.tasks.find(x=>x.id===modal.id);if(!t)return;const prev=t.date;const future={...t,date:v('date')};const why=validateTask(future,db.tasks);if(why){notify('無法延期：'+why);return}t.date=future.date;t.status='延期';delete t.actualCareDate;delete t.actualMinutes;delete t.companionPlanOutcome;delete t.companionPlanResultDate;t.note=`原定 ${prev}；延期原因：${v('reason')}。${v('note')}`;db.records.push({id:id(),taskId:t.id,dogId:t.dogId,activity:t.activity,date:today,taskDate:t.date,note:t.note,status:'延期',author:careReporter(),savedAt:new Date().toISOString()});db.demo=false;save();modal=null;render();notify('延期已儲存');return}
 if(form.id==='new-task-form'){if(!(cloudAdmin||guestMode)){notify('僅管理員可新增活動');return;}const t={id:id(),dogId:v('dogId'),staffId:v('staffId'),date:v('date'),shift:v('shift'),activity:v('activity'),minutes:Number(v('minutes')),status:'待開始',note:''};const why=validateTask(t,db.tasks);if(why){notify('無法新增：'+why);return}db.tasks.push(t);db.demo=false;save();modal=null;scheduleDate=t.date;render();const assigned=db.staff.find(x=>x.id===t.staffId);const ability=assigned?.ability||'';const category=/散步|遛狗/.test(t.activity)?'散步':t.activity;const mismatch=ability&&!(ability.includes(category)||(category==='散步'&&ability.includes('遛狗')));notify(mismatch?'已新增照護活動（提醒：活動不符合照護人員登記的照護能力）':'已新增照護活動')}});
 // Render the activity options outside the scrollable modal so the popup never
 // expands the dialog or gets clipped by its overflow boundary.
@@ -1690,6 +1752,8 @@ function weatherSettingsMarkup(){
 function statistics(){
  const start=shift(today,-6), metrics=window.EbondCareStats;
  const stats=metrics.summarize(db.dogs,db.tasks,start,today);
+ const previous=metrics.summarize(db.dogs,db.tasks,shift(today,-13),shift(today,-7));
+ const loop=bondPlanMetrics(db.tasks,today);
  const urgent=careReview().filter(d=>d.highPriority);
  const history=Array.from({length:7},(_,i)=>{
   const end=shift(today,-(6-i)*7), begin=shift(end,-6);
@@ -1702,6 +1766,10 @@ function statistics(){
  return `${title('統計資料','分開看預定照護、實際完成與仍待補足的照護。',`<span class="date-chip">${fmt(start)} – ${fmt(today)}</span>`)}
 <section class="glass panel eb-care-urgent"><h2>優先補位</h2><p class="description">已超過陪伴間隔，且最近 7 天有照護員標記關注。</p>${urgent.length?`<ul>${urgent.map(d=>`<li><div><strong>${safe(d.name)} · 逾期 ${d.overdue} 天</strong><p class="eb-care-observation">${safe(d.observation.note)}</p></div>${button((cloudAdmin||guestMode)?'查看排程／補位':'查看一週排程','care-gap','small-btn',`data-id="${safe(d.id)}"`)}</li>`).join('')}</ul>`:'<p class="empty">目前沒有同時符合這兩項條件的犬隻。</p>'}</section>
 <div class="page-grid">
+ <section class="glass panel"><h2>陪伴計畫執行成效</h2><div class="toolbar" style="flex-wrap:wrap;gap:8px">${countLine('已採用計畫',loop.total)}${countLine('待執行',loop.active)}${countLine('實際完成',loop.completed)}${countLine('有執行回報',loop.reviewed)}${countLine('待補回報',loop.unreviewed)}</div>
+ ${loop.completed?serviceProgress('完成任務的回報率',Math.round(loop.reviewed*100/loop.completed),'pink'):'<p class="empty">尚無採用計畫後完成的任務，暫不計算回報率。</p>'}
+ <p class="description">依計畫執行 ${loop.followed} · 依現場調整 ${loop.adjusted} · 未採用 ${loop.notUsed}。僅計算有實際日期與照護員備註的回報；不代表情緒改善。</p></section>
+ <section class="glass panel"><h2>陪伴資源前後比較</h2><p class="description">比較相鄰的兩個 7 天區間，以目前犬隻及其目前照護頻率計算。</p><div class="toolbar" style="flex-wrap:wrap;gap:8px">${countLine('前 7 天達成',previous.dogsMeetingFrequency+' / '+db.dogs.length)}${countLine('近 7 天達成',stats.dogsMeetingFrequency+' / '+db.dogs.length)}${countLine('前 7 天缺少陪伴日',previous.missingCompanionDays)}${countLine('近 7 天缺少陪伴日',stats.missingCompanionDays)}</div><p class="description">未記錄不等同未陪伴；區間差異不是 AI 造成改善的因果證據。</p></section>
  <div class="glass panel"><h2>近七天照護進度</h2>
   <div class="toolbar" style="flex-wrap:wrap;gap:8px">
    ${countLine('有效排程',stats.scheduled)}${countLine('實際完成',stats.completed)}${countLine('排程待完成',stats.remaining)}${countLine('取消',stats.canceled)}${countLine('延期',stats.postponed)}
@@ -2409,13 +2477,14 @@ function enterGuest(isPublic=false,demoOutcome=''){
  if(isPublic){
   document.querySelector('#app').setAttribute('data-workbench-preview','');
   const wang=db.dogs.find(d=>d.id==='d4');wang.habit='較膽小，需要時間熟悉新志工';wang.sensitivity='陌生人靠近時會退到角落';wang.calming='由熟悉的志工安靜陪伴，不主動逼近';
+  db.tasks.push({id:'demo-wang-before',dogId:'d4',staffId:'s1',date:shift(today,-4),actualCareDate:shift(today,-4),shift:'pm',minutes:15,activity:'陪伴互動',status:'已完成',note:'【反應：保持距離】熟悉的志工安靜坐在附近，旺旺仍保持距離。'});
   db.records.push({id:'demo-observation',dogId:'d4',staffId:'s1',date:shift(today,-1),activity:'陪伴互動',status:'延期',author:'示範照護員',note:'換班時退到籠舍後方，由熟悉志工在附近陪伴後才慢慢靠近。',attentionSignal:'watch'});
   db.staff[0].name='小林';db.staff[0].experience='安靜陪伴容易緊張的幼犬與成犬';
   db.staff.forEach(s=>{s.availableDates=weekDays().filter(date=>s.shifts.includes(new Date(date+'T12:00:00Z').getUTCDay()));s.sizes=[];s.restrictions=[];});
  }
  const openWang=isPublic&&demoOutcome==='assigned';
  if(openWang){
-  db.tasks.push({id:'demo-wang-care',dogId:'d4',staffId:'s1',date:today,time:'16:00',shift:'pm',minutes:20,activity:'陪伴互動',status:'待開始',note:''});
+  db.tasks.push({id:'demo-wang-care',dogId:'d4',staffId:'s1',date:today,time:'16:00',shift:'pm',minutes:20,activity:'陪伴互動',status:'待開始',note:'',companionPlan:bondLocalPlan(db.dogs.find(d=>d.id==='d4')),companionPlanDate:today,companionPlanSource:'local',companionPlanBaseline:shift(today,-4)+' · 陪伴互動 · 熟悉志工安靜坐在附近，旺旺仍保持距離。'});
  }
  modal=null;view='';page=openWang?'照護紀錄':isPublic&&demoOutcome==='gap'?'統計資料':'首頁';profileTab='個人資料';aiDraft=null;
  document.querySelector('#app').innerHTML='';render();
