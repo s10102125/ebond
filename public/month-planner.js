@@ -12,15 +12,17 @@ function dateRange(start,end){
  if(!Number.isFinite(a)||!Number.isFinite(b)||b<a||b-a>30*DAY)throw Error('排程範圍須為 1 至 31 天');
  return Array.from({length:(b-a)/DAY+1},(_,i)=>iso(a+i*DAY));
 }
+const cautiousDog=d=>!!d?.attentionRequested||/膽小|緊張|攻擊|退縮|不宜|禁止|受傷|術後|生病|暫停|避免|不可|不能/.test(String(d?.habit||'')+' '+String(d?.sensitivity||''));
+const companionExperienced=p=>/陪伴|安撫|敏感犬|膽小犬/.test(String(p?.ability||'')+' '+String(p?.experience||''));
 function plan(data,end,today,preferences={}){
  const dates=dateRange(data.startDate,end).filter(d=>d>=today);
- const existing=data.tasks.filter(t=>t&&typeof t==='object'&&active(t)), tasks=[],gaps=new Map(),pendingCandidates=[],last=new Map(),doneOn=new Map(),occupied=new Map(),byDog=new Map(),byDate=new Map(),staffMonth=new Map(),dogStaff=new Map();
+ const existing=data.tasks.filter(t=>t&&typeof t==='object'&&active(t)), tasks=[],gaps=new Map(),pendingCandidates=[],last=new Map(),doneOn=new Map(),occupied=new Map(),byDog=new Map(),byDate=new Map(),staffMonth=new Map(),dogStaff=new Map(),dogObservations=new Map();
  const addDate=t=>{if(!byDate.has(t.date))byDate.set(t.date,[]);byDate.get(t.date).push(t);};
  const addDog=t=>{if(!byDog.has(t.dogId))byDog.set(t.dogId,[]);byDog.get(t.dogId).push(t);};
  const mark=(map,d,k)=>{if(!map.has(d))map.set(d,new Set());map.get(d).add(k);};
  const addLoad=t=>{const minutes=Number(t.minutes)||0;for(const shift of ['am','pm'])if(!t.shift||t.shift===shift){const key=[t.staffId,t.date,shift].join('|');occupied.set(key,(occupied.get(key)||0)+minutes);}};
  existing.forEach(t=>{addDate(t);addDog(t);addLoad(t);if(priority.isCompanionship(t.activity)){
-   if(t.status==='已完成'){const d=t.actualCareDate||t.date;if(Number.isFinite(num(d))&&d<=today){mark(doneOn,t.dogId,d);const key=t.dogId+'|'+t.staffId;dogStaff.set(key,(dogStaff.get(key)||0)+1);}}
+   if(t.status==='已完成'){const d=t.actualCareDate||t.date;if(Number.isFinite(num(d))&&d<=today){mark(doneOn,t.dogId,d);const key=t.dogId+'|'+t.staffId;dogStaff.set(key,(dogStaff.get(key)||0)+1);if(t.observationSignal&&t.actualCareDate&&t.actualCareDate<=today){const list=dogObservations.get(key)||[];list.push({date:d,signal:t.observationSignal});dogObservations.set(key,list);}}}
    if(t.date>=data.startDate&&t.date<=end)staffMonth.set(t.staffId,(staffMonth.get(t.staffId)||0)+(Number(t.minutes)||0));
  }});
  const date0=dates[0]||data.startDate;
@@ -40,7 +42,7 @@ function plan(data,end,today,preferences={}){
   const ordered=[...data.dogs].sort((a,b)=>score(b,date)-score(a,date)||Number(!!b.attentionRequested)-Number(!!a.attentionRequested)||String(a.id).localeCompare(String(b.id)));
   for(const d of ordered){
    if(score(d,date)<1)continue;
-   const habit=String(d.habit||''),sensitive=String(d.sensitivity||''),cautious=!!d.attentionRequested||/膽小|緊張|攻擊|退縮|不宜|禁止|受傷|術後|生病|暫停|避免|不可|不能/.test(habit+' '+sensitive);
+   const habit=String(d.habit||''),sensitive=String(d.sensitivity||''),cautious=cautiousDog(d);
    const recommended=preferences[d.id]?.activity,options=[];
    if(!cautious){
     if(priority.isCompanionship(recommended))options.push(recommended);
@@ -56,14 +58,15 @@ function plan(data,end,today,preferences={}){
     for(const p of data.staff)for(const shift of ['am','pm']){
      if(!confirmed(p,date,shift))continue;
      const skill=String(p.ability||'')+' '+String(p.experience||'');
-     if(cautious&&!/陪伴|安撫|敏感犬|膽小犬/.test(skill))continue;
+     if(cautious&&!companionExperienced(p))continue;
      if(activity!=='陪伴互動'&&!skill.includes(activity==='戶外散步'?'散步':activity))continue;
      const t={dogId:d.id,staffId:p.id,date,shift,minutes,activity};
      if(validation.validateTask(t,byDate.get(date)||[],data.staff,data.dogs,data.hours))continue;
-     const familiarity=dogStaff.get(d.id+'|'+p.id)||0;
-     people.push({t,score:(staffMonth.get(p.id)||0)*0.6+(occupied.get([p.id,date,shift].join('|'))||0)*2-Math.min(familiarity,6)*(cautious?45:4)-Number(skill.includes(activity))*8});
+     const pair=d.id+'|'+p.id,familiarity=dogStaff.get(pair)||0;
+     const retreat=(dogObservations.get(pair)||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).filter(r=>r.signal==='主動退開').length;
+     people.push({t,score:(staffMonth.get(p.id)||0)*0.6+(occupied.get([p.id,date,shift].join('|'))||0)*2-Math.min(familiarity,6)*(cautious?45:4)-Number(skill.includes(activity))*8+retreat*(cautious?110:35),familiarity,retreat});
     }
-    if(people.length){people.sort((a,b)=>a.score-b.score);choice=people[0].t;break;}
+    if(people.length){people.sort((a,b)=>a.score-b.score);choice=people[0].t;choice.matchEvidence={familiarity:people[0].familiarity,retreat:people[0].retreat};break;}
    }
    if(!choice){
     const hasDuty=data.staff.some(p=>p.status!=='暫停服務'&&!(p.leaveStart&&p.leaveEnd&&date>=p.leaveStart&&date<=p.leaveEnd)&&['am','pm'].some(shift=>confirmed(p,date,shift)));
@@ -74,8 +77,8 @@ function plan(data,end,today,preferences={}){
     continue;
    }
    const p=preferences[d.id],aiNote=p?.activity===choice.activity&&!cautious&&typeof p.note==='string'?p.note.slice(0,140):'';
-   choice.reason=(cautious?'依近期觀察或敏感點，安排有陪伴經驗的志工，保留距離並先確認現場狀況。':'依個別陪伴間隔、活動偏好、已確認出勤及人員工作量安排。')+(aiNote?' Gemini 建議：'+aiNote:'');
-   tasks.push(choice);addDate(choice);addDog(choice);addLoad(choice);last.set(d.id,num(date));staffMonth.set(choice.staffId,(staffMonth.get(choice.staffId)||0)+choice.minutes);
+   choice.reason=(cautious?'依近期觀察或敏感點，安排有陪伴經驗的志工，保留距離並先確認現場狀況。':'依個別陪伴間隔、活動偏好、已確認出勤及人員工作量安排。')+(choice.matchEvidence.familiarity?' 同犬既有完成紀錄 '+choice.matchEvidence.familiarity+' 次。':' 無同犬完成紀錄；首次互動需觀察。')+(choice.matchEvidence.retreat?' 近期有主動退開觀察，保留距離。':'')+(aiNote?' Gemini 建議：'+aiNote:'');
+   delete choice.matchEvidence;tasks.push(choice);addDate(choice);addDog(choice);addLoad(choice);last.set(d.id,num(date));staffMonth.set(choice.staffId,(staffMonth.get(choice.staffId)||0)+choice.minutes);
   }
  }
  // Fill uncovered companionship intervals only. Never count tentative plans as actual care.
@@ -94,6 +97,6 @@ function cleanPreferences(input,dogs){
  for(const item of Array.isArray(input?.preferences)?input.preferences:[])if(item&&ids.has(item.dogId)&&priority.isCompanionship(item.activity)&&typeof item.note==='string')out[item.dogId]={activity:item.activity,note:item.note.slice(0,140)};
  return out;
 }
-const api={dateRange,plan,cleanPreferences,monday};
+const api={dateRange,plan,cleanPreferences,monday,cautiousDog,companionExperienced};
 if(typeof module!=='undefined')module.exports=api;else root.EbondMonthPlanner=api;
 })(globalThis);

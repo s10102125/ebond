@@ -54,3 +54,12 @@ test('confirmed assignment replaces near-term tentative plan; pending remains se
  const p=plan(base([dog('a',{favoriteActivities:['嗅聞遊戲']})],[]),end,today,{a:{activity:'嗅聞遊戲',note:'依習慣'}});
  assert.equal(p.pending[0].activity,'嗅聞遊戲');assert.match(p.pending[0].reason,/Gemini 建議/);
 });
+
+test('dated retreat observations influence cautious-dog matching without inferring emotions',()=>{
+ const planner=require('../public/month-planner');
+ const date='2027-01-01',key=planner.monday(date),available={dates:[date],slots:{[date]:['am']}};
+ const dogs=[{id:'dog',name:'Dog',habit:'膽小',daysInterval:2,lastActivity:'2026-12-20'}];
+ const staff=['a','b'].map(id=>({id,name:id,ability:'陪伴安撫',weeklyAvailability:{[key]:available}}));
+ const tasks=[{id:'prior-a',dogId:'dog',staffId:'a',date:'2026-12-20',actualCareDate:'2026-12-20',activity:'陪伴互動',status:'已完成',minutes:20,observationSignal:'主動退開'},{id:'prior-b',dogId:'dog',staffId:'b',date:'2026-12-20',actualCareDate:'2026-12-20',activity:'陪伴互動',status:'已完成',minutes:20,observationSignal:'保持距離'}];
+ const r=planner.plan({startDate:date,dogs,staff,tasks},date,date);require('node:assert/strict').equal(r.tasks[0].staffId,'b');require('node:assert/strict').match(r.tasks[0].reason,/同犬既有完成紀錄/);
+});
