@@ -1,0 +1,37 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {dateRange,plan,monday,cleanPreferences}=require('../public/month-planner');
+const {validateTask}=require('../public/validation');
+const {isCompanionship}=require('../public/care-priority');
+const start='2027-01-01',end='2027-01-31',today='2026-12-25';
+const makeStaff=(id,days,slots=['am','pm'],extra={})=>{const weeks={};for(const d of days){const k=monday(d);weeks[k]??={dates:[],slots:{}};weeks[k].dates.push(d);weeks[k].slots[d]=slots;}return {id,name:id,ability:'散步、室內遊戲、陪伴互動、嗅聞遊戲',weeklyAvailability:weeks,...extra};};
+const dog=(id,extra={})=>({id,name:id,size:'小型犬',daysInterval:2,lastActivity:'2026-12-24',...extra});
+const base=(dogs,staff,tasks=[])=>({startDate:start,dogs,staff,tasks,hours:{am:['09:30','12:00'],pm:['13:30','16:00']}});
+test('calendar dates include leap February and reject invalid dates or oversized ranges',()=>{assert.equal(dateRange(start,end).length,31);assert.equal(dateRange('2028-02-01','2028-02-29').length,29);assert.throws(()=>dateRange('2027-02-30',end));assert.throws(()=>dateRange('2027-01-01','2027-02-01'));});
+test('whole month generates repeated companionship across 5 weeks without old 100 cap; rerun adds no duplicates',()=>{
+ const dogs=Array.from({length:8},(_,i)=>dog('d'+i)),staff=[makeStaff('s',dateRange(start,end)),makeStaff('s2',dateRange(start,end))],data=base(dogs,staff);
+ const r=plan(data,end,today);assert.ok(r.tasks.length>100);assert.equal(r.tasks.at(-1).date,end);assert.equal(r.gaps.length,0);assert.ok(r.tasks.every(t=>isCompanionship(t.activity)));
+ for(const d of dogs){const days=r.tasks.filter(t=>t.dogId===d.id).map(t=>t.date);assert.equal(days.length,16);assert.equal(new Set(days).size,days.length);assert.equal(days[0],start);}
+ assert.equal(plan({...data,tasks:r.tasks.map(t=>({...t,status:'待開始'}))},end,today).tasks.length,0);
+});
+test('uses actual previously completed care and never backdates or replaces existing activities',()=>{
+ const data={...base([dog('d',{lastActivity:'2027-01-15'})],[makeStaff('s',dateRange(start,end))],[{dogId:'d',staffId:'s',date:'2027-01-14',actualCareDate:'2027-01-15',activity:'陪伴互動',status:'已完成',minutes:20,shift:'am'},{dogId:'d',staffId:'s',date:'2027-01-17',activity:'陪伴互動',status:'待開始',minutes:20,shift:'am'}])};
+ const r=plan(data,end,'2027-01-15');assert.ok(r.tasks.every(t=>t.date>='2027-01-19'));assert.equal(r.tasks[0].date,'2027-01-19');assert.equal(r.startDate,'2027-01-15');
+});
+test('unconfirmed days, leave, safety and capacity remain explicit gaps; no invented shifts',()=>{
+ const days=dateRange(start,end),dogs=[dog('a',{daysInterval:1}),dog('b',{size:'大型犬',daysInterval:1})];
+ const staff=[makeStaff('s',[start,'2027-01-02'],['am'],{sizes:['小型犬'],leaveStart:'2027-01-02',leaveEnd:'2027-01-03'})];
+ const r=plan({...base(dogs,staff),hours:{am:['09:30','09:50'],pm:['13:30','16:00']}},end,today);assert.equal(r.tasks.length,1);assert.equal(r.tasks[0].date,start);assert.equal(r.tasks[0].shift,'am');assert.equal(r.tasks[0].dogId,'a');assert.equal(r.gaps.length,2);assert.equal(r.gaps.find(g=>g.dogId==='b').days,days.length);
+ assert.equal(plan(base([dog('a')],[{id:'s',name:'s',shifts:[0,1,2,3,4,5,6]}]),end,today).tasks.length,0);
+});
+test('Gemini preference whitelist and cautious dogs cannot be forced into stimulating activities',()=>{
+ const dogs=[dog('a',{attentionRequested:true,habit:'較膽小'}),dog('b',{habit:'喜歡嗅聞遊戲'})];
+ const pref=cleanPreferences({preferences:[{dogId:'a',activity:'戶外散步',note:'戶外'},{dogId:'b',activity:'嗅聞遊戲',note:'依習慣'},{dogId:'no',activity:'沐浴清潔',note:'不相關'}]},dogs);
+ const r=plan(base(dogs,[makeStaff('s',dateRange(start,end))]),end,today,pref);
+ assert.equal(r.tasks.find(t=>t.dogId==='a').activity,'陪伴互動');assert.equal(r.tasks.find(t=>t.dogId==='b').activity,'嗅聞遊戲');assert.match(r.tasks.find(t=>t.dogId==='b').reason,/Gemini 建議/);assert.equal(pref.no,undefined);
+});
+test('every generated task meets normal validation and all daily shift capacities',()=>{
+ const dogs=Array.from({length:20},(_,i)=>dog(String(i),{daysInterval:1})),staff=[makeStaff('s',dateRange(start,end))],data=base(dogs,staff);
+ const r=plan(data,end,today);const existing=[];for(const t of r.tasks){assert.equal(validateTask(t,existing,staff,dogs,data.hours),'');existing.push(t);}
+ assert.ok(r.gaps.length>0);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='am').length,7);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='pm').length,7);
+});

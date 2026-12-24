@@ -1,0 +1,83 @@
+(function(root){
+'use strict';
+const validation=typeof module!=='undefined'?require('./validation'):root.CareValidation;
+const priority=typeof module!=='undefined'?require('./care-priority'):root.EbondCarePriority;
+const DAY=86400000;
+const num=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d?Date.parse(d+'T12:00:00Z'):NaN;
+const iso=n=>new Date(n).toISOString().slice(0,10);
+const monday=d=>iso(num(d)-((new Date(num(d)).getUTCDay()+6)%7)*DAY);
+const active=t=>!['延期','已延期','已取消','取消'].includes(t.status);
+function dateRange(start,end){
+ const a=num(start),b=num(end);
+ if(!Number.isFinite(a)||!Number.isFinite(b)||b<a||b-a>30*DAY)throw Error('排程範圍須為 1 至 31 天');
+ return Array.from({length:(b-a)/DAY+1},(_,i)=>iso(a+i*DAY));
+}
+function plan(data,end,today,preferences={}){
+ const dates=dateRange(data.startDate,end).filter(d=>d>=today);
+ const existing=data.tasks.filter(t=>t&&typeof t==='object'&&active(t)), tasks=[],gaps=new Map(),last=new Map(),doneOn=new Map(),occupied=new Map(),byDog=new Map(),byDate=new Map(),staffMonth=new Map(),dogStaff=new Map();
+ const addDate=t=>{if(!byDate.has(t.date))byDate.set(t.date,[]);byDate.get(t.date).push(t);};
+ const addDog=t=>{if(!byDog.has(t.dogId))byDog.set(t.dogId,[]);byDog.get(t.dogId).push(t);};
+ const mark=(map,d,k)=>{if(!map.has(d))map.set(d,new Set());map.get(d).add(k);};
+ const addLoad=t=>{const minutes=Number(t.minutes)||0;for(const shift of ['am','pm'])if(!t.shift||t.shift===shift){const key=[t.staffId,t.date,shift].join('|');occupied.set(key,(occupied.get(key)||0)+minutes);}};
+ existing.forEach(t=>{addDate(t);addDog(t);addLoad(t);if(priority.isCompanionship(t.activity)){
+   if(t.status==='已完成'){const d=t.actualCareDate||t.date;if(Number.isFinite(num(d))&&d<=today){mark(doneOn,t.dogId,d);const key=t.dogId+'|'+t.staffId;dogStaff.set(key,(dogStaff.get(key)||0)+1);}}
+   if(t.date>=data.startDate&&t.date<=end)staffMonth.set(t.staffId,(staffMonth.get(t.staffId)||0)+(Number(t.minutes)||0));
+ }});
+ const date0=dates[0]||data.startDate;
+ for(const dog of data.dogs){
+  let n=num(dog.lastActivity);if(!Number.isFinite(n)||n>num(today))n=-Infinity;
+  for(const d of doneOn.get(dog.id)||[])if(d<date0)n=Math.max(n,num(d));
+  for(const t of byDog.get(dog.id)||[])if(priority.isCompanionship(t.activity)&&t.date>=today&&t.date<date0&&t.status!=='已完成')n=Math.max(n,num(t.date));
+  last.set(dog.id,n);
+ }
+ const interval=d=>Math.min(30,Math.max(1,Number(d.daysInterval)||2));
+ const confirmed=(p,date,shift)=>{const r=p.weeklyAvailability?.[monday(date)];return !!r&&r.dates?.includes(date)&&r.slots?.[date]?.includes(shift);};
+ const score=(d,date)=>{const x=last.get(d.id);return Number.isFinite(x)?(num(date)-x)/(interval(d)*DAY):1e9;};
+ const gap=(d,date,reason)=>{const g=gaps.get(d.id)||{dogId:d.id,days:0,first:date,last:date,reason};g.days++;g.last=date;gaps.set(d.id,g);};
+ for(const date of dates){
+  for(const t of byDate.get(date)||[])if(priority.isCompanionship(t.activity)&&(t.status!=='已完成'||(t.actualCareDate||t.date)===date&&date<=today))last.set(t.dogId,num(date));
+  for(const [dogId,days] of doneOn)if(days.has(date))last.set(dogId,num(date));
+  const ordered=[...data.dogs].sort((a,b)=>score(b,date)-score(a,date)||Number(!!b.attentionRequested)-Number(!!a.attentionRequested)||String(a.id).localeCompare(String(b.id)));
+  for(const d of ordered){
+   if(score(d,date)<1)continue;
+   const habit=String(d.habit||''),sensitive=String(d.sensitivity||''),cautious=!!d.attentionRequested||/膽小|緊張|攻擊|退縮|不宜|禁止|受傷|術後|生病|暫停|避免|不可|不能/.test(habit+' '+sensitive);
+   const recommended=preferences[d.id]?.activity,options=[];
+   if(!cautious){
+    if(priority.isCompanionship(recommended))options.push(recommended);
+    for(const a of d.favoriteActivities||[])if(priority.isCompanionship(a))options.push(a);
+    if(/嗅聞|聞草/.test(habit))options.push('嗅聞遊戲');
+    if(/室內|球類/.test(habit))options.push('室內遊戲');
+    if(/適合戶外散步|喜歡散步/.test(habit))options.push('戶外散步');
+   }
+   options.push('陪伴互動');
+   let choice=null;
+   for(const activity of [...new Set(options)]){
+    const minutes=20, people=[];
+    for(const p of data.staff)for(const shift of ['am','pm']){
+     if(!confirmed(p,date,shift))continue;
+     const skill=String(p.ability||'')+' '+String(p.experience||'');
+     if(cautious&&!/陪伴|安撫|敏感犬|膽小犬/.test(skill))continue;
+     if(activity!=='陪伴互動'&&!skill.includes(activity==='戶外散步'?'散步':activity))continue;
+     const t={dogId:d.id,staffId:p.id,date,shift,minutes,activity};
+     if(validation.validateTask(t,byDate.get(date)||[],data.staff,data.dogs,data.hours))continue;
+     const familiarity=dogStaff.get(d.id+'|'+p.id)||0;
+     people.push({t,score:(staffMonth.get(p.id)||0)*0.6+(occupied.get([p.id,date,shift].join('|'))||0)*2-Math.min(familiarity,6)*(cautious?45:4)-Number(skill.includes(activity))*8});
+    }
+    if(people.length){people.sort((a,b)=>a.score-b.score);choice=people[0].t;break;}
+   }
+   if(!choice){gap(d,date,'沒有符合出勤、班別容量或犬隻安全需求的人員');continue;}
+   const p=preferences[d.id],aiNote=p?.activity===choice.activity&&!cautious&&typeof p.note==='string'?p.note.slice(0,140):'';
+   choice.reason=(cautious?'依近期觀察或敏感點，安排有陪伴經驗的志工，保留距離並先確認現場狀況。':'依個別陪伴間隔、活動偏好、已確認出勤及人員工作量安排。')+(aiNote?' Gemini 建議：'+aiNote:'');
+   tasks.push(choice);addDate(choice);addDog(choice);addLoad(choice);last.set(d.id,num(date));staffMonth.set(choice.staffId,(staffMonth.get(choice.staffId)||0)+choice.minutes);
+  }
+ }
+ return {tasks,gaps:[...gaps.values()],startDate:date0,endDate:end,days:dates.length,rejected:0};
+}
+function cleanPreferences(input,dogs){
+ const out=Object.create(null),ids=new Set(dogs.map(d=>d.id));
+ for(const item of Array.isArray(input?.preferences)?input.preferences:[])if(item&&ids.has(item.dogId)&&priority.isCompanionship(item.activity)&&typeof item.note==='string')out[item.dogId]={activity:item.activity,note:item.note.slice(0,140)};
+ return out;
+}
+const api={dateRange,plan,cleanPreferences,monday};
+if(typeof module!=='undefined')module.exports=api;else root.EbondMonthPlanner=api;
+})(globalThis);
