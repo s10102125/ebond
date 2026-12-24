@@ -32,7 +32,7 @@ test('missing date never classified as overdue and empty data produces zero coun
 test('report shows actual model input, plan, and distinction between summary and source',()=>{
  const input={history:[{date:'2026-12-24',activity:'陪伴互動',note:'<unsafe> & observed'}]};
  const current={stamp:'current',day:'2026-12-25',count:1,parts:['依據','變化','計畫','交班'],portrait:'長期'};
- const c=fixture({bondRead:()=>({current,past:[{day:'2026-12-20',plan:'上次計畫'}]}),bondInput:()=>input,bondStamp:()=> 'current',safe:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')});
+ const c=fixture({bondRead:()=>({current,past:[{day:'2026-12-20',plan:'上次計畫'}]}),bondInput:()=>input,bondStamp:()=> 'current',bondPlanOffer:()=>'',safe:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')});
  vm.runInContext(section('function bondReport(','function bondDisplay('),c);
  const result=c.bondReport({});
  assert.match(result,/Gemini 分析/);assert.match(result,/下次陪伴計畫/);assert.match(result,/2026-12-24/);
@@ -48,4 +48,35 @@ test('home remains usable for no dog and shows real aggregate, not fabricated ac
  assert.match(html,/2 \/ 2 隻/);assert.match(html,/近 7 天頻率達成/);assert.match(html,/0 \/ 2 隻/);assert.match(html,/缺紀錄/);
  assert.match(html,/data-bond-select="a" data-attention="true" aria-pressed="true"/);
  dogs.length=0;assert.match(c.bondPanel(),/先建立犬隻資料/);
+});
+
+test('plan outcomes only count dated completion with explicit observation, not adoption alone',()=>{
+ const c=fixture();
+ vm.runInContext(section('const bondOutcomes=','document.addEventListener(\'click\',e=>{\n const b=e.target.closest(\'[data-bond-adopt]\')'),c);
+ const base={companionPlan:'安靜陪伴',companionPlanDate:'2026-12-24',companionPlanSource:'gemini',companionPlanBaseline:'先前保持距離'};
+ const done={...base,status:'已完成',actualCareDate:'2026-12-25',companionPlanResultDate:'2026-12-25',companionPlanOutcome:'adjusted',note:'改用室內陪伴，紀錄牠主動靠近'};
+ const r=c.bondPlanMetrics([{...base,status:'待開始'},done,{...done,note:''},{...done,actualCareDate:'2026-12-23'},{...done,companionPlanOutcome:'not_used',note:'狗狗退開，先停止'},{status:'已完成'}],'2026-12-25');
+ assert.equal(r.total,5);assert.equal(r.active,1);assert.equal(r.completed,3);assert.equal(r.reviewed,2);assert.equal(r.adjusted,1);assert.equal(r.notUsed,1);assert.equal(r.unreviewed,1);
+ assert.equal(c.bondPlanOutcome({...done,status:'延期'},'2026-12-25'),'');
+ assert.equal(c.bondPlanOutcome({...done,actualCareDate:'2026-12-26',companionPlanResultDate:'2026-12-26'},'2026-12-25'),'');
+ assert.match(c.bondPlanHistoryNote(done,'2026-12-25'),/依現場調整/);
+ assert.doesNotMatch(c.bondPlanHistoryNote({...done,status:'待開始'},'2026-12-25'),/已採用陪伴計畫/);
+});
+test('backup round-trip preserves plan, baseline, and dated execution result, rejects invalid outcome',()=>{
+ const backup=require('../public/backup-data');
+ const task={id:'t',dogId:'d',staffId:'s',date:'2026-12-25',shift:'pm',minutes:20,activity:'陪伴互動',status:'已完成',note:'保持距離，主動停止',actualCareDate:'2026-12-25',actualMinutes:12,companionPlan:'安靜陪伴',companionPlanDate:'2026-12-24',companionPlanSource:'gemini',companionPlanBaseline:'先前的觀察',companionPlanOutcome:'adjusted',companionPlanResultDate:'2026-12-25'};
+ const data={user:{name:'測試',role:'志工'},dogs:[],staff:[],tasks:[task],records:[]};
+ const restored=backup.clean(backup.pack(data)).tasks[0];
+ assert.equal(restored.companionPlan,task.companionPlan);assert.equal(restored.companionPlanOutcome,'adjusted');assert.equal(restored.actualMinutes,12);assert.equal(restored.companionPlanBaseline,'先前的觀察');
+ assert.throws(()=>backup.clean({...data,tasks:[{...task,companionPlanResultDate:'2026-12-23'}]}),/陪伴計畫回報格式不正確/);
+});
+
+test('plan offer only lists eligible unplanned companionship tasks',()=>{
+ const task={id:'pending',dogId:'x',staffId:'me',date:'2026-12-25',status:'待開始',activity:'陪伴互動'};
+ const ctx=fixture({db:{tasks:[task,{...task,id:'other',staffId:'other'},{...task,id:'done',status:'已完成'},{...task,id:'feeding',activity:'餵食照護'},{...task,id:'past',date:'2026-12-24'},{...task,id:'existing',companionPlan:'old',companionPlanDate:'2026-12-24'}]},today:'2026-12-25',guestMode:false,cloudReady:true,cloudAdmin:false,cloudDirty:0,cloudConflict:false,myStaffId:()=> 'me',window:{EbondCarePriority:{isCompanionship:a=>a==='陪伴互動'}},tagName:(k,v)=>v,staff:()=>({name:'志工'}),safe:String});
+ vm.runInContext(section('const bondOutcomes=','document.addEventListener(\'click\',e=>{\n const b=e.target.closest(\'[data-bond-adopt]\')'),ctx);
+ const offer=ctx.bondPlanOffer({id:'x'},'gemini');
+ assert.match(offer,/value="pending"/);assert.doesNotMatch(offer,/value="(other|done|feeding|past|existing)"/);
+ assert.match(offer,/確認採用到任務/);
+ ctx.cloudConflict=true;assert.equal(ctx.bondPlanOffer({id:'x'},'gemini'),'');
 });
