@@ -296,7 +296,7 @@ function bondSummary(d){
  }).join('');
  return `${change?'<p role="status" style="color:#943957"><strong>互動變化提醒</strong>　'+change+'</p>':''}
  <div style="border-left:3px solid #ce8796;padding-left:14px;margin:15px 0">
- <strong>下次陪伴 · ${date===today?'今天':safe(date)} 評估</strong>
+ <strong>陪伴安排建議（本機規則） · ${date===today?'今天':safe(date)} 評估</strong>
  <p>${safe(tagName('activity',scheduled&&scheduled.date<=date?scheduled.activity:activity))}　${change?'先保持距離，觀察是否願意互動。':safe(d.calming||'讓牠自己決定是否靠近，記下活動前後的反應。')}</p>
  ${!preference&&repeated&&!change&&!(scheduled&&scheduled.date<=date)?'<small>參考近 12 週同活動 '+repeated[1].length+' 筆觀察，其中 '+(count(repeated[1],'主動靠近')+count(repeated[1],'安靜休息'))+' 次主動靠近或安靜休息。</small>':''}
  <p>${match}</p><small>依陪伴間隔和最新紀錄更新，推薦以可出勤 15 分鐘、熟悉度、同活動經驗與近期退開紀錄為準，尚未自動派班。</small></div>
@@ -762,9 +762,10 @@ function bondBody(d){
  <div class="bond-care-status ${d.attention?'attention':''}"><strong>${status}</strong>${d.observed?'<span>· 有待複查的觀察</span>':''}<small>近 7 天已記錄 ${care.count} 個陪伴日，計畫所需 ${care.expected} 日；${care.met?'符合頻率與間隔': '尚未由紀錄確認達成'}。</small></div>
  ${d.observation?'<div class="bond-evidence"><strong>志工關注紀錄 · '+safe(d.observation.date)+'</strong><p>'+safe(d.observation.note||'照護人員標記關注')+'</p></div>':''}
  <p>${safe(d.calming||d.habit||'尚未記錄陪伴偏好')}${d.sensitivity?'　留意 '+safe(d.sensitivity):''}</p>
+ ${bondTools(d)}
  ${bondSummary(d)}
  <details><summary>近期陪伴筆記（${rows.length}）</summary>${rows.map(r=>'<p>'+safe(r.date)+' · '+safe(r.activity)+'　'+safe(r.note)+'</p>').join('')||'完成陪伴後，記下牠的反應，才能比較前後變化。'}</details>
- ${bondTools(d)}${task?`<button class="btn" data-action="task" data-id="${safe(task.id)}">填寫今日陪伴回報</button>`:''}`;
+ <div class="toolbar" style="margin-top:12px">${task?`<button class="btn primary" data-action="task" data-id="${safe(task.id)}">填寫今日陪伴回報</button>`:d.attention?button((cloudAdmin||guestMode)?'查看／安排陪伴':'查看照護排程','care-gap','btn',`data-id="${safe(d.id)}"`):''}</div>`;
 }
 function bondTools(d,draft=false){
  if(!draft&&!guestMode)return bondInsight(d);
