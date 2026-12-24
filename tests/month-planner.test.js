@@ -35,3 +35,5 @@ test('every generated task meets normal validation and all daily shift capacitie
  const r=plan(data,end,today);const existing=[];for(const t of r.tasks){assert.equal(validateTask(t,existing,staff,dogs,data.hours),'');existing.push(t);}
  assert.ok(r.gaps.length>0);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='am').length,7);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='pm').length,7);
 });
+
+test('calendar draft preview shows saved and proposed counts separately',()=>{const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../public/app.js'),'utf8'),i=s.indexOf('function monthCalendar('),j=s.indexOf('function scheduleDraftMarkup(',i);const c=vm.createContext({aiDraft:{period:'month',endDate:end,tasks:[{date:start},{date:start}]},cloudAdmin:false,guestMode:false,today:'2026-12-25'});vm.runInContext(s.slice(i,j),c);const html=c.monthCalendar([start],[{date:start,status:'待開始'}]);assert.match(html,/1 項已排活動，2 項待確認草案/);assert.match(html,/草案 ＋2/);assert.match(html,/has-draft/);c.aiDraft=null;assert.doesNotMatch(c.monthCalendar([start],[]),/草案 ＋/);});
