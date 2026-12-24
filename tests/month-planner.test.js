@@ -37,3 +37,20 @@ test('every generated task meets normal validation and all daily shift capacitie
 });
 
 test('calendar draft preview shows saved and proposed counts separately',()=>{const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../public/app.js'),'utf8'),i=s.indexOf('function monthCalendar('),j=s.indexOf('function scheduleDraftMarkup(',i);const c=vm.createContext({aiDraft:{period:'month',endDate:end,tasks:[{date:start},{date:start}]},cloudAdmin:false,guestMode:false,today:'2026-12-25'});vm.runInContext(s.slice(i,j),c);const html=c.monthCalendar([start],[{date:start,status:'待開始'}]);assert.match(html,/1 項已排活動，2 項待確認草案/);assert.match(html,/草案 ＋2/);assert.match(html,/has-draft/);c.aiDraft=null;assert.doesNotMatch(c.monthCalendar([start],[]),/草案 ＋/);});
+
+test('no confirmed attendance still produces recurring unsigned companionship plans for every dog',()=>{
+ const dogs=[dog('a'),dog('b',{daysInterval:3,attentionRequested:true})],r=plan(base(dogs,[]),end,today);
+ assert.equal(r.tasks.length,0);assert.equal(r.pending.length,27);
+ assert.equal(r.pending.filter(t=>t.dogId==='a').length,16);
+ assert.ok(r.pending.every(t=>!('staffId' in t)&&!('shift' in t)&&isCompanionship(t.activity)));
+ assert.ok(r.pending.filter(t=>t.dogId==='b').every(t=>t.activity==='陪伴互動'));
+ assert.match(r.pending[0].reason,/尚無可確認出勤/);
+});
+test('confirmed assignment replaces near-term tentative plan; pending remains separate and respects intervals',()=>{
+ const dogs=[dog('a')],staff=[makeStaff('s',['2027-01-02','2027-01-10'])],r=plan(base(dogs,staff),end,today);
+ assert.deepEqual(r.tasks.map(t=>t.date),['2027-01-02','2027-01-10']);
+ assert.ok(!r.pending.some(t=>['2027-01-01','2027-01-02','2027-01-09','2027-01-10'].includes(t.date)));
+ assert.ok(r.pending.length>0);assert.ok(r.pending.every(t=>!t.staffId));
+ const p=plan(base([dog('a',{favoriteActivities:['嗅聞遊戲']})],[]),end,today,{a:{activity:'嗅聞遊戲',note:'依習慣'}});
+ assert.equal(p.pending[0].activity,'嗅聞遊戲');assert.match(p.pending[0].reason,/Gemini 建議/);
+});

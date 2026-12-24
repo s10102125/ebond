@@ -14,7 +14,7 @@ function dateRange(start,end){
 }
 function plan(data,end,today,preferences={}){
  const dates=dateRange(data.startDate,end).filter(d=>d>=today);
- const existing=data.tasks.filter(t=>t&&typeof t==='object'&&active(t)), tasks=[],gaps=new Map(),last=new Map(),doneOn=new Map(),occupied=new Map(),byDog=new Map(),byDate=new Map(),staffMonth=new Map(),dogStaff=new Map();
+ const existing=data.tasks.filter(t=>t&&typeof t==='object'&&active(t)), tasks=[],gaps=new Map(),pendingCandidates=[],last=new Map(),doneOn=new Map(),occupied=new Map(),byDog=new Map(),byDate=new Map(),staffMonth=new Map(),dogStaff=new Map();
  const addDate=t=>{if(!byDate.has(t.date))byDate.set(t.date,[]);byDate.get(t.date).push(t);};
  const addDog=t=>{if(!byDog.has(t.dogId))byDog.set(t.dogId,[]);byDog.get(t.dogId).push(t);};
  const mark=(map,d,k)=>{if(!map.has(d))map.set(d,new Set());map.get(d).add(k);};
@@ -65,13 +65,29 @@ function plan(data,end,today,preferences={}){
     }
     if(people.length){people.sort((a,b)=>a.score-b.score);choice=people[0].t;break;}
    }
-   if(!choice){gap(d,date,'沒有符合出勤、班別容量或犬隻安全需求的人員');continue;}
+   if(!choice){
+    const hasDuty=data.staff.some(p=>p.status!=='暫停服務'&&!(p.leaveStart&&p.leaveEnd&&date>=p.leaveStart&&date<=p.leaveEnd)&&['am','pm'].some(shift=>confirmed(p,date,shift)));
+    const reason=hasDuty?'已確認出勤的人員仍不足，或不符合犬隻安全需求':'當日尚無可確認出勤的人員';
+    gap(d,date,'缺少符合出勤、班別容量或犬隻安全需求的人員');
+    const activity=options[0],aiNote=!cautious&&preferences[d.id]?.activity===activity?String(preferences[d.id]?.note||'').slice(0,140):'';
+    pendingCandidates.push({dogId:d.id,date,activity,minutes:20,reason:reason+(cautious?'；需有陪伴經驗的人員，先確認現場狀況':'；待確認人員和班別')+(aiNote?' Gemini 建議：'+aiNote:''),interval:interval(d)});
+    continue;
+   }
    const p=preferences[d.id],aiNote=p?.activity===choice.activity&&!cautious&&typeof p.note==='string'?p.note.slice(0,140):'';
    choice.reason=(cautious?'依近期觀察或敏感點，安排有陪伴經驗的志工，保留距離並先確認現場狀況。':'依個別陪伴間隔、活動偏好、已確認出勤及人員工作量安排。')+(aiNote?' Gemini 建議：'+aiNote:'');
    tasks.push(choice);addDate(choice);addDog(choice);addLoad(choice);last.set(d.id,num(date));staffMonth.set(choice.staffId,(staffMonth.get(choice.staffId)||0)+choice.minutes);
   }
  }
- return {tasks,gaps:[...gaps.values()],startDate:date0,endDate:end,days:dates.length,rejected:0};
+ // Fill uncovered companionship intervals only. Never count tentative plans as actual care.
+ const pending=[],lastPending=new Map();
+ for(const {interval:every,...item} of pendingCandidates){
+  const day=num(item.date),span=every*DAY;
+  if(day-(lastPending.get(item.dogId)??-Infinity)<span)continue;
+  // A confirmed assignment shortly after the due date already covers this interval.
+  if((byDog.get(item.dogId)||[]).some(t=>priority.isCompanionship(t.activity)&&t.status!=='已完成'&&num(t.date)>=day&&num(t.date)<day+span))continue;
+  pending.push(item);lastPending.set(item.dogId,day);
+ }
+ return {tasks,pending,gaps:[...gaps.values()],startDate:date0,endDate:end,days:dates.length,rejected:0};
 }
 function cleanPreferences(input,dogs){
  const out=Object.create(null),ids=new Set(dogs.map(d=>d.id));
