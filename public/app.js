@@ -347,12 +347,17 @@ function bondStamp(input){
 function bondReport(d){
  const data=bondRead(d),r=data.current;
  if(!r)return bondHistory(d).length?'可從右上角更新陪伴建議。':'完成第一次陪伴回報後，就能追蹤牠的變化。';
- const stale=r.stamp!==bondStamp(bondInput(d));
- if(stale)return '陪伴資料有更新，請重新分析。';
- return '<small>'+safe(r.day)+' · 參考 '+safe(r.count)+' 筆筆記</small>'+
- [['長期觀察',r.portrait],['近期變化',r.parts[1]],['待複查',r.alert],['活動回顧',r.review],['下次陪伴計畫',r.parts[2]],['交班提醒',r.parts[3]]].filter(x=>x[1]).map(([k,v])=>'<p><strong>'+k+'</strong>　'+safe(v)+'</p>').join('')+
- '<details><summary>觀察依據與歷次計畫</summary><p>'+safe(r.parts[0])+'</p>'+
- (data.past||[]).map(p=>'<p>'+safe(p.day)+' · '+safe(p.plan)+'</p>').join('')+'</details>';
+ const input=bondInput(d),stale=r.stamp!==bondStamp(input);
+ if(stale)return '陪伴資料有更新，舊建議不再顯示。請重新分析。';
+ const plan='<div class="bond-evidence"><strong>下次陪伴計畫</strong><p>'+safe(r.parts[2])+'</p><small>先由照護員依現場狀況確認，再執行並回報。</small></div>';
+ const sources=input.history.map(h=>'<div class="bond-evidence"><strong>'+safe(h.date)+' · '+safe(h.activity)+'</strong><p>'+safe(h.note)+'</p></div>').join('');
+ return '<small>Gemini 分析 · '+safe(r.day)+' · 參考 '+safe(r.count)+' 筆陪伴筆記</small>'+
+ plan+
+ [['近期變化',r.parts[1]],['待複查',r.alert],['活動回顧',r.review],['長期觀察',r.portrait],['交班提醒',r.parts[3]]].filter(x=>x[1]).map(([k,v])=>'<p><strong>'+k+'</strong>　'+safe(v)+'</p>').join('')+
+ '<details><summary>AI 觀察摘要與原始輸入紀錄（'+input.history.length+' 筆）</summary><p>'+safe(r.parts[0])+'</p><small>下列是本次分析送入的紀錄，並非每項結論的逐句引用。</small>'+
+ (sources||'<p>尚無陪伴筆記，建議僅依個別資料生成，不能判斷行為變化。</p>')+'</details>'+
+ (data.past?.length?'<details><summary>歷次陪伴計畫</summary>'+data.past.map(p=>'<p>'+safe(p.day)+' · '+safe(p.plan)+'</p>').join('')+'</details>':'')+
+ '<p class="subtext">以上是照護輔助建議，不是心理狀態或疾病診斷。</p>';
 }
 function bondDisplay(d,message){
  const panel=document.querySelector('.eb-insight');
@@ -671,13 +676,63 @@ async function bondMedia(file){
  });
  return {mimeType:file.type,data};
 }
+  // Rule-based triage: a missing record is not evidence of missed care.
+  function bondTriage(reviewed, changedIds = []) {
+    const changed = new Set(changedIds);
+    const rows = reviewed.map(d => {
+      const unknown = d.days == null;
+      const due = !unknown && d.days >= Math.max(1, Number(d.daysInterval) || 2);
+      const change = changed.has(d.id);
+      const observed = !!d.observation || change;
+      const attention = due || unknown || observed;
+      const rank = due && observed ? 0 : d.overdue > 0 ? 1 : observed ? 2 : due ? 3 : unknown ? 4 : 5;
+      return {...d, unknown, due, change, observed, attention, rank};
+    }).sort((a,b) => a.rank-b.rank || b.overdue-a.overdue);
+    return {
+      rows,
+      attention:rows.filter(d=>d.attention).length,
+      overdue:rows.filter(d=>d.overdue>0).length,
+      dueToday:rows.filter(d=>d.due&&!d.overdue).length,
+      unknown:rows.filter(d=>d.unknown).length,
+      observed:rows.filter(d=>d.observed).length
+    };
+  }
+
+let bondSelection='',bondSelectionOwner='';
+function bondWelfare(){
+ const list=careReview();
+ return bondTriage(list,list.filter(d=>bondShift(bondSeries(d))).map(d=>d.id));
+}
 function bondPanel(){
- const dogs=careReview().map(d=>({...d,change:bondShift(bondSeries(d))})).sort((a,b)=>Number(!!b.change)-Number(!!a.change));
- if(!dogs.length)return '';
- const reason=d=>[d.change?'反應有變化':'',d.observation?'志工標記關注':'',d.overdue?'超過陪伴間隔 '+d.overdue+' 天':!d.lastCare?'尚無陪伴日期':d.days===0?'今天已陪伴':d.days+' 天前陪伴',d.needsSchedule?'待安排':''].filter(Boolean).join(' · ');
+ const welfare=bondWelfare(),dogs=welfare.rows;
+ if(!dogs.length)return '<section class="glass panel"><h2>犬隻陪伴需求</h2><p class="empty">先建立犬隻資料，才能追蹤個別陪伴需求。</p></section>';
+ const owner=guestMode?'guest':String(cloud?.uid||'');
+ if(owner!==bondSelectionOwner){bondSelection='';bondSelectionOwner=owner;}
+ const selected=dogs.find(d=>String(d.id)===bondSelection)||dogs[0];
+ const metrics=window.EbondCareStats.summarize(db.dogs,db.tasks,shift(today,-6),today);
+ const reason=d=>[d.overdue?'超過陪伴間隔 '+d.overdue+' 天':d.due?'今天達陪伴間隔':d.unknown?'尚無陪伴日期':d.days===0?'今天已陪伴':d.days+' 天前陪伴',d.observation?'志工標記關注':'',d.change?'反應有變化':'',d.needsSchedule?'待安排':''].filter(Boolean).join(' · ');
+ const stat=(label,value,description)=>'<div class="bond-welfare-stat"><span>'+label+'</span><strong>'+value+'</strong><small>'+description+'</small></div>';
  return `<section class="glass panel bond" style="margin-bottom:18px"><h2>今天，誰需要多一點陪伴？</h2>
+ <p class="description bond-welfare-intro">先確認個別犬隻的陪伴間隔與紀錄，再決定下一次陪伴方式。</p>
+ <div class="bond-welfare-grid" aria-label="全所陪伴需求總覽">
+ ${stat('需關注',welfare.attention+' / '+dogs.length+' 隻','到期、缺紀錄或有觀察變化')}
+ ${stat('已超過陪伴間隔',welfare.overdue+' 隻','今天到期 '+welfare.dueToday+' 隻')}
+ ${stat('尚無陪伴日期',welfare.unknown+' 隻','需補充紀錄，不代表未照護')}
+ ${stat('近 7 天頻率達成',metrics.dogsMeetingFrequency+' / '+dogs.length+' 隻','只計入已完成的陪伴日')}
+ </div>
  <style>
+ .bond-welfare-intro{margin:6px 0 14px}
+ .bond-welfare-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .bond-welfare-stat{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid #e9ddd7;background:#fffdfb;border-radius:14px;min-width:0}
+ .bond-welfare-stat span{font-size:13px;color:#745953}.bond-welfare-stat strong{font-size:22px;color:#674c47;font-variant-numeric:tabular-nums}.bond-welfare-stat small{font-size:11px;color:#827068;line-height:1.4}
+ .bond-care-status{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0;padding:10px 12px;border-radius:12px;background:#f5eee9;color:#674c47}
+ .bond-care-status.attention{background:#fff0f0;color:#853c50}
+ .bond-care-status small{display:block;flex-basis:100%;line-height:1.5}
+ .bond-evidence{margin:9px 0;padding:10px 12px;background:#f8f3ef;border-radius:10px;line-height:1.55}
+ .bond-evidence p{margin:6px 0}
+ .bond-list [data-attention=true] strong:after{content:' ·';color:#b35c74}
  .bond-layout{display:grid;grid-template-columns:minmax(245px,31%) minmax(0,1fr);gap:24px;margin-top:16px}
+ @media(max-width:760px){.bond-welfare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bond-welfare-stat{padding:11px}.bond-welfare-stat strong{font-size:19px}}
  .bond-list{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:305px;padding:3px}
  .bond-list button{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid transparent;background:transparent;color:inherit;text-align:left;border-radius:15px;font:inherit;cursor:pointer;flex:none}
  .bond-list button:hover{background:#ffffff90}
@@ -689,8 +744,8 @@ function bondPanel(){
  .bond summary{cursor:pointer}
  @media(max-width:900px){.bond-layout{grid-template-columns:minmax(0,1fr);gap:4px}.bond-list{flex-direction:row}.bond-list button{max-width:235px}.bond [data-bond-body] button{white-space:normal;height:auto;min-height:42px}}
  </style>
- <div class="bond-layout"><div class="bond-list" role="group" aria-label="全所犬隻，優先列出需關注的狗狗">${dogs.map((d,i)=>`<button type="button" data-bond-select="${safe(d.id)}" aria-pressed="${i===0}">${iconDog(d,true)}<span><strong>${safe(d.name)}</strong><small>${reason(d)}</small></span></button>`).join('')}</div>
- <div data-bond-body aria-live="polite">${bondBody(dogs[0])}</div></div></section>`;
+ <div class="bond-layout"><div class="bond-list" role="group" aria-label="全所犬隻，優先列出需關注的狗狗">${dogs.map(d=>`<button type="button" data-bond-select="${safe(d.id)}" data-attention="${d.attention}" aria-pressed="${d.id===selected.id}">${iconDog(d,true)}<span><strong>${safe(d.name)}</strong><small>${reason(d)}</small></span></button>`).join('')}</div>
+ <div data-bond-body aria-live="polite">${bondBody(selected)}</div></div></section>`;
 }
 function bondHistory(d,skip,limit=6){
  return db.tasks.filter(t=>t.dogId===d.id&&t.id!==skip&&window.EbondCarePriority.isCompanionship(t.activity))
@@ -700,8 +755,12 @@ function bondHistory(d,skip,limit=6){
 function bondBody(d){
  bondRefresh(d);
  const rows=bondHistory(d);
+ const care=window.EbondCareStats.summarize([d],db.tasks,shift(today,-6),today).frequency[0];
+ const status=d.overdue?'超過陪伴間隔 '+d.overdue+' 天':d.due?'今天達陪伴間隔':d.unknown?'陪伴日期尚待確認':'尚未超過陪伴間隔';
  const task=db.tasks.find(t=>t.dogId===d.id&&t.date===today&&window.EbondCarePriority.isCompanionship(t.activity)&&!['已完成','延期','已取消'].includes(t.status));
  return `<div class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong>　上次陪伴 ${safe(d.lastCare||'未記錄')} · 每 ${safe(d.daysInterval||2)} 天一次</div>
+ <div class="bond-care-status ${d.attention?'attention':''}"><strong>${status}</strong>${d.observed?'<span>· 有待複查的觀察</span>':''}<small>近 7 天已記錄 ${care.count} 個陪伴日，計畫所需 ${care.expected} 日；${care.met?'符合頻率與間隔': '尚未由紀錄確認達成'}。</small></div>
+ ${d.observation?'<div class="bond-evidence"><strong>志工關注紀錄 · '+safe(d.observation.date)+'</strong><p>'+safe(d.observation.note||'照護人員標記關注')+'</p></div>':''}
  <p>${safe(d.calming||d.habit||'尚未記錄陪伴偏好')}${d.sensitivity?'　留意 '+safe(d.sensitivity):''}</p>
  ${bondSummary(d)}
  <details><summary>近期陪伴筆記（${rows.length}）</summary>${rows.map(r=>'<p>'+safe(r.date)+' · '+safe(r.activity)+'　'+safe(r.note)+'</p>').join('')||'完成陪伴後，記下牠的反應，才能比較前後變化。'}</details>
@@ -718,8 +777,9 @@ function bondTools(d,draft=false){
 document.addEventListener('click',e=>{
  const item=e.target.closest('[data-bond-select]');
  if(!item||item.getAttribute('aria-pressed')==='true')return;
- const d=careReview().find(x=>String(x.id)===item.dataset.bondSelect);
+ const d=bondWelfare().rows.find(x=>String(x.id)===item.dataset.bondSelect);
  if(!d)return;
+ bondSelection=String(d.id);
  const panel=item.closest('.bond');
  panel.querySelectorAll('[data-bond-select]').forEach(b=>b.setAttribute('aria-pressed',String(b===item)));
  panel.querySelector('[data-bond-body]').innerHTML=bondBody(d);
@@ -735,7 +795,14 @@ document.addEventListener('click',async e=>{
  if(!form&&!guestMode){await bondAnalyze(d,true);return;}
  if(form&&!note&&!file){out.textContent='先寫下這次互動和狗狗的反應。';return;}
  const history=bondHistory(d,form?modal.id:undefined);
- if(guestMode){out.textContent='陪伴偏好：'+(d.calming||d.habit||'待觀察')+'。下次請記錄牠是否主動靠近，以及在哪種情況下拉開距離。';return;}
+ if(guestMode){
+  const entries=bondHistory(d,form?modal.id:undefined,6),change=bondShift(bondSeries(d));
+  const activity=(d.favoriteActivities||[]).find(k=>window.EbondCarePriority.isCompanionship(k))||'陪伴互動';
+  out.innerHTML='<small>訪客示範 · 本機規則（未呼叫 Gemini）</small><div class="bond-evidence"><strong>下次陪伴計畫</strong><p>'+safe(tagName('activity',activity))+' · '+safe(d.calming||d.habit||'先保持距離，讓牠自主選擇是否靠近。')+'</p><p>觀察是否主動靠近或退開；不要強迫互動。</p></div>'+
+   (change?'<p><strong>待複查：</strong>'+safe(change)+'</p>':'<p>未偵測到符合本機規則的反應變化，不代表心理狀態正常。</p>')+
+   '<details><summary>示範參考紀錄（'+entries.length+' 筆）</summary>'+ (entries.map(h=>'<p>'+safe(h.date)+' · '+safe(h.activity)+'　'+safe(h.note)+'</p>').join('')||'<p>暫無筆記，僅依犬隻資料提供建議。</p>')+'</details>';
+  return;
+ }
  if(!file&&!history.length&&!note&&!d.calming&&!d.habit&&!d.sensitivity&&!d.favoriteActivities?.length){out.textContent='先補充狗狗的偏好或陪伴筆記。';return;}
  button.disabled=true;
  out.textContent='正在比對陪伴筆記…';
@@ -761,9 +828,9 @@ document.addEventListener('click',async e=>{
 
 function homeHeading(){
  const date=new Date(today+'T12:00:00'), day=date.getDay(), weekDay=day||7;
- return `<div class="heading home-heading"><div class="home-greeting"><h1>今日陪伴</h1><p>嗨，${safe(db.user.name)}！先看看狗狗最近的陪伴情況。</p></div><section class="glass date-weather-card" aria-label="今日日期與天氣"><div class="date-weather-main"><time class="home-date" datetime="${today}"><span>${date.getMonth()+1}月${date.getDate()}日</span><span class="home-weekday">星期${['日','一','二','三','四','五','六'][day]}</span></time><div class="home-week-progress"><div class="week-dots" aria-hidden="true">${Array.from({length:7},(_,i)=>`<span class="${i+1===weekDay?'current':i+1<weekDay?'elapsed':''}"></span>`).join('')}</div><span>本週第 ${weekDay} 天</span></div></div><div class="home-weather" aria-label="龜山區天氣"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 23h15a6 6 0 0 0 1-12 9 9 0 0 0-17-2 7 7 0 0 0 1 14Z"/></svg><strong>--°</strong><span>尚未連接</span></div></section></div>`;
+ return `<div class="heading home-heading"><div class="home-greeting"><h1>今日陪伴</h1><p>嗨，${safe(db.user.name)}！從每隻狗狗的需求開始今天的陪伴。</p></div><section class="glass date-weather-card" aria-label="今日日期與天氣"><div class="date-weather-main"><time class="home-date" datetime="${today}"><span>${date.getMonth()+1}月${date.getDate()}日</span><span class="home-weekday">星期${['日','一','二','三','四','五','六'][day]}</span></time><div class="home-week-progress"><div class="week-dots" aria-hidden="true">${Array.from({length:7},(_,i)=>`<span class="${i+1===weekDay?'current':i+1<weekDay?'elapsed':''}"></span>`).join('')}</div><span>本週第 ${weekDay} 天</span></div></div><div class="home-weather" aria-label="龜山區天氣"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 23h15a6 6 0 0 0 1-12 9 9 0 0 0-17-2 7 7 0 0 0 1 14Z"/></svg><strong>--°</strong><span>尚未連接</span></div></section></div>`;
 }
-function home(){const c=counts(),a=planned().filter(t=>(scope==='全所任務'||(myStaffId()!==null&&t.staffId===myStaffId()))&&(filter==='全部'||(filter==='已完成'?t.status==='已完成':t.status!=='已完成'))).sort((a,b)=>a.date.localeCompare(b.date)),prio=priorities();const week=weekDays();const bars=week.map((d,i)=>({date:d,count:db.tasks.filter(t=>t.date===d).length}));const max=Math.max(1,...bars.map(b=>b.count));return `${homeHeading()}${bondPanel()}<button type="button" class="btn eb-handoff-home-link" data-action="goto" data-value="照護紀錄" data-open-handoff>查看交班事項</button><div class="grid-summary">${metric(scope==='全所任務'?'全所今日任務':'我的今日任務',c.total,'項照護活動',c.total?Array.from({length:c.total},(_,i)=>i<c.done?'done':i<c.done+c.progress?'progress':'') : [],null,'全部')}${metric('待完成',c.total-c.done,`${c.progress} 項進行中 · ${Math.max(0,c.total-c.done-c.progress)} 項待開始`,Array.from({length:c.total-c.done},(_,i)=>i<c.progress?'progress':''),null,'待完成')}${metric('已完成',c.done,`今日完成率 ${c.total?Math.round(c.done/c.total*100):0}%`,[],c.total?c.done/c.total*100:0,'已完成')}${metric('今日照護人力',db.staff.length,`位到班 · 預計陪伴 ${db.dogs.length} 隻狗狗`)}</div><div class="home-grid"><div class="glass" id="home-task-list"><div class="panel-heading"><div><h2>${scope==='全所任務'?'全所照護任務':'我的照護任務'}</h2><p>${guestMode&&scope==='我的任務'&&myStaffId()===null?'目前以測試管理員身分瀏覽，請切換「全所任務」查看示範紀錄。':'先看狗狗，再開始今天的陪伴'}</p></div><div class="tabs">${['我的任務','全所任務'].map(x=>`<button class="tab ${scope===x?'active':''}" data-action="scope" data-value="${x}">${x}</button>`).join('')}</div></div><div class="thin-divider"></div><div class="filter-bar">${['全部','待完成','已完成'].map(x=>`<button class="tab ${filter===x?'active':''}" data-action="filter" data-value="${x}">${x} ${x==='全部'?c.total:x==='已完成'?c.done:c.total-c.done}</button>`).join('')}</div>${taskTable(a.slice(0,3),true)}<div class="panel-footer"><span>依當日活動與照護紀錄更新</span><button class="link-btn" data-action="goto" data-value="照護紀錄">查看全部任務 →</button></div></div><div class="side-stack"><div class="glass side-card"><div style="display:flex;align-items:center;justify-content:space-between"><h2>需要多一點關心</h2><span class="chip" style="background:rgba(254,189,216,.78)">${prio.length} 隻</span></div>${prio.length?prio.slice(0,2).map(d=>`<div class="priority-row"><div class="meta"><strong>${safe(d.name)}</strong><span class="subtext">${d.overdue?`超過計畫 ${d.overdue} 天`:'待安排'}</span></div><p>已 ${d.days} 天未完成活動</p></div><div class="line"></div>`).join(''):'<p class="description" style="padding:16px 0">目前沒有逾期提醒</p>'}<button class="link-btn mini-link" data-action="goto" data-value="一週照護排程">前往一週排程 →</button></div><div class="glass side-card"><h2 style="font-size:16px">一起完成今天的陪伴</h2><div style="display:flex;justify-content:space-between;margin:12px 0;font-size:12px"><span class="muted">全所已完成 ${planned().filter(t=>t.status==='已完成').length} / ${planned().length} 項活動</span><strong>${Math.round(planned().filter(t=>t.status==='已完成').length/Math.max(1,planned().length)*100)}%</strong></div><div class="progress" style="height:14px"><span style="width:${planned().filter(t=>t.status==='已完成').length/Math.max(1,planned().length)*100}%"></span></div><p class="description" style="margin-top:15px">${new Set(db.tasks.filter(t=>t.date===today).map(t=>t.dogId)).size} 隻狗狗已有今日活動安排</p><p class="tiny muted">活動安排與實際完成分開計算</p></div></div></div><div class="glass weekly-card"><div class="panel-heading"><h2>一週活動量</h2><button class="link-btn" data-action="goto" data-value="一週照護排程">查看完整排程 →</button></div><div class="week-bars">${bars.map(({date,count})=>{const x=new Date(date+'T12:00:00');return `<div class="week-day ${date===today?'today':''}"><div class="day-label">${['日','一','二','三','四','五','六'][x.getDay()]} ${x.getDate()}</div>${date===today?'<div class="today-tag">今天</div>':''}<div class="bar-space"><span class="bar" style="height:${Math.max(5,count/max*80)}px"></span></div><strong>${count} 項活動</strong></div>`}).join('')}</div></div>${db.demo?'<div class="footnote">目前使用示範資料</div>':''}`}
+function home(){const c=counts(),a=planned().filter(t=>(scope==='全所任務'||(myStaffId()!==null&&t.staffId===myStaffId()))&&(filter==='全部'||(filter==='已完成'?t.status==='已完成':t.status!=='已完成'))).sort((a,b)=>a.date.localeCompare(b.date)),prio=priorities();const week=weekDays();const bars=week.map((d,i)=>({date:d,count:db.tasks.filter(t=>t.date===d).length}));const max=Math.max(1,...bars.map(b=>b.count));return `${homeHeading()}${bondPanel()}<button type="button" class="btn eb-handoff-home-link" data-action="goto" data-value="照護紀錄" data-open-handoff>查看交班事項</button><div class="grid-summary">${metric(scope==='全所任務'?'全所今日任務':'我的今日任務',c.total,'項照護活動',c.total?Array.from({length:c.total},(_,i)=>i<c.done?'done':i<c.done+c.progress?'progress':'') : [],null,'全部')}${metric('待完成',c.total-c.done,`${c.progress} 項進行中 · ${Math.max(0,c.total-c.done-c.progress)} 項待開始`,Array.from({length:c.total-c.done},(_,i)=>i<c.progress?'progress':''),null,'待完成')}${metric('已完成',c.done,`今日完成率 ${c.total?Math.round(c.done/c.total*100):0}%`,[],c.total?c.done/c.total*100:0,'已完成')}${metric('今日陪伴安排',new Set(planned().filter(t=>window.EbondCarePriority.isCompanionship(t.activity)&&!['已取消','延期','已延期','取消'].includes(t.status)).map(t=>t.dogId)).size,'隻犬隻有陪伴活動安排')}</div><div class="home-grid"><div class="glass" id="home-task-list"><div class="panel-heading"><div><h2>${scope==='全所任務'?'全所照護任務':'我的照護任務'}</h2><p>${guestMode&&scope==='我的任務'&&myStaffId()===null?'目前以測試管理員身分瀏覽，請切換「全所任務」查看示範紀錄。':'先看狗狗，再開始今天的陪伴'}</p></div><div class="tabs">${['我的任務','全所任務'].map(x=>`<button class="tab ${scope===x?'active':''}" data-action="scope" data-value="${x}">${x}</button>`).join('')}</div></div><div class="thin-divider"></div><div class="filter-bar">${['全部','待完成','已完成'].map(x=>`<button class="tab ${filter===x?'active':''}" data-action="filter" data-value="${x}">${x} ${x==='全部'?c.total:x==='已完成'?c.done:c.total-c.done}</button>`).join('')}</div>${taskTable(a.slice(0,3),true)}<div class="panel-footer"><span>依當日活動與照護紀錄更新</span><button class="link-btn" data-action="goto" data-value="照護紀錄">查看全部任務 →</button></div></div><div class="side-stack"><div class="glass side-card"><div style="display:flex;align-items:center;justify-content:space-between"><h2>需要多一點關心</h2><span class="chip" style="background:rgba(254,189,216,.78)">${prio.length} 隻</span></div>${prio.length?prio.slice(0,2).map(d=>`<div class="priority-row"><div class="meta"><strong>${safe(d.name)}</strong><span class="subtext">${d.overdue?`超過計畫 ${d.overdue} 天`:'待安排'}</span></div><p>${d.days==null?'尚無陪伴日期，請確認紀錄':'距上次陪伴 '+d.days+' 天'}</p></div><div class="line"></div>`).join(''):'<p class="description" style="padding:16px 0">目前沒有逾期提醒</p>'}<button class="link-btn mini-link" data-action="goto" data-value="一週照護排程">前往一週排程 →</button></div><div class="glass side-card"><h2 style="font-size:16px">一起完成今天的陪伴</h2><div style="display:flex;justify-content:space-between;margin:12px 0;font-size:12px"><span class="muted">全所已完成 ${planned().filter(t=>t.status==='已完成').length} / ${planned().length} 項活動</span><strong>${Math.round(planned().filter(t=>t.status==='已完成').length/Math.max(1,planned().length)*100)}%</strong></div><div class="progress" style="height:14px"><span style="width:${planned().filter(t=>t.status==='已完成').length/Math.max(1,planned().length)*100}%"></span></div><p class="description" style="margin-top:15px">${new Set(db.tasks.filter(t=>t.date===today).map(t=>t.dogId)).size} 隻狗狗已有今日活動安排</p><p class="tiny muted">活動安排與實際完成分開計算</p></div></div></div><div class="glass weekly-card"><div class="panel-heading"><h2>一週活動量</h2><button class="link-btn" data-action="goto" data-value="一週照護排程">查看完整排程 →</button></div><div class="week-bars">${bars.map(({date,count})=>{const x=new Date(date+'T12:00:00');return `<div class="week-day ${date===today?'today':''}"><div class="day-label">${['日','一','二','三','四','五','六'][x.getDay()]} ${x.getDate()}</div>${date===today?'<div class="today-tag">今天</div>':''}<div class="bar-space"><span class="bar" style="height:${Math.max(5,count/max*80)}px"></span></div><strong>${count} 項活動</strong></div>`}).join('')}</div></div>${db.demo?'<div class="footnote">目前使用示範資料</div>':''}`}
 function metric(name,num,description,segments=[],pct=null,target=null){return `<${target?'button type="button" data-action="summary-filter" data-value="'+target+'" aria-label="查看'+name+'的照護任務" style="width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;"':'div'} class="glass metric"><div class="metric-title">${name}</div><div class="metric-line"><span class="metric-num">${num}</span><span class="metric-small">${description}</span></div>${pct!==null?`<div class="progress"><span style="width:${pct}%"></span></div>`:segments.length?`<div class="segments">${segments.map(s=>`<span class="${s}"></span>`).join('')}</div>`:''}</${target?'button':'div'}>`}
 function legacyManager(){
  const items=db.dogs.filter(x=>(dogSizeFilter==='全部'||x.size===dogSizeFilter)&&[x.name,x.habit,x.sensitivity,x.calming,...(x.favoriteActivities||[]).map(k=>tagName('activity',k))].join(' ').toLowerCase().includes(search.toLowerCase()));
