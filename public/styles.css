@@ -1598,3 +1598,81 @@ html{scrollbar-gutter:stable}
 .eb-image-stage>img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
 body:has(.eb-chat-image-viewer[open]){overflow:hidden}
 @media(max-width:760px){.eb-image-stage{padding:0 0 env(safe-area-inset-bottom,0px)}}
+
+
+/* Management-only liquid glass: distinct translucent layers over the original warm palette.
+   Do not affect the home dashboard, calendar, forms on other pages, or data logic. */
+.app[data-page="資料管理"] > .main {
+  background: #fcfaf7;
+}
+.app[data-page="資料管理"] .page-background {
+  background:
+    radial-gradient(ellipse at 16% 19%, rgba(254,189,216,.58) 0%, rgba(254,189,216,.20) 24%, transparent 52%),
+    radial-gradient(ellipse at 90% 14%, rgba(245,217,128,.48) 0%, rgba(245,217,128,.15) 25%, transparent 49%),
+    radial-gradient(ellipse at 76% 90%, rgba(250,160,138,.38) 0%, rgba(250,160,138,.11) 27%, transparent 53%),
+    #fcfaf7;
+}
+.app[data-page="資料管理"] .page-background > img { opacity:.32; }
+.app[data-page="資料管理"] .figma-volunteer::before { opacity:.22; }
+
+/* Outer panels are a lighter glass layer; inset cards keep the background visible. */
+.app[data-page="資料管理"] .content .glass {
+  background: linear-gradient(133deg, rgba(255,255,255,.43) 0%, rgba(255,255,255,.24) 48%, rgba(255,255,255,.33) 100%);
+  border: 1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.94),
+    inset 0 -1px 1px rgba(255,255,255,.48),
+    0 1px 2px rgba(112,77,69,.07),
+    0 10px 30px rgba(112,77,69,.09);
+}
+.app[data-page="資料管理"] .content .glass.dog-management-panel {
+  background: linear-gradient(135deg,rgba(255,255,255,.23),rgba(255,255,255,.12) 65%,rgba(255,255,255,.26));
+}
+.app[data-page="資料管理"] .dog-management-panel .glass.entity-card {
+  background: linear-gradient(138deg,rgba(255,255,255,.48),rgba(255,255,255,.19) 55%,rgba(255,255,255,.32));
+  border-color:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(12px) saturate(150%);
+  backdrop-filter:blur(12px) saturate(150%);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(255,255,255,.55),0 7px 18px rgba(112,77,69,.09);
+}
+.app[data-page="資料管理"] .figma-volunteer .glass.compact-metric {
+  background:linear-gradient(140deg,rgba(255,255,255,.49),rgba(255,255,255,.24) 65%,rgba(255,255,255,.34));
+}
+.app[data-page="資料管理"] .content .glass :is(.search,.volunteer-search-box,.staff-status-picker>summary,.label-tools input,.label-tools select) {
+  background:rgba(255,255,255,.44);
+  border-color:rgba(255,255,255,.88);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.84),0 2px 9px rgba(112,77,69,.05);
+}
+.app[data-page="資料管理"] .content .management-tabs>.tab:not(.active) {
+  background:rgba(255,255,255,.27);
+  border:1px solid rgba(255,255,255,.70);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.90),0 2px 7px rgba(112,77,69,.05);
+}
+.app[data-page="資料管理"] .content .management-tabs>.tab.active {
+  border:1px solid rgba(255,255,255,.83);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.75),0 3px 9px rgba(162,125,52,.10);
+}
+.app[data-page="資料管理"] .content .volunteer-table th {
+  background:rgba(255,250,245,.30);
+}
+.app[data-page="資料管理"] .content .label-line {
+  border-top-color:rgba(122,88,74,.12);
+}
+@media(max-width:760px) {
+  .app[data-page="資料管理"] .content .glass {
+    -webkit-backdrop-filter:blur(12px) saturate(135%);
+    backdrop-filter:blur(12px) saturate(135%);
+  }
+}
+@media(prefers-reduced-transparency:reduce) {
+  .app[data-page="資料管理"] .content .glass,
+  .app[data-page="資料管理"] .content .glass.dog-management-panel,
+  .app[data-page="資料管理"] .dog-management-panel .glass.entity-card,
+  .app[data-page="資料管理"] .figma-volunteer .glass.compact-metric {
+    background:#fffdf9;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
