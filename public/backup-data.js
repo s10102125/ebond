@@ -4,8 +4,8 @@ const fields={
  user:['name','role','email','phone','organization','joined','photo'],
  dogs:['id','name','age','habit','daysInterval','lastActivity','lastCompanionship','sensitivity','calming','photo','size'],
  staff:['id','name','ability','shifts','photo','status','joined','phone','email','emergency','availability','sizes','restrictions','experience','notes'],
- tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','handoffNote','handoffBy','handoffAt','actualCareDate'],
- records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged','attentionSignal','actualCareDate']
+ tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','handoffNote','handoffBy','handoffAt','actualCareDate','actualMinutes','companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate'],
+ records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged','attentionSignal','actualCareDate','actualMinutes','plannedMinutes','companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate']
 };
 function pick(item,keys){const out={};for(const key of keys)if(item[key]!==undefined)out[key]=item[key];return out;}
 function realDay(value){
@@ -33,6 +33,16 @@ function clean(input){
    if(type==='tasks'&&(!['待開始','進行中','已完成','延期'].includes(out.status)||!Number.isInteger(out.minutes)||out.minutes<1||typeof out.dogId!=='string'||typeof out.staffId!=='string'||typeof out.activity!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(out.date)||(!/^([01]\d|2[0-3]):[0-5]\d$/.test(out.time)&&!['am','pm'].includes(out.shift))))throw Error('活動排程格式不正確');
    for(const [key,value] of Object.entries(out))if(!(type==='records'&&key==='handoffChanged'&&typeof value==='boolean')&&!['shifts','availability','sizes','restrictions'].includes(key)&&typeof value!=='string'&&typeof value!=='number')throw Error('備份含有不支援的欄位型態');
    if(out.actualCareDate!==undefined&&(out.status!=='已完成'||!realDay(out.actualCareDate)))throw Error('實際照護日期格式不正確');
+   if(['tasks','records'].includes(type)){
+    const planKeys=['companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate'];
+    if(planKeys.some(k=>out[k]!==undefined)){
+     if(typeof out.companionPlan!=='string'||!out.companionPlan.trim()||out.companionPlan.length>600||!realDay(out.companionPlanDate)||!['gemini','local'].includes(out.companionPlanSource)||typeof out.companionPlanBaseline!=='string'||out.companionPlanBaseline.length>600)throw Error('陪伴計畫格式不正確');
+     if(out.companionPlanOutcome!==undefined||out.companionPlanResultDate!==undefined){
+      if(!['followed','adjusted','not_used'].includes(out.companionPlanOutcome)||out.status!=='已完成'||!realDay(out.companionPlanResultDate)||out.companionPlanResultDate!==out.actualCareDate||out.companionPlanResultDate<out.companionPlanDate||typeof out.note!=='string'||!out.note.replace(/^【反應：[^】]+】/,'').trim())throw Error('陪伴計畫回報格式不正確');
+     }
+    }
+    for(const key of ['actualMinutes','plannedMinutes'])if(out[key]!==undefined&&(!Number.isFinite(out[key])||out[key]<=0))throw Error('照護分鐘格式不正確');
+   }
    if(out.photo&&!/^(https?:\/\/|\/assets\/|data:image\/(png|jpeg|webp);base64,)/.test(out.photo))throw Error('照片格式不受支援');
    return out;
   });
