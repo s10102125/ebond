@@ -45,9 +45,9 @@ test('home remains usable for no dog and shows real aggregate, not fabricated ac
  const c=fixture({careReview:()=>dogs,bondShift:()=>'',bondSeries:()=>[],guestMode:true,cloud:null,db:{dogs,tasks:[]},today:'2026-12-25',shift:()=> '2026-12-19',window:{EbondCareStats:{summarize:()=>({dogsMeetingFrequency:0})}},safe:String,iconDog:()=>'',bondBody:x=>x.name});
  vm.runInContext(section('let bondSelection=','function bondHistory('),c);
  const html=c.bondPanel();
- assert.match(html,/2 \/ 2 隻/);assert.match(html,/近 7 天頻率達成/);assert.match(html,/0 \/ 2 隻/);assert.match(html,/缺紀錄/);
+ assert.match(html,/需關注 2 隻/);assert.doesNotMatch(html,/近 7 天頻率達成|bond-welfare-grid/);assert.match(html,/尚無陪伴日期/);
  assert.match(html,/data-bond-select="a" data-attention="true" aria-pressed="true"/);
- dogs.length=0;assert.match(c.bondPanel(),/先建立犬隻資料/);
+ dogs.push({...d('c',0,2),name:'三'},{...d('d',0,2),name:'四'},{...d('e',0,2),name:'五'});const more=c.bondPanel();assert.match(more,/查看其餘犬隻（2）/);assert.match(more,/data-bond-select="e"/);dogs.length=0;assert.match(c.bondPanel(),/先建立犬隻資料/);
 });
 
 test('plan outcomes only count dated completion with explicit observation, not adoption alone',()=>{
@@ -80,3 +80,5 @@ test('plan offer only lists eligible unplanned companionship tasks',()=>{
  assert.match(offer,/確認採用到任務/);
  ctx.cloudConflict=true;assert.equal(ctx.bondPlanOffer({id:'x'},'gemini'),'');
 });
+
+test('home has two main sections and retains task and handoff navigation',()=>{const c=vm.createContext({counts:()=>({total:2,done:1}),planned:()=>[],scope:'全所任務',filter:'全部',homeHeading:()=>'<header>今日</header>',bondPanel:()=>'<section>需要關注的狗狗</section>',guestMode:true,taskTable:()=>'<table></table>',db:{demo:true}});vm.runInContext(section('function home(){','function metric('),c);const html=c.home();assert.match(html,/需要關注的狗狗/);assert.match(html,/今日照護任務/);assert.match(html,/data-open-handoff/);assert.match(html,/查看全部任務/);assert.doesNotMatch(html,/grid-summary|weekly-card|side-stack/);});
