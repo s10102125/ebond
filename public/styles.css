@@ -1766,3 +1766,108 @@ body:has(.eb-chat-image-viewer[open]){overflow:hidden}
  :root{--eb-glass-surface:#fffdf9;--eb-glass-inset:#fffdf9;--eb-glass-overlay:#fffdf9;--eb-glass-filter:none;--eb-glass-backdrop:#fcfaf7}
  .app[data-page] .content .glass .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* Interaction polish — shared glass, consistent feedback, readable attendance states. */
+button, .btn, .tab, .nav-btn, .small-btn, .link-btn, .eb-role-trigger, .eb-shift-option {
+ transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s cubic-bezier(.2,.8,.2,1);
+}
+button:focus-visible, .btn:focus-visible, summary:focus-visible {outline:2px solid #b77961;outline-offset:3px}
+@media(hover:hover) and (pointer:fine){
+ .btn:not(:disabled):hover,.tab:not(:disabled):hover,.small-btn:not(:disabled):hover,.eb-notice-read-all:hover{transform:translateY(-1px);box-shadow:0 4px 12px #76534318}
+}
+button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):active{transform:scale(.975)}
+.tab.active,.nav-btn.active{animation:eb-selection-in .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes eb-selection-in{from{opacity:.72;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
+@keyframes eb-float-in{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+#toast{display:flex;align-items:center;gap:12px;visibility:hidden;opacity:0;pointer-events:none;
+ max-width:min(440px,calc(100vw - 32px));min-width:0;padding:13px 18px;line-height:1.55;
+ background:var(--eb-glass-overlay);color:#674c47;border:var(--eb-glass-edge);border-radius:16px;
+ -webkit-backdrop-filter:var(--eb-glass-filter);backdrop-filter:var(--eb-glass-filter);box-shadow:0 10px 30px #674c4725,inset 0 1px 1px #fff;
+ transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s;overflow-wrap:anywhere}
+#toast.show{display:flex;visibility:visible;opacity:1;transform:translateY(0)}
+.eb-toast-icon{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f2dec8;color:#906046;font-weight:800;font-family:Georgia,serif}
+.notification-popover{background:var(--eb-glass-overlay);border:var(--eb-glass-edge);border-radius:var(--eb-glass-radius);box-shadow:var(--eb-glass-shadow),0 18px 40px #674c471c;backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter);animation:eb-float-in .2s ease-out}
+.notification-popover-heading{gap:10px;flex-wrap:wrap}
+.eb-notice-heading-actions{display:flex;align-items:center;gap:10px}
+.eb-notice-read-all{background:#fff9f1;border:1px solid #e7d9ce;color:#855e50;font:inherit;font-size:12px;font-weight:650;border-radius:10px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+.notification-popover .eb-review-notice,.notification-popover .notification-popover-item{background:rgba(255,255,255,.54);border-color:#fff;box-shadow:var(--eb-glass-small-shadow)}
+.notification-popover .eb-review-notice:hover{background:rgba(255,255,255,.86)}
+/* Neutral glass for unconfirmed availability. Color is reserved for known states. */
+.app[data-page="出勤管理"] .eb-staffing-overview{background:var(--eb-glass-surface);border:var(--eb-glass-edge);border-radius:18px;box-shadow:var(--eb-glass-small-shadow)}
+.app[data-page="出勤管理"] .eb-staffing-overview .eb-month-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+.app[data-page="出勤管理"] .eb-staffing-overview .eb-month-summary>div{background:var(--eb-glass-overlay);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);border-radius:14px}
+.eb-staffing-overview .eb-month-summary>div:nth-child(1){border-left:3px solid #82a17b!important}
+.eb-staffing-overview .eb-month-summary>div:nth-child(2){border-left:3px solid #b5a59b!important}
+.eb-staffing-overview .eb-month-summary>div:nth-child(3){border-left:3px solid #bd806d!important}
+.eb-staffing-overview .eb-month-summary>div:nth-child(4){border-left:3px solid #d3b16b!important}
+.eb-month-section.eb-staffing-overview .eb-month-stat{background:var(--eb-glass-inset);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);min-height:110px}
+.eb-month-section.eb-staffing-overview .eb-staffing-shift{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 3px;gap:3px;min-height:52px;border-radius:9px;border:1px solid transparent;font-size:11px;white-space:normal;text-align:center;box-shadow:none}
+.eb-month-section.eb-staffing-overview .is-enough{background:#e2eddf;color:#496847;border-color:#d3e2cf}
+.eb-month-section.eb-staffing-overview .is-pending{background:#f3eee6;color:#806c50;border-color:#e9ddca}
+.eb-month-section.eb-staffing-overview .is-shortage{background:#f6e0d9;color:#965b4a;border-color:#edcfc6}
+.eb-shift-state{font-size:9px;font-weight:600;line-height:1.2}
+.eb-month-swatch.pending{background:#f3eee6;border:1px solid #e9ddca}
+.eb-month-section.eb-staffing-overview .eb-month-swatch.shortage{background:#f6e0d9;border-color:#edcfc6}
+.eb-admin-attendance-btn{padding:7px 11px!important;font-size:12px;min-height:34px;white-space:nowrap;line-height:1.25}
+.eb-attendance-table-wrap{overflow-x:auto;scrollbar-width:thin;border-radius:12px}
+.eb-attendance-table{min-width:990px;table-layout:fixed;width:100%}
+.eb-attendance-table th:first-child,.eb-attendance-table td:first-child{width:230px;text-align:left;padding:14px 16px}
+.eb-attendance-table td{height:auto;min-height:70px;vertical-align:middle}
+.eb-attendance-person-name{display:block;font-size:14px;color:#674c47;margin-bottom:10px}
+.eb-attendance-person-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.eb-attendance-table tbody tr:hover{background:rgba(255,255,255,.25)}
+.eb-week-staffing{display:block;font-size:11px;margin-top:5px;font-weight:650}
+.eb-week-staffing.enough{color:#496847}.eb-week-staffing.pending{color:#806c50}.eb-week-staffing.shortage{color:#965b4a}
+/* Stats: read actual care before focusing on action. */
+.eb-stats-period{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.eb-stats-switch{display:flex;align-items:center;gap:4px;padding:4px;background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:14px;box-shadow:var(--eb-glass-small-shadow)}
+.eb-stats-switch .tab{min-height:34px;padding:7px 12px;white-space:nowrap;border-radius:10px;font-size:12px}
+.eb-stats-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0 20px}
+.eb-stats-kpi{padding:18px 20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.eb-stats-kpi>span{font-size:13px;font-weight:650}.eb-stats-kpi>strong{font-size:29px;line-height:1.1;font-variant-numeric:tabular-nums;color:#76564c}
+.eb-stats-kpi>small{font-size:11px;color:#857167;line-height:1.4}
+.eb-stats-dogs{margin:18px 0}
+.eb-stats-dog-table{min-width:620px;table-layout:fixed}
+.eb-stats-dog-table th:first-child{width:23%}.eb-stats-dog-table th:nth-child(2){width:26%}
+.eb-stats-dog-table td{height:auto;padding:12px 9px;vertical-align:middle}
+.eb-stats-dog-table td small{display:block;color:#806e65;font-size:11px;margin-top:5px}
+.eb-stats-dog-table .small-btn{white-space:nowrap;min-height:34px}
+.eb-stats-progress{height:7px;border-radius:10px;background:#e8dcd4;overflow:hidden}
+.eb-stats-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#cd9f91,#d5b371);transform-origin:left;animation:eb-bar-in .35s ease-out}
+@keyframes eb-bar-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.eb-stat-status{display:inline-block;padding:5px 9px;border-radius:99px;background:#f3e9d7;color:#806c50;font-size:11px;font-weight:600;white-space:nowrap}
+.eb-stat-status.met{background:#e2eddf;color:#496847}.eb-stat-status.urgent{background:#f6e0d9;color:#965b4a}
+.eb-stats-bars{display:grid;gap:15px;margin:18px 0}
+.eb-stats-bars>div{display:grid;grid-template-columns:80px minmax(0,1fr) 26px;align-items:center;gap:10px;font-size:13px}
+.eb-stats-bars strong{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .eb-stats-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .eb-stats-kpi{padding:14px}.eb-stats-kpi>strong{font-size:24px}.eb-stats-period{justify-content:flex-start}
+ .app[data-page="出勤管理"] .eb-staffing-overview .eb-month-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .eb-month-section.eb-staffing-overview .eb-month-stat{min-height:90px}
+ .eb-month-section.eb-staffing-overview .eb-staffing-shift{min-height:36px;padding:3px 1px;font-size:10px}
+ .eb-shift-state{font-size:8px}
+ .eb-attendance-table th:first-child,.eb-attendance-table td:first-child{width:200px}
+ #toast{right:16px;left:16px;max-width:none}
+}
+@media(max-width:460px){
+ .eb-month-section.eb-staffing-overview .eb-staffing-shift{display:grid;grid-template-columns:1fr;gap:2px}
+ .eb-month-section.eb-staffing-overview .eb-month-stat{padding:6px 2px;min-height:103px}
+ .eb-month-section.eb-staffing-overview .eb-staffing-shift strong{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){button,.btn,.tab,.nav-btn,.small-btn,.link-btn,.eb-role-trigger,.eb-shift-option,#toast{transition:none!important;transform:none!important}.tab.active,.nav-btn.active,.notification-popover,.eb-stats-progress>span{animation:none!important}}
+#cloud-sync-indicator{background:var(--eb-glass-overlay)!important;color:#674c47!important;border:var(--eb-glass-edge)!important;border-radius:16px!important;backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter);box-shadow:var(--eb-glass-shadow)!important}
+@media(max-width:600px){
+ .eb-stats-dog-table{display:block;min-width:0}
+ .eb-stats-dog-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .eb-stats-dog-table tbody{display:grid;gap:9px}
+ .eb-stats-dog-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:11px;border:1px solid rgba(255,255,255,.85);border-radius:13px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow)}
+ .eb-stats-dog-table td{display:block;border:0;padding:0;min-width:0;text-align:left!important}
+ .eb-stats-dog-table td:first-child{grid-column:1;grid-row:1}.eb-stats-dog-table td:nth-child(4){grid-column:2;grid-row:1;text-align:right!important}
+ .eb-stats-dog-table td:nth-child(2){grid-column:1/-1;grid-row:2}.eb-stats-dog-table td:nth-child(3){grid-column:1;grid-row:3;align-self:center}
+ .eb-stats-dog-table td:nth-child(3):before{content:'陪伴時數 ';font-size:11px;color:#806e65}
+ .eb-stats-dog-table td:nth-child(5){grid-column:2;grid-row:3;text-align:right!important}
+ .eb-stats-dog-table td[colspan]{grid-column:1/-1}
+ .eb-stats-dog-table .small-btn{min-height:32px;padding:5px 9px}
+ .eb-stats-dog-table .eb-stats-progress{height:6px}
+}
