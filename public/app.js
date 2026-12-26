@@ -1748,6 +1748,12 @@ function monthCalendar(days,tasks){
  return `<button type="button" class="eb-schedule-day ${date===today?'is-today':''} ${draft?'has-draft':''} ${day.length?'has-booked':''} ${waiting?'has-waiting':''}" data-action="day-tasks" data-value="${date}" ${date===today?'aria-current="date"':''} aria-label="${date}，${day.length} 項已排活動${draft?'，'+draft+' 項待確認草案':''}${waiting?'，'+waiting+' 項待確認人力':''}"><div class="eb-day-top"><strong>${Number(date.slice(8))}</strong>${date===today?'<span class="eb-day-today">今天</span>':''}</div><div class="eb-day-counts">${day.length?`<small class="eb-count-booked">${day.length} 項活動</small>`:''}${draft?`<small class="eb-draft-day">草案 ＋${draft}</small>`:''}${waiting?`<small class="eb-count-waiting">待人力 ${waiting}</small>`:''}</div>${names.length?`<div class="eb-day-names">${names.map(t=>`<span class="eb-day-name ${t.tone}"><i></i>${label(t)}</span>`).join('')}</div>`:''}${day.length&&date<=today?`<small class="eb-day-done">完成 ${done}/${day.length}</small>`:''}${!day.length&&!draft&&!waiting?'<small class="eb-day-empty">—</small>':''}</button>`;
  }).join('')}</div></div>`;
 }
+function scheduleBlockersMarkup(pending,canEdit){
+ if(!pending.length)return '';
+ const counts=new Map();
+ for(const t of pending){for(const reason of new Set(t.blockers?.length?t.blockers:[t.reason||'尚未核對原因']))counts.set(reason,(counts.get(reason)||0)+1);}
+ return `<section class="glass panel" style="margin:14px 0;padding:16px 20px"><div class="panel-heading"><div><h3>${pending.length} 項無法加入排程</h3><p class="description">下列為實際媒合驗證未通過的原因，同一建議可能有多項限制。</p></div></div><div class="eb-draft-review-grid">${[...counts].sort((a,b)=>b[1]-a[1]).map(([reason,n])=>`<div class="eb-review-line"><span>${safe(reason)}</span><strong>${n} 項</strong></div>`).join('')}</div><p class="description">確認人力與條件後重新產生草案；待確認項目不會加入正式班表。</p>${canEdit&&!guestMode?button('前往出勤管理','goto','btn yellow','data-value="出勤管理"'):''}</section>`;
+}
 function scheduleDraftMarkup(){
  if(!aiDraft)return '';
  const d=aiDraft,groups={},pending=d.pending||[],excluded=d.excluded||[],summary=window.EbondMonthPlanner.draftSummary(d,scheduleEvidence(db.tasks,db.records,today),db.dogs),canEdit=cloudAdmin||guestMode;
@@ -1763,7 +1769,7 @@ function scheduleDraftMarkup(){
  <div class="eb-draft-summary"><div><strong>${d.tasks.length}</strong><span>${guestMode?'可加入示範排程':'可加入正式排程'}</span></div><div><strong>${pending.length}</strong><span>待確認人力</span></div><div><strong>${summary.before} → ${summary.after}</strong><span>已安排／完成犬日（含草案）</span></div></div>
  <details class="eb-draft-review"><summary>審核各犬安排與照護員工作量</summary><div class="eb-draft-review-grid"><div><h3>各犬原排 → 加入草案</h3>${summary.rows.map(r=>`<div class="eb-review-line"><span>${safe(dog(r.dogId).name)}</span><strong>${r.before} → ${r.after} 日</strong></div>`).join('')}</div><div><h3>新增工作量</h3>${summary.staff.map(r=>`<div class="eb-review-line"><span>${safe(staff(r.staffId).name)}</span><strong>${r.count} 項 · ${r.minutes} 分</strong></div>`).join('')||'<p>尚無可加入活動。</p>'}</div></div><p class="subtext">計算原有安排、確認完成日期及草案的同犬同日去重；含未完成的計畫，不等於實際陪伴或頻率達標。</p></details>
  ${d.blockedDogs?.length?`<div class="notice"><strong>安全暫停／待確認 · ${d.blockedDogs.length} 隻</strong><ul>${d.blockedDogs.map(g=>`<li>${safe(dog(g.dogId).name)}：${safe(g.reason)}</li>`).join('')}</ul><p>不產生這些犬隻的陪伴草案；先由照護人員確認資料。</p></div>`:''}
- ${pending.length?'<p class="notice">待確認人力的計畫不會加入班表，也不算已完成陪伴。確認出勤後可重新產生草案。</p>':''}
+ ${scheduleBlockersMarkup(pending,canEdit)}
  ${d.gaps?.length?`<details class="notice"><summary>產生時的 ${d.gaps.length} 隻犬隻排程缺口</summary><ul>${d.gaps.map(g=>`<li>${safe(dog(g.dogId).name)} · ${safe(g.first)} 至 ${safe(g.last)} 之間 ${g.days} 天：${safe(g.reason)}</li>`).join('')}</ul><p>缺口為原始建議產生時的狀態；人工調整後請以目前草案為準。</p></details>`:''}
  ${d.rejectedDetails?.length?`<details class="notice"><summary>${d.rejectedDetails.length} 項不符合條件的建議</summary><ul>${d.rejectedDetails.map(g=>`<li>${safe(g.dogId?dog(g.dogId).name:'未辨識犬隻')} · ${safe(g.date)}：${safe(g.reason)}</li>`).join('')}</ul></details>`:''}
  ${editing?`<form id="eb-draft-edit-form" class="eb-draft-editor"><h3>調整 ${safe(dog(editing.dogId).name)} 的草案</h3><div class="eb-draft-edit-grid"><label class="field">日期<input name="date" type="date" required min="${safe(d.startDate)}" max="${safe(d.endDate)}" value="${safe(editing.date)}"></label><label class="field">班別<select name="shift">${option('am','上午',editing.shift)}${option('pm','下午',editing.shift)}</select></label><label class="field">照護員<select name="staffId">${db.staff.map(p=>option(p.id,p.name,editing.staffId)).join('')}</select></label><label class="field">活動<select name="activity">${['陪伴互動','戶外散步','嗅聞遊戲','室內遊戲'].map(a=>option(a,a,editing.activity)).join('')}</select></label><label class="field">分鐘<input name="minutes" type="number" min="15" max="60" required value="${safe(editing.minutes)}"></label></div><p class="subtext">儲存前會重新核對限制，不直接寫入排班。</p><div class="modal-actions"><button type="button" class="btn" data-draft-cancel>取消</button><button type="submit" class="btn yellow">更新草案</button></div></form>`:''}
@@ -1877,7 +1883,7 @@ document.addEventListener('click',e=>{if(!guestMode)return;const el=e.target.clo
 function testSeedPresent(){return !guestMode&&!!window.EbondTestSeed?.contains(db);}
 function testSeedPanel(){
  if(guestMode||!cloudAdmin||!cloudReady)return '';
- const present=testSeedPresent();
+ const present=window.EbondTestSeed?.hasCareTest(db);
  return `<section class="glass panel"><h2>正式團隊測試資料</h2><p class="description">${present?'已包含明確標記的合成測試資料，請勿作為真實照護成果。':'補入近 90 天虛構照護回報、今日與未來 7 天任務、今／下月的未填寫出勤及陪伴計畫；沿用現有犬隻與照護人員。既有資料不會覆蓋。'}</p>${present?'':'<button type="button" class="btn yellow" data-test-seed>預覽並填入測試資料</button>'}</section>`;
 }
 document.addEventListener('click',async e=>{
@@ -1887,7 +1893,7 @@ document.addEventListener('click',async e=>{
  try{
   const draft=window.EbondTestSeed.build(db,today,surveySettings()),n=draft.summary;
   if(!confirm('將直接寫入現有團隊 Firestore，而非獨立資料庫。\n照護人員 '+n.people+' 位、出勤 '+n.availability+' 份、任務 '+n.count+' 項、完成 '+n.completed+' 項、回報 '+n.records+' 筆、採用計畫 '+n.plans+' 項（'+n.reviewed+' 筆有效回報）。\n建議先匯出 JSON 備份。確定寫入帶有測試標記的虛構資料？'))return;
-  if(!cloudAdmin||!cloudReady||cloudDirty||cloudConflict||cloudBusy||testSeedPresent())return notify('資料或權限已更新，請重新預覽');
+  if(!cloudAdmin||!cloudReady||cloudDirty||cloudConflict||cloudBusy||window.EbondTestSeed?.hasCareTest(db))return notify('資料或權限已更新，請重新預覽');
   cloudBusy=true;el.disabled=true;db.staff=draft.staff;db.tasks=draft.tasks;db.records=draft.records;aiDraft=null;save();await cloudPending;
   cloudBusy=false;render();notify(cloudConflict?'測試資料未同步，請重新整理取得伺服器資料。':'測試資料已同步至現有團隊，可開始測試。');
  }catch(err){cloudBusy=false;notify(err.message||'無法產生測試資料');}
@@ -2299,7 +2305,20 @@ function showAttendanceReject(person,week){
 function surveyPending(){return db.staff.flatMap(s=>Object.entries(s.weeklyRequests||{}).filter(([,r])=>r.status==='pending').map(([week,r])=>({s,week,r})));}
 function surveyNotice(){if(!cloudReady||guestMode)return '';const c=surveyClock(),settings=surveySettings(),key=surveyDays(0)[0],mine=surveyPerson();const pending=cloudAdmin?surveyPending().length:0;const missing=cloudAdmin?db.staff.filter(s=>s.status!=='暫停服務'&&!s.weeklyAvailability?.[key]).length:0;let msg=[];if(settings.mode!=='weekly'&&mine&&monthOpen()&&!mine.monthlyAvailability?.[nextMonthDays()[0]])msg.push('下月出勤調查已開放，截止日期：'+attendanceDateLabel(monthSurveyDate(settings.monthEnd))+' '+settings.time+'。');if(settings.mode!=='monthly'&&mine&&!mine.weeklyAvailability?.[key]&&surveyOpen(key))msg.push((c.day>=settings.remind?'每週出勤尚未填寫。':'每週出勤調查已開放。')+'截止日期：'+attendanceDateLabel(weeklyDeadline(key))+' '+settings.time+'。');if(pending)msg.push(pending+' 筆出勤異動待審核。');if(settings.mode!=='monthly'&&cloudAdmin&&missing&&surveyOpen(key)&&c.day>=settings.remind)msg.push(missing+' 位照護人員尚未填寫，截止日期：'+attendanceDateLabel(weeklyDeadline(key))+' '+settings.time+'。');return msg.join(' ');}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-attendance-week]');if(!el)return;e.preventDefault();e.stopImmediatePropagation();attendanceWeekChoice=Math.max(1-surveySettings().leadWeeks,Math.min(0,attendanceWeekChoice+Number(el.dataset.attendanceWeek)));render();},true);
-function attendancePage(){return title('出勤管理','')+(cloudReady&&!guestMode?attendancePanel():'<div class="glass panel"><p>請登入正式帳號並完成雲端同步後使用出勤管理。</p></div>');}
+function attendanceBatchMarkup(){return cloudAdmin&&cloudReady&&!guestMode?`<details class="glass panel" style="margin-bottom:16px"><summary>測試用 · 批次填入可出勤時間</summary><p class="description">使用目前團隊名單，補入本月與下月的上午、下午模擬班別。保留已有非空白回覆；跳過暫停服務、請假及待審核異動。</p><button type="button" class="btn yellow" data-fill-attendance>預覽並填入所有人員出勤</button></details>`:'';}
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-fill-attendance]');if(!el)return;e.preventDefault();e.stopImmediatePropagation();
+ if(guestMode||!cloudAdmin||!cloudReady||cloudConflict||cloudDirty||cloudBusy){notify('請先確認管理員權限及同步完成');return;}
+ try{
+  const draft=window.EbondTestSeed.fillAttendance(db,today,{replaceEmpty:true});
+  if(!draft.count){notify('本月及下月沒有可補填的出勤資料；請查看既有人員限制');return;}
+  if(!confirm('將寫入正式團隊的測試出勤：'+draft.month.slice(0,7)+'、'+draft.next.slice(0,7)+'。\n服務中 '+draft.people+' 位，將更新 '+draft.changed+' 位、'+draft.count+' 份週／月出勤（包含已填但零天的回覆）。\n保留已有出勤日期的回覆，不變更請假、停用或待審核資料。確定寫入？'))return;
+  if(guestMode||!cloudAdmin||!cloudReady||cloudConflict||cloudDirty||cloudBusy)return notify('同步狀態變更，請重新預覽');
+  cloudBusy=true;el.disabled=true;db.staff=draft.staff;aiDraft=null;save();await cloudPending;
+  cloudBusy=false;render();notify(cloudConflict?'出勤未同步，請重新整理再試':'已同步 '+draft.changed+' 位照護人員的測試出勤，請返回陪伴排程重新產生草案');
+ }catch(err){cloudBusy=false;notify(err.message||'無法補填出勤');}
+},true);
+function attendancePage(){return title('出勤管理','')+(cloudReady&&!guestMode?attendanceBatchMarkup()+attendancePanel():'<div class="glass panel"><p>請登入正式帳號並完成雲端同步後使用出勤管理。</p></div>');}
 function hybridMonthReady(person,days){return !!person&&days.every(d=>!!monthlyResponse(person,d));}
 function attendancePanel(){const days=surveyDays(),key=days[0],mine=surveyPerson(),response=mine?.weeklyAvailability?.[key],request=mine?.weeklyRequests?.[key],open=surveyOpen(),closed=surveyClosed(),settings=surveySettings(),people=db.staff.filter(s=>s.status!=='暫停服務'),missing=people.filter(s=>!days.every(d=>settings.mode!=='monthly'&&s.weeklyAvailability?.[key]||settings.mode!=='weekly'&&monthlyResponse(s,d))).length,state=attendanceEditState(open,closed,response,request);
 const hybridReady=settings.mode==='hybrid'&&!response&&hybridMonthReady(mine,days),quickConfirm=hybridReady&&state.editable,baseline=mine?effectiveAttendance(mine,days):[];

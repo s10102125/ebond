@@ -70,16 +70,16 @@ function plan(data,end,today,preferences={}){
     if(/適合戶外散步|喜歡散步/.test(habit))options.push('戶外散步');
    }
    options.push('陪伴互動');
-   let choice=null;
+   let choice=null;const blockers=new Set();let hasDuty=false;
    for(const activity of [...new Set(options)]){
     const minutes=20, people=[];
     for(const p of data.staff)for(const shift of ['am','pm']){
-     if(!confirmed(p,date,shift))continue;
+     if(!confirmed(p,date,shift)||p.status==='暫停服務'||(p.leaveStart&&p.leaveEnd&&date>=p.leaveStart&&date<=p.leaveEnd))continue;
+     hasDuty=true;
      const skill=String(p.ability||'')+' '+String(p.experience||'');
-     if(cautious&&!companionExperienced(p))continue;
-     if(activity!=='陪伴互動'&&!skill.includes(activity==='戶外散步'?'散步':activity))continue;
      const t={dogId:d.id,staffId:p.id,date,shift,minutes,activity};
-     if(validateSuggestion(t,byDate.get(date)||[],data.staff,data.dogs,data.hours,today,data.startDate,end))continue;
+     const why=validateSuggestion(t,byDate.get(date)||[],data.staff,data.dogs,data.hours,today,data.startDate,end);
+     if(why){blockers.add(why);continue;}
      const pair=d.id+'|'+p.id,familiarity=dogStaff.get(pair)||0;
      const retreat=(dogObservations.get(pair)||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).filter(r=>r.signal==='主動退開').length;
      people.push({t,score:(staffMonth.get(p.id)||0)*0.6+(occupied.get([p.id,date,shift].join('|'))||0)*2-Math.min(familiarity,6)*(cautious?45:4)-Number(skill.includes(activity))*8+retreat*(cautious?110:35),familiarity,retreat});
@@ -87,12 +87,11 @@ function plan(data,end,today,preferences={}){
     if(people.length){people.sort((a,b)=>a.score-b.score);choice=people[0].t;choice.matchEvidence={familiarity:people[0].familiarity,retreat:people[0].retreat};break;}
    }
    if(!choice){
-    const hasDuty=data.staff.some(p=>p.status!=='暫停服務'&&!(p.leaveStart&&p.leaveEnd&&date>=p.leaveStart&&date<=p.leaveEnd)&&['am','pm'].some(shift=>confirmed(p,date,shift)));
-    const sizeUnknown=!d.size||d.size==='未設定';
-    const reason=hasDuty?(sizeUnknown?'已確認出勤，但犬隻體型或其他照護限制需核對':'已確認出勤的人員仍不足，或不符合犬隻安全需求'):'當日尚無可確認出勤的人員';
+    const reasons=hasDuty?[...blockers]:['當日尚無可確認出勤的人員（含請假或暫停服務）'];
+    const reason=reasons.join('；')||'未找到符合條件的人員';
     gap(d,date,'缺少符合出勤、班別容量或犬隻安全需求的人員');
     const activity=options[0],aiUsed=!cautious&&preferences[d.id]?.activity===activity;
-    pendingCandidates.push({dogId:d.id,date,activity,minutes:20,reason:reason+(cautious?'；需有陪伴經驗的人員，先確認現場狀況':'；待確認人員和班別')+(aiUsed?' Gemini 建議：'+activity+'（待人工確認）':''),recommendationSource:aiUsed?'gemini':'local',interval:interval(d)});
+    pendingCandidates.push({dogId:d.id,date,activity,minutes:20,blockers:reasons,reason:reason+(aiUsed?'；Gemini 建議：'+activity+'（待人工確認）':''),recommendationSource:aiUsed?'gemini':'local',interval:interval(d)});
     continue;
    }
    const p=preferences[d.id],aiUsed=p?.activity===choice.activity&&!cautious;

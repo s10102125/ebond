@@ -8,12 +8,47 @@ const monthEnd=key=>new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5,
 const monthNext=key=>move(monthEnd(key),1);
 const dates=(a,b)=>Array.from({length:Math.round((Date.parse(b)-Date.parse(a))/86400000)+1},(_,i)=>move(a,i));
 const testId=x=>typeof x==='string'&&x.startsWith(prefix);
+function hasCareTest(data){return (data.tasks||[]).some(t=>testId(t.id))||(data.records||[]).some(t=>testId(t.id)||testId(t.taskId));}
+function fillAttendance(data,today,{replaceEmpty=false}={}){
+ const staff=structuredClone(data.staff||[]),people=staff.filter(p=>p.id&&p.status!=='暫停服務');
+ const month=today.slice(0,7)+'-01',next=monthNext(month),end=monthEnd(next);
+ let count=0;const changed=new Set(),paused=staff.length-people.length;
+ const pending=(p,k)=>p.weeklyRequests?.[k]?.status==='pending';
+ const empty=r=>!r?.dates?.length&&!Object.values(r?.slots||{}).some(v=>Array.isArray(v)&&v.length);
+ const canFill=r=>!r||replaceEmpty&&empty(r)&&r.testSeed!==true;
+ const daySlots=(p,i,day)=>{
+  if(p.leaveStart&&p.leaveEnd&&day>=p.leaveStart&&day<=p.leaveEnd)return [];
+  const k=Math.round(Date.parse(day)/86400000)+i*3;
+  const slots=k%7<2?[]:k%5===0?['am','pm']:k%2===0?['am']:['pm'];
+  // Do not contradict existing assigned activities when filling missing time.
+  for(const t of data.tasks||[])if(t.staffId===p.id&&t.date===day&&!['已取消','取消','延期','已延期'].includes(t.status)){
+   for(const shift of ['am','pm'])if(!t.shift||t.shift===shift){if(!slots.includes(shift))slots.push(shift);}
+  }
+  return slots;
+ };
+ const getSlots=(r,day)=>r?.slots?['am','pm'].filter(s=>r.slots[day]?.includes(s)):r?.dates?.includes(day)?['am','pm']:[];
+ const response=slots=>({dates:Object.keys(slots).filter(d=>slots[d].length),slots,submittedAt:today+'T00:00:00.000Z',testSeed:true});
+ const update=(p,field,key,slots)=>{p[field][key]=response(slots);count++;changed.add(p.id);};
+ for(const [i,p] of people.entries()){
+  p.monthlyAvailability||={};p.weeklyAvailability||={};
+  for(const key of [month,next])if(canFill(p.monthlyAvailability[key])&&!pending(p,'month:'+key))
+   update(p,'monthlyAvailability',key,Object.fromEntries(dates(key,monthEnd(key)).map(d=>[d,daySlots(p,i,d)])));
+  for(const key of new Set(dates(month,end).map(planner.monday)))if(canFill(p.weeklyAvailability[key])&&!pending(p,key)){
+   const week=dates(key,move(key,6));if(week.some(d=>pending(p,'month:'+d.slice(0,7)+'-01')))continue;
+   const slots=Object.fromEntries(week.map(d=>{const r=p.monthlyAvailability[d.slice(0,7)+'-01'];return [d,r?getSlots(r,d):[]];}));
+   update(p,'weeklyAvailability',key,slots);
+  }
+ }
+ const bytes=new TextEncoder().encode(JSON.stringify({dogs:data.dogs||[],staff,tasks:data.tasks||[],records:data.records||[],history:data.history||[],tagCatalog:data.tagCatalog||[],attendanceSettings:data.attendanceSettings||null})).length;
+ if(bytes>650000)throw Error('新增後資料量超過安全上限，請先備份與整理資料。');
+ return {staff,count,people:people.length,changed:changed.size,paused,month,next};
+}
 function contains(data){
  return (data.tasks||[]).some(t=>testId(t.id))||(data.records||[]).some(t=>testId(t.id)||testId(t.taskId))||(data.staff||[]).some(s=>[s.weeklyAvailability,s.monthlyAvailability].some(v=>Object.values(v||{}).some(r=>r?.testSeed===true)));
 }
 function build(data,today,settings={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(today)||!Number.isFinite(Date.parse(today)))throw Error('日期無效');
- if(contains(data))throw Error('已存在本批次測試資料，避免重複填入。');
+ if(hasCareTest(data))throw Error('已存在本批次測試資料，避免重複填入。');
  const staff=structuredClone(data.staff||[]),dogs=structuredClone(data.dogs||[]),tasks=structuredClone(data.tasks||[]),records=structuredClone(data.records||[]);
  const people=staff.filter(s=>s.id&&s.status!=='暫停服務'),eligible=dogs.filter(d=>d.id&&!validation.companionHold(d));
  if(!people.length||!eligible.length)throw Error('需要至少一位服務中的照護人員及一隻可陪伴犬隻。');
@@ -85,5 +120,5 @@ function build(data,today,settings={}){
  if(bytes>650000)throw Error('新增後資料量超過安全上限，避免 Firestore 文件過大。請先備份與整理資料。');
  return result;
 }
-const api={build,contains,testId};if(typeof module!=='undefined')module.exports=api;else root.EbondTestSeed=api;
+const api={build,contains,testId,fillAttendance,hasCareTest};if(typeof module!=='undefined')module.exports=api;else root.EbondTestSeed=api;
 })(globalThis);

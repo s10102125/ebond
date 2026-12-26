@@ -63,3 +63,9 @@ test('dated retreat observations influence cautious-dog matching without inferri
  const tasks=[{id:'prior-a',dogId:'dog',staffId:'a',date:'2026-12-20',actualCareDate:'2026-12-20',activity:'陪伴互動',status:'已完成',minutes:20,observationSignal:'主動退開'},{id:'prior-b',dogId:'dog',staffId:'b',date:'2026-12-20',actualCareDate:'2026-12-20',activity:'陪伴互動',status:'已完成',minutes:20,observationSignal:'保持距離'}];
  const r=planner.plan({startDate:date,dogs,staff,tasks},date,date);require('node:assert/strict').equal(r.tasks[0].staffId,'b');require('node:assert/strict').match(r.tasks[0].reason,/同犬既有完成紀錄/);
 });
+test('pending plans report concrete rejection reasons without weakening the matching safety gate',()=>{
+ const no=plan(base([dog('a')],[]),start,today);assert.match(no.pending[0].blockers[0],/尚無可確認出勤/);
+ const size=plan(base([dog('a',{size:'大型犬'})],[makeStaff('s',[start],['am'],{sizes:['小型犬']})]),start,today);assert.equal(size.tasks.length,0);assert.match(size.pending[0].blockers.join(),/犬型/);
+ const capacity=plan({...base([dog('a')],[makeStaff('s',[start])]),hours:{am:['09:30','09:40'],pm:['13:30','13:40']}},start,today);assert.equal(capacity.tasks.length,0);assert.match(capacity.pending[0].blockers.join(),/時間超過/);
+ const experience=plan(base([dog('a',{habit:'膽小'})],[makeStaff('s',[start],['am'],{ability:'散步'})]),start,today);assert.equal(experience.tasks.length,0);assert.match(experience.pending[0].blockers.join(),/陪伴經驗/);
+});

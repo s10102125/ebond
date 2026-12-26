@@ -28,3 +28,19 @@ test('never adds records when prerequisites or Firestore capacity insufficient',
  assert.throws(()=>seed.build({dogs:[],staff:[]},today),/至少/);
  const db=fixture();db.history=['x'.repeat(650001)];assert.throws(()=>seed.build(db,today),/安全上限/);
 });
+test('standalone bulk fills current/next month all active staff, can run before full seed, and planner sees availability',()=>{
+ const db=fixture();db.staff[0].monthlyAvailability={'2027-01-01':{dates:[],slots:{}}};
+ db.staff[1].monthlyAvailability={'2027-01-01':{dates:['2027-01-01'],slots:{'2027-01-01':['pm']}}};
+ db.staff[2].weeklyRequests={'month:2027-01-01':{status:'pending'}};
+ db.staff[3].leaveStart='2027-01-02';db.staff[3].leaveEnd='2027-01-03';
+ db.tasks.push({id:'original',staffId:'s0',dogId:'d0',date:'2027-01-02',shift:'am',status:'待開始',activity:'陪伴互動',minutes:20});
+ const r=seed.fillAttendance(db,today,{replaceEmpty:true});assert.equal(r.people,10);assert.equal(r.changed,10);assert.equal(r.paused,1);
+ assert.ok(r.staff[0].monthlyAvailability['2027-01-01'].slots['2027-01-02'].includes('am'));
+ assert.deepEqual(r.staff[1].monthlyAvailability['2027-01-01'],db.staff[1].monthlyAvailability['2027-01-01']);
+ assert.equal(r.staff[2].monthlyAvailability['2027-01-01'],undefined);assert.equal(r.staff[2].weeklyAvailability['2027-01-04'],undefined);
+ assert.deepEqual(r.staff[3].monthlyAvailability['2027-01-01'].slots['2027-01-02'],[]);
+ assert.equal(seed.fillAttendance({...db,staff:r.staff},today,{replaceEmpty:true}).count,0);
+ assert.equal(seed.hasCareTest({...db,staff:r.staff}),false);assert.ok(seed.build({...db,staff:r.staff},today).summary.count>0);
+ const planner=require('../public/month-planner'),p=planner.plan({startDate:'2027-01-01',dogs:db.dogs,staff:r.staff,tasks:db.tasks},'2027-01-31',today);
+ assert.ok(p.tasks.length>50);assert.ok(p.tasks.every(t=>t.staffId!=='paused'&&t.dogId!=='d7'));
+});
