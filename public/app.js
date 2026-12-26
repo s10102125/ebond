@@ -968,6 +968,20 @@ function demoCareContinuation(){
   '<button class="btn primary" type="button" data-action="task" data-id="demo-wang-care">'+(complete?'查看旺旺的照護回報':'填寫旺旺的照護回報')+'</button></section>';
 }
 let careView={tab:'today',mine:false,kind:'notes',date:'',dogId:'',limit:20};
+function careTaskNote(t){
+ const note=String(t.note||'').trim();
+ if(!note)return '<span class="cr-note-empty">—</span>';
+ const match=note.match(/^(規則式建議|Gemini 建議|人工調整)：/);
+ if(!match||t.status==='已完成')return safe(note);
+ const reason=note.slice(match[0].length).trim();
+ // Remove only known boilerplate from the preview, never an unfamiliar instruction.
+ const preview=reason.replace(/^依個別陪伴間隔、活動偏好、已確認出勤及人員工作量安排。\s*/,'')
+ .replace(/尚無同犬完成紀錄；需先觀察，不代表從未見面。/,'先觀察 · 尚無同犬完成紀錄')
+ .replace(/已核對該日(?:上午|下午)出勤及班別容量。/g,'')
+ .replace(/採用一般30分鐘活動。/g,'').trim();
+ return '<div class="cr-plan-note">'+(preview?'<div class="cr-plan-preview">'+safe(preview)+'</div>':'')+
+ '<details class="cr-plan-detail"><summary>'+safe(match[1])+' · 查看安排依據</summary><div class="cr-full-note">'+safe(note)+'</div></details></div>';
+}
 function records(){
  const v=careView, me=myStaffId();
  const tasks=planned().filter(t=>!v.mine||me&&t.staffId===me).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
@@ -975,11 +989,11 @@ function records(){
  const late=pending.filter(t=>t.date<today);
  const choice=(key,value,label,active,disabled=false)=>`<button type="button" data-care-key="${key}" data-care-value="${value}" aria-pressed="${active}" ${disabled?'disabled title="請先連結志工資料"':''}>${label}</button>`;
  const empty=msg=>`<p class="cr-empty">${msg}</p>`;
- const row=(t,mode)=>`<article class="cr-row">
+ const row=(t,mode)=>`<article class="cr-row cr-task-row" data-care-mode="${safe(mode)}">
  <div class="dog-info">${iconDog(dog(t.dogId))}<div><strong>${safe(dog(t.dogId).name)}</strong><div class="subtext">${safe(tagName('activity',t.activity))} · ${Number(t.minutes)||30} 分鐘</div></div></div>
- <div>${mode==='today'?'':safe(t.date)+' · '}${safe(staff(t.staffId).name)}<div class="subtext">${safe(t.time||'')}</div></div>
- <div class="cr-note">${mode==='handoff'?safe(t.handoffNote)+'<div class="subtext">'+safe(t.handoffBy||'')+'</div>':safe(t.note||'')}</div>
- <span class="badge-status ${safe(t.status)}">${safe(t.status)}</span>
+ <div class="cr-owner">${mode==='today'?'':safe(t.date)+' · '}${safe(staff(t.staffId).name)}<div class="subtext">${safe(t.time||(t.shift?slotLabel(t.shift):''))}</div></div>
+ <div class="cr-note">${mode==='handoff'?safe(t.handoffNote)+'<div class="subtext">'+safe(t.handoffBy||'')+'</div>':careTaskNote(t)}</div>
+ <span class="badge-status cr-task-status ${safe(t.status)}">${safe(t.status)}</span>
  <div class="cr-actions"><button class="small-btn" data-action="task" data-id="${safe(t.id)}">${mode==='handoff'?'處理交班':t.status==='已完成'?'查看紀錄':'填寫紀錄'}</button>
  ${mode!=='handoff'&&!['已完成','已取消'].includes(t.status)?'<button class="link-btn" data-action="delay" data-id="'+safe(t.id)+'">延期</button>':''}</div></article>`;
  let body='';
@@ -1017,6 +1031,25 @@ function records(){
  .cr-row{display:grid;grid-template-columns:1.3fr 1fr 2fr auto minmax(100px,auto);align-items:center;gap:16px;padding:18px 0;border-top:1px solid #efe7e4;overflow-wrap:anywhere}
  .cr-note{white-space:pre-wrap}.cr-actions .small-btn{background:#fce9ee;color:#963e51;border:0}
  .cr-empty{text-align:center;padding:34px 0;color:#806e68}.cr-panel summary{cursor:pointer;padding:16px 0;font-weight:600}
+ .cr-panel .cr-task-row{grid-template-columns:minmax(150px,1.1fr) minmax(100px,.72fr) minmax(0,1.65fr) auto minmax(0,auto);gap:16px;padding:15px 0;border-color:var(--line)}
+ .cr-task-row .dog-info{min-width:0}.cr-task-row .dog-info strong{font-size:16px;color:#563e38}.cr-owner{font-size:14px;line-height:1.5}
+ .cr-task-row .cr-note{font-size:13px;line-height:1.5;color:#634d45}
+ .cr-note-empty{color:#927e71}
+ .cr-plan-note{display:grid;gap:3px;min-width:0;white-space:normal}
+ .cr-plan-preview{white-space:pre-wrap;font-size:13px;font-weight:500}
+ .cr-panel .cr-plan-detail>summary{padding:5px 0;color:#805e55;font-size:12px;line-height:1.45;font-weight:600;cursor:pointer;min-height:30px}
+ .cr-full-note{padding:9px 11px;background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:10px;white-space:pre-wrap;font-size:13px;font-weight:400;overflow-wrap:anywhere}
+ .cr-panel .cr-task-status{display:inline-flex;align-items:center;gap:6px;padding:4px 0;background:transparent;border:0;box-shadow:none;border-radius:0;white-space:nowrap;color:#796142;font-size:12px}
+ .cr-panel .cr-task-status::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+ .cr-panel .cr-task-status.已完成{color:#4d6b50}.cr-panel .cr-task-status.進行中{color:#96596b}.cr-panel .cr-task-status.已取消,.cr-panel .cr-task-status.已延期{color:#985347}
+ .cr-panel .cr-task-row .cr-actions{gap:9px;flex-wrap:nowrap;justify-content:flex-end}
+ .cr-panel .cr-task-row .cr-actions .small-btn{background:var(--eb-glass-inset);color:#784653;border:1px solid #c9a2aa;box-shadow:var(--eb-glass-small-shadow);min-height:44px;padding:9px 14px;border-radius:12px;font-size:14px;font-weight:650;white-space:nowrap}
+ .cr-panel .cr-task-row .cr-actions .small-btn:hover{background:var(--eb-glass-overlay)}
+ .cr-panel .cr-task-row .cr-actions .link-btn{min-height:44px;padding:6px 3px;color:#785e55;white-space:nowrap}
+ @media(min-width:1101px){.cr-panel .cr-task-row .dog-info .subtext{font-size:12px}}
+ @media(max-width:1100px){.cr-panel .cr-task-row{grid-template-columns:minmax(0,1fr) auto;gap:9px 12px}.cr-task-row .dog-info{grid-column:1}.cr-task-row .cr-owner{grid-column:2;text-align:right}.cr-task-row .cr-task-status{grid-column:1;grid-row:2}.cr-task-row .cr-actions{grid-column:2;grid-row:2}.cr-task-row .cr-note{grid-column:1/-1;grid-row:3}.cr-task-row .cr-plan-note{gap:1px}.cr-panel .cr-plan-detail>summary{min-height:40px;padding:9px 0}}
+ @media(max-width:480px){.cr-panel .cr-task-row{padding:13px 0;gap:6px}.cr-panel .cr-task-row .cr-actions .small-btn{padding:7px 10px;font-size:13px}.cr-panel .cr-task-row .cr-actions .link-btn{font-size:12px}.cr-task-row .cr-owner{font-size:12px}.cr-task-row .dog-info strong{font-size:15px}}
+
  @media(max-width:1100px){.cr-row{grid-template-columns:1fr auto;gap:10px}.cr-note:not(:empty){grid-column:1/-1}.cr-note:empty{display:none}.cr-row .badge-status{justify-self:start}.cr-tabs{gap:12px;font-size:14px}.cr-actions{justify-content:end}}
  </style>
  <section class="glass panel cr-panel"><div class="cr-tabs">${choice('tab','today','今日照護',v.tab==='today')}${choice('tab','handoff','交班事項'+(flagged.length?' ('+flagged.length+')':''),v.tab==='handoff')}${choice('tab','history','歷史紀錄',v.tab==='history')}</div>${body}</section>`;
