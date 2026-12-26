@@ -1491,7 +1491,7 @@ html{scrollbar-gutter:stable}
  .app .eb-chat-menu{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:calc(126px + env(safe-area-inset-bottom,0px));width:auto;max-height:45dvh;overflow:auto;z-index:30}
  .app .eb-chat-menu>button{min-height:40px}
  .app .eb-chat-quote span,.app .eb-chat-quote strong{max-width:100%}
- .notification-popover{left:12px!important;right:12px!important;top:58px!important;width:auto!important;max-width:none;max-height:calc(100dvh - 192px - env(safe-area-inset-bottom,0px));box-sizing:border-box;overscroll-behavior:contain}
+ .notification-popover{left:12px!important;right:12px!important;width:auto!important;max-width:none;max-height:calc(100dvh - 192px - env(safe-area-inset-bottom,0px));box-sizing:border-box;overscroll-behavior:contain}
  .notification-popover-item{min-width:0;overflow-wrap:anywhere}
  .modal-overlay .modal{max-width:100%;min-width:0;box-sizing:border-box}
 }
@@ -2431,3 +2431,206 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .app[data-page="首頁"] .home-date,.app[data-page="首頁"] .home-date span,.app[data-page="首頁"] .home-weekday{font-size:11px}
  .app[data-page="首頁"] .home-weather-description{font-size:10px}
 }
+
+
+/* Team communications: glass surfaces with the workbench's warm rose accents.
+   The message stream stays lightweight; only the fixed controls use expensive blur. */
+.eb-chat-header-avatar,.eb-mobile-date-weekday{display:none}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-main{background:radial-gradient(ellipse at 95% 0%,#f9e8be77,transparent 48%),radial-gradient(ellipse at 5% 88%,#f6dce87d,transparent 52%),#f8f5f1}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-header-avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(135deg,#f7e2e9,#f7e7ca);box-shadow:inset 0 1px 1px #fff9;color:#805866;font-size:17px;font-weight:650}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-header-avatar svg{width:21px;height:21px}
+.app[data-page="團隊通訊"] #eb-chat.eb-chat-searching .eb-chat-header-avatar{display:none}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header{background:var(--eb-glass-overlay);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);gap:10px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header h2{color:#674c47}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-bubble{padding:10px 14px;border:1px solid #ffffffed;background:linear-gradient(145deg,#ffffffea,#fffaf5ae);border-radius:19px 19px 19px 7px;box-shadow:inset 0 1px 2px #fff,0 3px 10px #6a4c4010;color:#5e4841}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-message.own .eb-chat-bubble{background:linear-gradient(145deg,#fae8eede,#efcfdde0);border-color:#fff8;border-radius:19px 19px 7px 19px;color:#64434e}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-bubble:has(>.eb-chat-image-open:only-child){padding:4px;border-radius:20px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-image-open{border-radius:16px;overflow:hidden}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-image{margin-top:0;border-radius:15px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-meta{color:#827168;font-size:11px;line-height:1.4;margin-bottom:5px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-avatar{background:linear-gradient(145deg,#fff9,#ead7ce);border:1px solid #fffc;box-shadow:var(--eb-glass-small-shadow);color:#805b50}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-quote{border-left:2px solid #b1848f;border-radius:12px;background:#fff9;box-shadow:inset 0 1px 1px #fff7;color:inherit}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-reactions button{background:#ffffffcf;border:1px solid #fff;box-shadow:0 2px 5px #6a4c4010;border-radius:999px;padding:3px 8px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-reactions button.active{background:#f7e3e9;border-color:#d9aebc;color:#794a58}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-actions>summary{border-radius:12px;color:#978078;transition:background .2s,color .2s,scale .18s}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-actions[open]>summary{background:#fff9;color:#805461}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-menu{background:#fffaf7f5;border:1px solid #fff;box-shadow:0 12px 35px #674c4726;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:18px;padding:7px;animation:eb-float-in .22s ease-out}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-menu>button{border-radius:11px;padding:10px 12px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-menu button:hover{background:#f5e1e5}
+.app[data-page="團隊通訊"] #eb-chat #eb-chat-pins{display:grid;gap:5px;background:transparent;border:0;padding:6px 12px;max-height:128px;flex:none}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-pin{min-width:0;border:1px solid #fff9;border-radius:15px;background:linear-gradient(145deg,#fffdf7c9,#f7e8cc9d);box-shadow:inset 0 1px 1px #fff9;padding:0 8px;color:#72574a}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-pin button{min-height:40px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-pin button:first-child{gap:6px;min-width:0}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-pin-icon{flex:none;color:#a47a62}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-pin button[data-chat-unpin]{min-width:36px;font-size:18px;border-radius:50%;padding:4px}
+.app[data-page="團隊通訊"] #eb-chat #eb-chat-context,.app[data-page="團隊通訊"] #eb-chat #eb-chat-preview{margin:0 12px 6px;padding:8px 12px;background:#fff9;border:1px solid #fff9;border-radius:15px;box-shadow:var(--eb-glass-small-shadow);flex:none}
+.app[data-page="團隊通訊"] #eb-chat #eb-chat-context button{min-width:36px;min-height:36px;border-radius:50%}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-compose{background:var(--eb-glass-overlay);border:var(--eb-glass-edge);border-radius:24px;box-shadow:var(--eb-glass-shadow);margin:5px 12px 12px;padding:8px 10px;gap:8px;flex:none;backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter)}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-compose textarea{min-width:0;background:#fff9;border:1px solid #fff;border-radius:20px;box-shadow:inset 0 1px 5px #8d635014;color:#624b45}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-attach{background:#ffffff9e;border:1px solid #fff;border-radius:50%;color:#8b6370;font-size:25px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-send{color:#fff;border:1px solid #fff9;background:linear-gradient(145deg,#c792a0,#a76075);box-shadow:inset 0 1px 2px #ffffff64,0 3px 8px #99607138;border-radius:22px}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-send:disabled{opacity:.5}
+.app[data-page="團隊通訊"] #eb-chat .eb-chat-empty{display:flex;align-items:center;gap:9px;font-size:13px;color:#826d64}
+.eb-chat-loading-dot{display:inline-block;width:17px;height:17px;border-radius:50%;border:2px solid #dac4c0;border-top-color:#a66b7a;animation:eb-chat-spin .8s linear infinite}
+@keyframes eb-chat-spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){
+ /* Keep the notification badge clear of the browser chrome and align its popover
+    using the measured button position rather than an old 58px hard-coded offset. */
+ .app[data-page] .topbar{height:calc(64px + env(safe-area-inset-top,0px));min-height:calc(64px + env(safe-area-inset-top,0px));padding:calc(7px + env(safe-area-inset-top,0px)) 16px 7px;align-items:center}
+ .app[data-page] .topbar .bell{flex:0 0 44px;width:44px;height:44px;min-width:44px;border-radius:50%;margin:0;box-shadow:0 3px 12px #674c4715,inset 0 1px 1px #fff}
+ .app[data-page] .topbar .eb-review-badge{top:-2px;right:-2px}
+ .app[data-page="團隊通訊"] #eb-chat[data-mobile-view="list"]{min-height:calc(100dvh - 146px - env(safe-area-inset-bottom,0px));background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .app[data-page="團隊通訊"] #eb-chat[data-mobile-view="list"] .eb-chat-rooms{padding:4px 15px 16px;background:transparent}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-list-heading h2{font-size:27px;margin:0 0 14px;letter-spacing:-.6px;color:#624b46}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-list-search{background:#ffffffa6;border:1px solid #fff;border-radius:18px;box-shadow:var(--eb-glass-small-shadow);padding:0 12px;margin-bottom:14px;color:#93756b}
+ .app[data-page="團隊通訊"] #eb-chat #eb-chat-room-search{color:#674c47}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-rooms h3{font-size:12px;margin:18px 4px 8px;color:#80685e}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-list{gap:8px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-list .eb-chat-room-entry{gap:10px;min-height:70px;padding:10px 12px;background:linear-gradient(145deg,#ffffffb0,#fffaf55e);border:1px solid #fff9;border-radius:19px;box-shadow:var(--eb-glass-small-shadow);transition:background .2s,transform .2s,border-color .2s}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-list .eb-chat-room-entry:is(.active,:hover){background:#f9e4e9cd;border-color:#fff}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-avatar{width:46px;height:46px;background:linear-gradient(145deg,#fae2e9,#f3e5cc);color:#805866;border:1px solid #fff9;box-shadow:inset 0 1px 1px #fff}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-info strong{font-size:15px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-preview{font-size:12px;color:#826c62}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-end time{font-size:11px;color:#826c62}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-unread{background:#a9677b}
+ .app[data-page="團隊通訊"] #eb-chat[data-mobile-view="conversation"]{inset:var(--eb-chat-viewport-top,0px) 0 auto;position:fixed;width:100%;height:var(--eb-chat-viewport,100dvh);max-height:none;min-height:0;border:0;border-radius:0;margin:0;background:#f8f5f1;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
+ .app[data-page="團隊通訊"] #eb-chat[data-mobile-view="conversation"] .eb-chat-main{width:100%;min-height:0;overflow:hidden}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header{box-sizing:border-box;min-height:58px;margin:calc(8px + env(safe-area-inset-top,0px)) 10px 4px;padding:7px 8px;gap:8px;border-radius:22px;backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter)}
+ .app[data-page="團隊通訊"] #eb-chat #eb-chat-back,.app[data-page="團隊通訊"] #eb-chat #eb-chat-search-toggle{width:42px;height:42px;min-width:42px;padding:0;border:1px solid #fff;background:#fff9;color:#85606b;border-radius:50%;box-shadow:var(--eb-glass-small-shadow)}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-header-avatar{width:37px;height:37px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header h2{font-size:17px;letter-spacing:-.25px;font-weight:650}
+ .app[data-page="團隊通訊"] #eb-chat.eb-chat-searching .eb-chat-header-actions{flex:1;gap:6px}
+ .app[data-page="團隊通訊"] #eb-chat #eb-chat-search{flex:1;width:100%;height:42px;padding:8px 12px;background:#ffffffb5;border:1px solid #fff;border-radius:17px}
+ .app[data-page="團隊通訊"] #eb-chat #eb-chat-pins{padding:4px 12px;max-height:116px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-pin{padding:0 6px;gap:2px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-pin button:first-child{font-size:12px;min-height:40px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-pin button[data-chat-unpin]{min-width:32px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-messages{padding:12px 12px 10px;gap:13px;min-height:0;scrollbar-width:thin;overflow:auto}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-message{max-width:98%;gap:5px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-avatar{width:31px;height:31px;font-size:12px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-message>div{max-width:calc(100% - 66px)}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-message.own>div{max-width:calc(100% - 29px)}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-bubble{font-size:15px;padding:10px 13px;line-height:1.55}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-image{max-width:min(215px,100%);max-height:250px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-quote strong,.app[data-page="團隊通訊"] #eb-chat .eb-chat-quote span{max-width:100%;font-size:12px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-actions>summary{width:27px;min-height:40px;font-size:18px;color:#9a8177}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-menu{bottom:calc(82px + env(safe-area-inset-bottom,0px));left:12px!important;right:12px!important;width:auto;max-height:45dvh}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-compose{margin:4px 10px calc(8px + env(safe-area-inset-bottom,0px));padding:6px 7px;gap:6px;border-radius:28px;align-items:flex-end}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-compose textarea{height:auto;min-height:44px;padding:11px 13px;font-size:16px;line-height:20px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-attach,.app[data-page="團隊通訊"] #eb-chat .eb-chat-send{flex:0 0 44px;width:44px;height:44px;min-width:44px;border-radius:50%}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-send svg{width:22px;height:22px}
+ .app[data-page="團隊通訊"] #eb-chat #eb-chat-status{background:transparent;padding:0 16px 8px}
+}
+/* Mobile data management: people become compact cards, never a horizontally
+   clipped desktop table. Keep the same data and actions on every viewport. */
+@media(max-width:760px){
+ .app[data-page="資料管理"] .management-tabs{display:flex;gap:4px;flex-wrap:nowrap;margin:0 0 14px;padding:4px;border-radius:16px;background:var(--eb-glass-inset);border:var(--eb-glass-edge)}
+ .app[data-page="資料管理"] .management-tabs>.tab{flex:1;min-width:0;max-width:none;min-height:42px;padding:7px 4px;font-size:12px;line-height:1.3;white-space:normal;border-radius:12px}
+ .app[data-page="資料管理"] .figma-volunteer>.heading,.app[data-page="資料管理"] .dog-management-page>.heading{margin-bottom:13px}
+ .app[data-page="資料管理"] .figma-volunteer>.summary-four{gap:8px;margin-bottom:14px}
+ .app[data-page="資料管理"] .figma-volunteer .compact-metric{height:auto;min-height:85px;padding:10px 12px}
+ .app[data-page="資料管理"] .figma-volunteer .compact-metric-top{gap:6px;flex-wrap:nowrap}
+ .app[data-page="資料管理"] .figma-volunteer .compact-metric-top>strong{font-size:25px}
+ .app[data-page="資料管理"] .figma-volunteer .compact-metric-top b{font-size:12px}
+ .app[data-page="資料管理"] .figma-volunteer .compact-metric .subtext{font-size:11px}
+ .app[data-page="資料管理"] .volunteer-layout,.app[data-page="資料管理"] .volunteer-layout .side-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .app[data-page="資料管理"] .figma-volunteer .volunteer-list{height:auto;min-height:0;overflow:visible;padding-bottom:8px}
+ .app[data-page="資料管理"] .volunteer-list>.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 12px 8px}
+ .app[data-page="資料管理"] .volunteer-list>.panel-heading>h2{font-size:17px;min-width:0}
+ .app[data-page="資料管理"] .volunteer-list>.panel-heading>.btn{min-height:42px;padding:8px 10px;font-size:12px;white-space:normal}
+ .app[data-page="資料管理"] .volunteer-tools{display:flex;gap:7px;flex-wrap:nowrap;padding:5px 12px 10px}
+ .app[data-page="資料管理"] .volunteer-search-box{flex:1;min-width:0;max-width:none}
+ .app[data-page="資料管理"] .volunteer-search-box input{font-size:16px;width:100%;min-width:0}
+ .app[data-page="資料管理"] .staff-status-picker{flex:none;min-width:0}
+ .app[data-page="資料管理"] .staff-status-picker>summary{min-height:44px;min-width:0;padding:8px 10px;font-size:12px}
+ .app[data-page="資料管理"] .volunteer-list>.filter-bar{display:none}
+ .app[data-page="資料管理"] .volunteer-list>.table-scroll{overflow:visible;padding:0 10px 3px}
+ .app[data-page="資料管理"] .volunteer-list .volunteer-table{display:block;min-width:0;width:100%;margin:0;table-layout:auto}
+ .app[data-page="資料管理"] .volunteer-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .app[data-page="資料管理"] .volunteer-table tbody{display:grid;gap:8px}
+ .app[data-page="資料管理"] .volunteer-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;padding:9px 11px;border:1px solid #fff;border-radius:15px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow)}
+ .app[data-page="資料管理"] .volunteer-list .volunteer-table tbody td{display:block;width:auto;height:auto;min-width:0;padding:0;border:0;white-space:normal;text-align:left}
+ .app[data-page="資料管理"] .volunteer-table tbody td:nth-child(1){grid-column:1;grid-row:1;align-self:center}
+ .app[data-page="資料管理"] .volunteer-table tbody td:nth-child(2){grid-column:2;grid-row:1;align-self:center;font-size:12px}
+ .app[data-page="資料管理"] .volunteer-table tbody td:nth-child(3){grid-column:1/-1;font-size:11px;color:#806d62;padding:5px 0 0;border-top:1px solid #ad93871a}
+ .app[data-page="資料管理"] .volunteer-table tbody td[data-mobile-date-label]::before{content:attr(data-mobile-date-label) ' · ';font-weight:650}
+ .app[data-page="資料管理"] .volunteer-table tbody td[colspan]{grid-column:1/-1;text-align:center;padding:18px}
+ .app[data-page="資料管理"] .volunteer-table .person-link{width:100%;min-width:0;min-height:45px;padding:0;gap:9px}
+ .app[data-page="資料管理"] .volunteer-table .person-link>span:last-child{min-width:0;overflow-wrap:anywhere}
+ .app[data-page="資料管理"] .volunteer-table .person-link strong{font-size:14px}
+ .app[data-page="資料管理"] .volunteer-table .person-link small{margin-top:3px}
+ .app[data-page="資料管理"] .volunteer-table .person-link img{width:38px;height:38px;object-fit:cover;border-radius:50%}
+ .app[data-page="資料管理"] .dog-management-page>.dog-management-panel{margin:0;padding:12px}
+ .app[data-page="資料管理"] .dog-management-toolbar{gap:8px;display:flex;flex-direction:column;align-items:stretch}
+ .app[data-page="資料管理"] .dog-size-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%}
+ .app[data-page="資料管理"] .dog-size-tabs .tab{min-height:42px;min-width:0;padding:7px;font-size:12px;white-space:normal}
+ .app[data-page="資料管理"] .dog-management-toolbar>.btn{width:100%}
+ .app[data-page="資料管理"] .dog-management-panel .list-cards{grid-template-columns:minmax(0,1fr);gap:10px}
+ .app[data-page="資料管理"] .eb-dog-profile{gap:10px;padding:12px;align-items:flex-start}
+ .app[data-page="資料管理"] .eb-dog-profile .entity-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+ .app[data-page="資料管理"] .eb-dog-profile .entity-actions :is(.small-btn,.link-btn){min-height:40px;min-width:0;flex:1 1 auto;padding:7px 10px;font-size:12px}
+ .app[data-page="資料管理"] .content .label-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 0 10px}
+ .app[data-page="資料管理"] .content .label-tools :is(select,input){width:100%;max-width:none;min-width:0;min-height:44px}
+ .app[data-page="資料管理"] .content .label-tools .btn{grid-column:1/-1;width:100%;margin:0!important}
+ .app[data-page="資料管理"] .label-line{gap:7px;padding:10px 0}
+ .app[data-page="資料管理"] .label-line .link-btn{min-height:44px}
+ .app[data-page="資料管理"] .staff-identity,.app[data-page="資料管理"] .form-bottom{padding:12px;gap:12px}
+ /* The user's availability and staffing overview use dated shift cards on phones.
+    Original seven-column layout is kept on desktop; nothing is removed. */
+ .app[data-page="出勤管理"] .eb-month-panel{padding:12px!important;margin-bottom:14px}
+ .app[data-page="出勤管理"] .eb-month-panel>.panel-heading,#weekly-attendance-panel>.panel-heading{padding:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+ .app[data-page="出勤管理"] .eb-month-panel>.panel-heading>div,#weekly-attendance-panel>.panel-heading>div{flex:1;min-width:0}
+ .app[data-page="出勤管理"] .panel-heading p{font-size:12px;line-height:1.55}
+ .app[data-page="出勤管理"] .eb-month-layout{gap:12px;margin-top:12px}
+ .app[data-page="出勤管理"] .eb-month-section{padding:11px;border-radius:16px}
+ .app[data-page="出勤管理"] .eb-month-heading{gap:6px;margin-bottom:9px}
+ .app[data-page="出勤管理"] .eb-month-heading h3{font-size:17px}
+ .app[data-page="出勤管理"] .eb-month-count{font-size:11px;padding:7px 8px}
+ .app[data-page="出勤管理"] .eb-month-legend{gap:8px;margin:10px 0;font-size:11px}
+ .app[data-page="出勤管理"] .eb-month-summary{gap:7px;margin:11px 0}
+ .app[data-page="出勤管理"] .eb-month-summary>div{padding:9px}
+ .app[data-page="出勤管理"] .eb-month-summary strong{font-size:23px}
+ .app[data-page="出勤管理"] :is(#monthly-attendance-form,#weekly-attendance-form,.eb-staffing-overview) .eb-month-weekdays,
+ .app[data-page="出勤管理"] :is(#monthly-attendance-form,#weekly-attendance-form,.eb-staffing-overview) .eb-month-blank{display:none}
+ .app[data-page="出勤管理"] :is(#monthly-attendance-form,#weekly-attendance-form,.eb-staffing-overview) .eb-month-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .app[data-page="出勤管理"] .eb-mobile-date-weekday{display:inline;font-size:11px;font-weight:500;color:#806b63;margin-left:5px}
+ .app[data-page="出勤管理"] .eb-shift-cell{padding:7px;gap:6px;text-align:left;border:1px solid #fff9;border-radius:13px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow)}
+ .app[data-page="出勤管理"] .eb-shift-cell .eb-month-date{font-size:15px;padding-left:2px}
+ .app[data-page="出勤管理"] .eb-shift-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .app[data-page="出勤管理"] .eb-shift-option{min-height:44px;font-size:12px;border-radius:10px}
+ .app[data-page="出勤管理"] .eb-shift-option:has(input:checked){background:#e3eddd;color:#42603d;border-color:#a8bfa0}
+ .app[data-page="出勤管理"] .eb-staffing-overview .eb-month-stat{min-height:0;padding:8px;gap:7px;border-radius:13px}
+ .app[data-page="出勤管理"] .eb-staffing-shifts{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .app[data-page="出勤管理"] .eb-staffing-overview .eb-staffing-shift{display:flex;flex-direction:column;min-height:57px;padding:5px 2px;gap:3px;font-size:11px;border-radius:9px}
+ .app[data-page="出勤管理"] .eb-staffing-overview .eb-staffing-shift strong{font-size:16px}
+ .app[data-page="出勤管理"] .eb-staffing-overview .eb-staffing-shift .eb-shift-state{font-size:10px}
+ .app[data-page="出勤管理"] .eb-month-actions{gap:7px;flex-wrap:wrap;margin-top:12px}
+ .app[data-page="出勤管理"] .eb-month-actions>.btn{flex:1;min-width:0}
+ .app[data-page="出勤管理"] #weekly-attendance-panel{padding:12px}
+ .app[data-page="出勤管理"] #weekly-attendance-panel>.toolbar{gap:7px}
+ .app[data-page="出勤管理"] #weekly-attendance-panel>.toolbar>.btn{flex:1;min-width:0}
+ .app[data-page="出勤管理"] #weekly-attendance-panel>.toolbar>.description{width:100%;font-size:12px}
+ .app[data-page="出勤管理"] #weekly-attendance-panel details>summary{min-height:44px;padding:11px 12px;background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:12px;cursor:pointer}
+ .app[data-page="出勤管理"] #weekly-settings-form{padding:10px 0}
+ .app[data-page="出勤管理"] #weekly-settings-form .two-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .app[data-page="出勤管理"] #weekly-settings-form .field{min-width:0;margin:0;font-size:12px}
+ .app[data-page="出勤管理"] #weekly-settings-form :is(input,select){width:100%;min-width:0;min-height:44px}
+ .app[data-page="出勤管理"] #weekly-settings-form>.btn{width:100%;margin-top:12px}
+ .app[data-page="出勤管理"] .eb-attendance-table-wrap{overflow:visible}
+ .app[data-page="出勤管理"] .eb-attendance-table{display:block;min-width:0;width:100%;table-layout:auto}
+ .app[data-page="出勤管理"] .eb-attendance-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .app[data-page="出勤管理"] .eb-attendance-table tbody{display:grid;gap:10px}
+ .app[data-page="出勤管理"] .eb-attendance-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border:1px solid #fff9;border-radius:15px;background:var(--eb-glass-inset);padding:9px}
+ .app[data-page="出勤管理"] .eb-attendance-table tbody tr>:first-child{grid-column:1/-1;width:auto;text-align:left;padding:4px 3px;min-width:0;border:0;background:none}
+ .app[data-page="出勤管理"] .eb-attendance-person-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+ .app[data-page="出勤管理"] .eb-attendance-person-actions button{flex:1;min-width:0;min-height:44px;white-space:normal;padding:6px;font-size:12px}
+ .app[data-page="出勤管理"] .eb-attendance-table tbody td[data-mobile-date]{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;height:auto;min-height:50px;padding:7px 8px;border:1px solid #fff9;border-radius:10px;background:#ffffff80;white-space:normal;font-size:12px;text-align:left}
+ .app[data-page="出勤管理"] .eb-attendance-table tbody td[data-mobile-date]::before{content:attr(data-mobile-date);font-size:11px;font-weight:650;color:#80665b}
+ .app[data-page="出勤管理"] .eb-week-staffing{max-width:100%;white-space:normal;font-size:10px}
+}
+@media(min-width:500px) and (max-width:760px){
+ .app[data-page="出勤管理"] :is(#monthly-attendance-form,#weekly-attendance-form,.eb-staffing-overview) .eb-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .app[data-page="出勤管理"] .eb-attendance-table tbody tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.app[data-page="團隊通訊"] #eb-chat *,.eb-chat-loading-dot{animation:none!important;transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.app[data-page="團隊通訊"] #eb-chat :is(.eb-chat-bubble,.eb-chat-menu,.eb-chat-compose,.eb-chat-main>header,.eb-chat-pin){backdrop-filter:none;-webkit-backdrop-filter:none;background:#fffaf7}}
