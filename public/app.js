@@ -2157,15 +2157,15 @@ document.addEventListener('submit',async e=>{if(!['weekly-attendance-form','week
 
 function sidebarNavIcon(name){
  const paths={
-  '首頁':'<path d="M3.5 10.1 10.6 4a2.1 2.1 0 0 1 2.8 0l7.1 6.1v8.7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path class="nav-accent" d="M12 17.9 8.7 14.7a2 2 0 0 1 2.8-2.8l.5.5.5-.5a2 2 0 0 1 2.8 2.8z"/>',
-  '資料管理':'<rect x="3.1" y="5" width="17.8" height="14.3" rx="3"/><path d="M3.1 9.1h17.8"/><circle class="nav-accent" cx="8.4" cy="13" r="1.5"/><path d="M6 16.8c.5-1.5 4.3-1.5 4.8 0M13.5 12.6h4.6m-4.6 3.4h3.1"/>',
-  '一週照護排程':'<rect x="3.2" y="5.7" width="17.6" height="15" rx="3"/><path d="M7.7 3.5v4.4m8.6-4.4v4.4M3.2 10.2h17.6"/><circle class="nav-dot" cx="7.7" cy="14.2" r="1"/><circle class="nav-accent" cx="12" cy="14.2" r="1.7"/><circle class="nav-dot" cx="16.3" cy="14.2" r="1"/><path d="M7.7 17.6h2.1"/>',
-  '照護紀錄':'<path d="M8.3 5H6.1a2 2 0 0 0-2 2v11.8a2 2 0 0 0 2 2h11.8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2.2"/><rect class="nav-accent" x="8.3" y="3" width="7.4" height="4.1" rx="1.7"/><path d="M8 11h8M8 14.6h8M8 18h4.8"/>',
-  '統計資料':'<path d="M4 4.2v14.5a2 2 0 0 0 2 2h14.6"/><rect x="7.2" y="12.2" width="2.8" height="5" rx="1.1"/><rect class="nav-accent" x="12.1" y="6.7" width="2.8" height="10.5" rx="1.1"/><rect x="17" y="9.2" width="2.8" height="8" rx="1.1"/>',
-  '出勤管理':'<circle cx="11" cy="11.1" r="7.9"/><path d="M11 6.6v4.7l3 1.6"/><circle class="nav-accent" cx="17.7" cy="16.9" r="4"/><path d="m15.8 16.9 1.3 1.3 2.4-2.5"/>',
-  '團隊通訊':'<path d="M17.7 7.5c2.3.7 3.8 2.8 3.8 5.3a5.8 5.8 0 0 1-5.8 5.8h-1.4L10 20.7v-3.1"/><path class="nav-accent" d="M17.6 10.1a6.5 6.5 0 0 1-6.5 6.5H7l-3.3 2 .7-4.3A6.5 6.5 0 1 1 17.6 10.1Z"/><path d="M7.7 9.9h5.8m-5.8 3h3.7"/>'
+  '首頁':'<path d="m3 10 9-7 9 7M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 21v-6h4v6"/>',
+  '資料管理':'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18"/>',
+  '一週照護排程':'<rect x="4" y="5" width="16" height="16" rx="2.5"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h3m2 0h3"/>',
+  '照護紀錄':'<path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 12h8m-8 4h6"/>',
+  '統計資料':'<path d="M4 4v14a2 2 0 0 0 2 2h14M8 15v-4m5 4V7m5 8v-5"/>',
+  '出勤管理':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  '團隊通訊':'<path d="M20.5 11.7a8.5 8.5 0 0 1-8.5 8.5H9l-5 1 1.3-4.5a8.5 8.5 0 1 1 15.2-5Z"/><path d="M8 11.5h8"/>'
  };
- return '<svg class="eb-nav-glyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||'')+'</svg>';
+ return '<svg class="eb-nav-glyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||'')+'</svg>';
 }
 // Capture the visible pill before render() replaces the content, then animate
 // a decorative layer to the new active button. Source state remains in the buttons.

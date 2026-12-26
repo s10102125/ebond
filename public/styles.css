@@ -2188,24 +2188,21 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .app[data-sidebar-collapsed="true"]>.sidebar>.brand>.brand-home-link{width:100%;max-width:100%;margin-inline:auto;justify-content:center}
 }
 
-/* Rounded, warm-toned navigation glyphs. Small colored details tie the icons
-   to the brand without turning the rail into a row of unrelated illustrations. */
-.app[data-page]>.sidebar{--eb-nav-accent:#eed4c8;--eb-nav-ink:#785f58}
+/* Quiet monochrome controls. One ink color and a single selection surface,
+   with no colored ornaments inside the glyphs. */
+.app[data-page]>.sidebar{--eb-nav-ink:#705a53}
 .app[data-page]>.sidebar .nav-btn{color:var(--eb-nav-ink)}
 .app[data-page]>.sidebar .nav-icon .eb-nav-glyph{width:23px;height:23px;overflow:visible}
-.app[data-page]>.sidebar .eb-nav-glyph .nav-accent{fill:var(--eb-nav-accent);transition:fill .24s ease}
-.app[data-page]>.sidebar .eb-nav-glyph .nav-dot{fill:currentColor;stroke:none}
-.app[data-page]>.sidebar .nav-btn.active{--eb-nav-accent:#eebdcb;--eb-nav-ink:#894e62;color:var(--eb-nav-ink)}
+.app[data-page]>.sidebar .nav-btn.active{--eb-nav-ink:#825361;color:var(--eb-nav-ink)}
 @media(min-width:761px){
  .app[data-page]>.sidebar .nav-icon{width:24px;height:24px}
- .app[data-page]>.sidebar .nav-btn.active{background:linear-gradient(125deg,#f6dce6c9,#fff5f0a8);border-color:#fff9;box-shadow:inset 0 1px 1px #fff9,0 3px 8px #86576d0d}
- .app[data-page]>.sidebar .nav-btn:hover:not(.active){background:#ffffff64}
- .app[data-page]>.sidebar .sidebar-toggle{border-radius:12px;background:linear-gradient(135deg,#fff9,#fff1);border:1px solid #fff8;box-shadow:none;color:#80655c}
- .app[data-page]>.sidebar .sidebar-toggle:is(:hover,:focus-visible){background:#ffeef0;color:#855062;border-color:#fff}
- .app[data-page]>.sidebar .sidebar-toggle svg{width:19px;height:19px;stroke-width:1.65}
+ .app[data-page]>.sidebar .nav-btn.active{background:rgba(246,220,229,.63);border-color:rgba(255,255,255,.64);box-shadow:none}
+ .app[data-page]>.sidebar .nav-btn:hover:not(.active){background:rgba(255,255,255,.37)}
+ .app[data-page]>.sidebar .sidebar-toggle{border-radius:12px;background:transparent;border:1px solid transparent;box-shadow:none;color:#80655c}
+ .app[data-page]>.sidebar .sidebar-toggle:is(:hover,:focus-visible){background:rgba(255,255,255,.58);color:#825361;border-color:rgba(255,255,255,.48)}
+ .app[data-page]>.sidebar .sidebar-toggle svg{width:19px;height:19px;stroke-width:1.7}
 }
 @media(max-width:760px){
  .app[data-page]>.sidebar .nav-icon .eb-nav-glyph{width:22px;height:22px}
- .app[data-page]>.sidebar .nav-btn.active .nav-icon{background:#f5dce4;box-shadow:inset 0 1px 1px #fff9}
+ .app[data-page]>.sidebar .nav-btn.active .nav-icon{background:rgba(246,220,229,.75);box-shadow:none}
 }
-@media(prefers-reduced-motion:reduce){.app[data-page]>.sidebar .eb-nav-glyph .nav-accent{transition:none}}
