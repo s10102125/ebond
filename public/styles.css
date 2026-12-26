@@ -2307,3 +2307,82 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .eb-staff-chart-track{width:24px;max-width:70%}
 }
 @media(prefers-reduced-motion:reduce){.eb-picker-popup{animation:none}.eb-picker-trigger,.eb-picker-options button{transition:none}}
+
+
+/* Mobile workbench: one calm glass dock, actual text labels and a secondary
+   navigation menu. Desktop sidebar and desktop floating chat are unchanged. */
+.eb-mobile-nav-text,.eb-mobile-more-icon,.eb-mobile-more-links,.eb-mobile-unread{display:none}
+@media(max-width:760px){
+ .app[data-page]>.sidebar{
+  position:fixed;inset:auto max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+  width:auto;height:auto;min-height:0;max-height:none;max-width:none;display:flex;align-items:center;gap:0;padding:5px 6px;border-radius:24px;
+  border:1px solid #fff; background:linear-gradient(145deg,#fffaf9e8,#fffdf3db);
+  box-shadow:0 6px 28px #674c4724,inset 0 1px 1px #fff;backdrop-filter:blur(24px) saturate(1.25);-webkit-backdrop-filter:blur(24px) saturate(1.25)
+ }
+ .app[data-page]>.sidebar>.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto;flex:4;gap:0;width:auto;min-width:0;margin:0;padding:0;overflow:visible}
+ .app[data-page]>.sidebar .nav-btn:is([data-value="資料管理"],[data-value="統計資料"],[data-value="出勤管理"]){display:none}
+ .app[data-page]>.sidebar .nav-btn,.app[data-page]>.sidebar button.user-mini{
+  position:relative;inset:auto;width:100%;min-width:0;min-height:52px;height:52px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0;
+  border:0;border-radius:17px;background:none;box-shadow:none;color:#705a53;animation:none
+ }
+ .app[data-page]>.sidebar button.user-mini{flex:1;width:0}
+ .app[data-page]>.sidebar :is(.nav-btn.active,.user-mini[data-mobile-active="true"],.user-mini[aria-expanded="true"]){color:#825361;background:#f6dce580}
+ .app[data-page]>.sidebar .nav-btn .nav-icon,.app[data-page]>.sidebar .eb-mobile-more-icon{width:28px;height:25px;display:grid;place-items:center;background:none;box-shadow:none;border-radius:9px;position:relative}
+ .app[data-page]>.sidebar .nav-btn.active .nav-icon{background:none}
+ .app[data-page]>.sidebar .nav-icon .eb-nav-glyph{width:22px;height:22px}
+ .app[data-page]>.sidebar .nav-text,.app[data-page]>.sidebar .user-mini .avatar,.app[data-page]>.sidebar .user-mini .user-name{display:none}
+ .app[data-page]>.sidebar .user-mini::after{content:none}
+ .app[data-page]>.sidebar .eb-mobile-nav-text{display:block;white-space:nowrap;font-size:11px;line-height:14px;font-weight:550}
+ .app[data-page]>.sidebar :is(.nav-btn.active,.user-mini[data-mobile-active="true"]) .eb-mobile-nav-text{font-weight:700}
+ .eb-mobile-unread:not([hidden]){display:grid;place-items:center;position:absolute;top:0;left:calc(50% + 5px);min-width:17px;height:17px;padding:0 3px;border:1px solid white;border-radius:999px;background:#a94f65;color:white;font-size:9px;font-weight:700;line-height:1}
+ .app .account-popover{position:fixed;inset:auto max(12px,env(safe-area-inset-right,0px)) calc(80px + env(safe-area-inset-bottom,0px)) auto;width:min(252px,calc(100vw - 24px));max-height:calc(100dvh - 110px);padding:8px;gap:2px;border-radius:20px;border:1px solid #fff;background:#fffaf7f2;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 10px 32px #674c4729;overflow:auto}
+ .app .account-popover button{min-height:44px;box-sizing:border-box;padding:10px 13px;color:#674c47}
+ .eb-mobile-more-links{display:grid;gap:2px;padding-bottom:5px;margin-bottom:4px;border-bottom:1px solid #b79b902b}
+ .eb-mobile-more-links button{display:flex;align-items:center;gap:12px}
+ .eb-mobile-more-links button[aria-current="page"]{background:#f6dce580;font-weight:650}
+ .eb-mobile-more-links svg{width:20px;height:20px;flex:none}
+ #chatDock{display:none!important}
+ .app[data-page]>.main{width:100%;min-width:0;margin:0;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+ .app[data-page] .topbar{height:48px;min-height:48px;padding:0 16px;gap:8px}
+ .app[data-page] .topbar #breadcrumbs{font-size:12px;font-weight:550}
+ .app[data-page] .topbar .bell{width:40px;height:40px;min-width:40px}
+ .app[data-page] .content{padding:12px 14px 20px}
+ .app[data-page] .heading h1{font-size:26px;line-height:1.25}
+ .app[data-page] .heading p{font-size:13px;line-height:1.6}
+ .app[data-page] .heading{margin-bottom:14px}
+ .app[data-page] .content :is(.glass,.panel,.side-card,.weekly-card,.calendar-panel){border-radius:18px}
+ .app[data-page="首頁"] .home-heading{gap:12px;margin-bottom:16px}
+ .app[data-page="首頁"] .home-heading h1{font-size:28px;margin-bottom:5px;letter-spacing:-.5px}
+ .app[data-page="首頁"] .home-heading p{font-size:12px;line-height:1.55}
+ .app[data-page="首頁"] .content .date-weather-card{gap:10px;padding:11px 12px}
+ .app[data-page="首頁"] .home-clock{font-size:29px}
+ .app[data-page="首頁"] .home-weather-value strong{font-size:22px}
+ .app[data-page="首頁"] .home-weather{padding-left:10px;gap:6px}
+ .app[data-page="首頁"] .home-clock-label{display:none}
+ .app[data-page="首頁"] .grid-summary{gap:0;padding:5px;margin-bottom:16px}
+ .app[data-page="首頁"] .content .grid-summary>.metric{min-height:79px;padding:10px 10px 8px;border-radius:12px}
+ .app[data-page="首頁"] .metric-line{margin:4px 0 3px;gap:6px;align-items:baseline}
+ .app[data-page="首頁"] .metric-title{font-size:12px;line-height:1.35}
+ .app[data-page="首頁"] .metric-num{font-size:27px}
+ .app[data-page="首頁"] .metric-small{font-size:10.5px;line-height:1.4}
+ .app[data-page="首頁"] .home-grid{gap:14px;margin-bottom:14px}
+ .app[data-page="首頁"] .home-grid .panel-heading{display:flex;align-items:flex-start;flex-direction:column;gap:10px;padding:14px}
+ .app[data-page="首頁"] .home-grid .panel-heading h2{font-size:18px}
+ .app[data-page="首頁"] .home-grid .panel-heading .tabs{width:100%;display:flex;flex-wrap:nowrap;gap:5px}
+ .app[data-page="首頁"] .home-grid .panel-heading .tabs .tab{flex:1;min-width:0;min-height:40px;padding:8px 6px;font-size:13px;white-space:nowrap}
+ .app[data-page="首頁"] .home-grid .filter-bar{padding:10px 14px;display:flex;flex-wrap:nowrap;gap:4px}
+ .app[data-page="首頁"] .home-grid .filter-bar .tab{min-height:40px;min-width:0;flex:1;padding:7px 4px;font-size:12px;white-space:nowrap}
+ .app[data-page="首頁"] .home-grid .side-card{padding:14px}
+ .app[data-page="首頁"] .home-grid .panel-footer{padding:12px 14px}
+ .app[data-page="團隊通訊"] .content:has(#eb-chat){padding:0}
+ .app[data-page="團隊通訊"] #eb-chat[data-mobile-view="list"]{min-height:calc(100dvh - 130px - env(safe-area-inset-bottom,0px))}
+ .app:has(#eb-chat[data-mobile-view="conversation"])>.sidebar{visibility:hidden}
+ #toast,#cloud-sync-indicator{bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+ .notification-popover{max-height:calc(100dvh - 142px - env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:360px){
+ .app[data-page]>.sidebar{left:8px;right:8px}
+ .app[data-page] .content{padding-inline:10px}
+ .app[data-page="首頁"] .home-date,.app[data-page="首頁"] .home-date span,.app[data-page="首頁"] .home-weekday{font-size:11px}
+ .app[data-page="首頁"] .home-weather-description{font-size:10px}
+}
