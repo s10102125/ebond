@@ -749,7 +749,7 @@ document.addEventListener('click',e=>{
 });
 async function bondMedia(file){
  if(!file)return null;
- if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(file.type)||!file.size||file.size>6*1024*1024)throw Error('請使用 6 MB 以內的 JPG、PNG、WebP、MP4 或 WebM。');
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>6*1024*1024)throw Error('請使用 6 MB 以內的 JPG、PNG 或 WebP 照片。');
  const data=await new Promise((resolve,reject)=>{
   const reader=new FileReader();
   reader.onload=()=>resolve(reader.result.split(',')[1]);
@@ -863,7 +863,7 @@ function bondBody(d){
 function bondTools(d,draft=false){
  if(!draft&&!guestMode)return bondInsight(d);
  return `<div style="margin:12px 0;overflow-wrap:anywhere" data-bond-id="${safe(d.id)}">
- ${guestMode?'':draft?`<details><summary>加入照片或短片輔助觀察</summary><p>限 6 MB，請避開人臉與個資。按下 AI 分析才將檔案送交 Gemini，系統不保存原檔。</p><input style="max-width:100%" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" data-bond-media><button type="button" class="btn" data-bond-clear>移除檔案</button></details>`:''}
+ ${guestMode?'':draft?`<details><summary>加入照片輔助觀察（實驗性功能）</summary><p>照片僅輔助描述畫面可見姿勢，無法判定情緒或行為變化。限 6 MB，請避開人臉與個資；按下 AI 分析才將照片送交 Gemini，系統不保存原檔。短片分析待資料與場域驗證後再開放。</p><input style="max-width:100%" type="file" accept="image/jpeg,image/png,image/webp" data-bond-media><button type="button" class="btn" data-bond-clear>移除檔案</button></details>`:''}
  <button type="button" class="btn primary" data-bond-run>${guestMode?'預覽陪伴提示（本機規則）':draft?'AI 整理觀察與交班建議':'AI 分析行為變化與陪伴方式'}</button>
  <p class="subtext">${guestMode?'示範模式不會呼叫 Gemini。':'點擊後會將犬隻偏好、敏感點、最近最多 6 筆陪伴筆記'+(draft?'與本次備註':'')+'送給 Gemini，請先移除個資。'}</p>
  <div role="status" data-bond-result></div></div>`;

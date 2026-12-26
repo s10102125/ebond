@@ -89,7 +89,7 @@ async function companion(input){
   const bytes=Buffer.from(encoded,'base64');
   const head=bytes.subarray(0,12).toString('hex');
   const valid={'image/jpeg':head.startsWith('ffd8ff'),'image/png':head.startsWith('89504e470d0a1a0a'),
-   'image/webp':head.startsWith('52494646')&&head.endsWith('57454250'),'video/mp4':head.slice(8,16)==='66747970','video/webm':head.startsWith('1a45dfa3')};
+   'image/webp':head.startsWith('52494646')&&head.endsWith('57454250')};
   if(typeof mimeType!=='string'||!Object.hasOwn(valid,mimeType)||!valid[mimeType]||bytes.toString('base64')!==encoded)throw invalid();
   media={mimeType,data:encoded};
  }
