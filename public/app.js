@@ -132,7 +132,7 @@ async function approveApplication(uid,role){
  await Promise.all([refreshCloudMembers(),loadApplications()]);
 }
 async function connectCloud(){
- const session=++cloudSession;
+ rehearsalDraft=null;const session=++cloudSession;
  if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}
  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  cloud=null;cloudReady=false;cloudAdmin=false;cloudMembers=[];cloudRevision=null;cloudDirty=0;cloudConflict=false;
@@ -1683,13 +1683,59 @@ function scheduleDraftMarkup(){
  ${Object.keys(groups).sort().map(key=>`<details class="eb-draft-week"><summary>${safe(key)} – ${safe(shift(key,6))}　共 ${groups[key].length} 項建議</summary>${rows(groups[key].slice().sort((a,b)=>a.date.localeCompare(b.date)))}</details>`).join('')||'<p class="empty">沒有可新增的陪伴活動。</p>'}
  <div class="modal-actions">${button('捨棄建議','discard-ai','btn')}${button('確認加入 '+d.tasks.length+' 項正式活動','apply-ai','btn yellow',d.tasks.length?'':'disabled')}${pending.length?button('重新產生草案','refresh-ai','btn'):''}</div></div>`;
 }
+// Month rehearsal is a separate, memory-only simulation. It never touches
+// aiDraft, db, save(), network APIs, or actual attendance/completion records.
+let rehearsalDraft=null;
+function buildMonthRehearsal(people,dogs,days,hours,planner){
+ const roster=people.map((p,index)=>{
+  const weeklyAvailability={},availability=[];
+  for(const [i,date] of days.entries()){
+   const off=p.status==='暫停服務'||(p.leaveStart&&p.leaveEnd&&date>=p.leaveStart&&date<=p.leaveEnd)||(i+index*2)%7>=5;
+   if(off)continue;
+   const type=(i+index)%3,slots=type===0?['am','pm']:type===1?['am']:['pm'];
+   const key=planner.monday(date),week=weeklyAvailability[key]??={dates:[],slots:{}};
+   week.dates.push(date);week.slots[date]=slots;availability.push({date,slots});
+  }
+  return {id:p.id,name:p.name,status:p.status,ability:p.ability,experience:p.experience,sizes:[...(p.sizes||[])],restrictions:[...(p.restrictions||[])],leaveStart:p.leaveStart,leaveEnd:p.leaveEnd,weeklyAvailability,availability};
+ });
+ const syntheticDogs=dogs.map(d=>({id:d.id,name:d.name,habit:d.habit,sensitivity:d.sensitivity,calming:d.calming,size:d.size,daysInterval:d.daysInterval,favoriteActivities:[...(d.favoriteActivities||[])],attentionRequested:!!d.attentionRequested}));
+ const range={startDate:days[0],endDate:days.at(-1),dogs:syntheticDogs,staff:roster,tasks:[],hours};
+ const planned=planner.plan(range,range.endDate,range.startDate);
+ return {days,roster,planned,dogs:syntheticDogs};
+}
+function canRehearseMonth(){return guestMode||(cloudAdmin&&cloudReady&&!cloudConflict);}
+function currentRehearsal(){return canRehearseMonth()&&rehearsalDraft?.session===cloudSession?rehearsalDraft:null;}
+function rehearsalMarkup(){
+ const d=currentRehearsal();if(!d)return '';
+ const {days,roster,planned,dogs}=d,assigned=new Set(planned.tasks.map(t=>t.staffId));
+ const personName=id=>safe(roster.find(p=>p.id===id)?.name||'未辨識人員');
+ const dogName=id=>safe(dogs.find(p=>p.id===id)?.name||'未辨識犬隻');
+ const rows=roster.map(p=>{const tasks=planned.tasks.filter(t=>t.staffId===p.id);return `<details class="eb-rehearsal-person"><summary><strong>${safe(p.name)}</strong><span>${p.availability.length} 天可出勤 · ${tasks.length} 項模擬活動</span></summary><p class="description">${p.availability.length?p.availability.map(a=>safe(a.date.slice(5))+' '+a.slots.map(slotLabel).join('／')).join('、'):p.status==='暫停服務'?'暫停服務，未安排任何班別':'請假或無可用時段，未安排班別'}</p></details>`;}).join('');
+ const groups=[...planned.tasks,...planned.pending].reduce((a,t)=>{(a[window.EbondMonthPlanner.monday(t.date)]??=[]).push(t);return a;},{});
+ return `<section class="glass panel eb-rehearsal" id="eb-month-rehearsal"><div class="toolbar"><div><h2>整月測試排班草案</h2><p class="description">${safe(days[0])} — ${safe(days.at(-1))} · 規則式模擬</p></div><button type="button" class="btn" data-rehearsal-clear>清除測試草案</button></div><p class="notice">以下出勤時段為虛構測試資料，使用目前照護人員和犬隻基本資料，不使用正式活動或完成紀錄。不會同步、套用或呼叫 Gemini；測試草案離開登入工作階段即失效。</p><div class="eb-draft-summary"><div><strong>${roster.length}</strong><span>納入名單的人員</span></div><div><strong>${assigned.size}</strong><span>有模擬活動的人員</span></div><div><strong>${planned.tasks.length}</strong><span>模擬陪伴活動</span></div></div><p class="description">待確認人力的陪伴計畫 ${planned.pending.length} 項；仍遵循暫停服務、請假、能力與犬隻安全限制。</p><h3>每位照護人員的測試出勤</h3>${rows}<h3>每週模擬陪伴活動</h3>${Object.keys(groups).sort().map(key=>`<details class="eb-draft-week"><summary>${safe(key)} 起 · ${groups[key].length} 項模擬計畫</summary><div class="table-scroll"><table class="schedule-table"><thead><tr><th>日期／班別</th><th>照護人員</th><th>狗狗</th><th>活動</th></tr></thead><tbody>${groups[key].map(t=>`<tr><td>${safe(t.date)} ${t.shift?slotLabel(t.shift):''}</td><td>${t.staffId?personName(t.staffId):'待確認人力'}</td><td>${dogName(t.dogId)}</td><td>${safe(tagName('activity',t.activity))}</td></tr>`).join('')}</tbody></table></div></details>`).join('')||'<p class="empty">沒有可模擬的活動。</p>'}</section>`;
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-rehearsal-start],[data-rehearsal-clear]');
+ if(!button||page!=='一週照護排程'||!canRehearseMonth())return;
+ if(button.hasAttribute('data-rehearsal-clear')){rehearsalDraft=null;render();notify('已清除測試草案');return;}
+ if(!db.staff.length||!db.dogs.length){notify('請先建立照護人員與犬隻資料');return;}
+ const month=scheduleMonthChoice||today.slice(0,7);
+ const days=monthDays(month+'-01');
+ try{
+  rehearsalDraft={...buildMonthRehearsal(db.staff,careReview().map(d=>({...d,attentionRequested:!!d.observation})),days,surveySettings().hours,window.EbondMonthPlanner),session:cloudSession};
+  scheduleMonthChoice=month;scheduleView='month';
+  render();document.querySelector('#eb-month-rehearsal')?.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth',block:'start'});
+  notify('已建立獨立測試草案，未變更正式資料');
+ }catch(err){notify('測試草案產生失敗：'+err.message);}
+});
 function scheduling(){
  const week=currentWeek(),month=monthDays(selectedScheduleMonth()+'-01'),days=scheduleView==='month'?month:week, valid=t=>window.EbondCarePriority.isCompanionship(t.activity)&&!['已取消','取消','延期','已延期'].includes(t.status),tasks=db.tasks.filter(t=>days.includes(t.date)&&valid(t)),review=careReview(),prio=review.filter(d=>d.overdue||d.needsSchedule),attention=review.filter(d=>d.observation||d.overdue||d.needsSchedule);
  const types=tagKeys('activity',tasks.map(t=>t.activity)).filter(window.EbondCarePriority.isCompanionship),isMonth=scheduleView==='month';
  const tools=`<div class="schedule-actions"><div class="eb-schedule-segment" data-slide-tabs="schedule-view" role="group" aria-label="排程檢視"><button type="button" class="tab ${!isMonth?'active':''}" aria-pressed="${!isMonth}" data-schedule-view="week">週檢視</button><button type="button" class="tab ${isMonth?'active':''}" aria-pressed="${isMonth}" data-schedule-view="month">月檢視</button></div></div>`;
- const controls=`<div class="glass eb-plan-tools"><div class="eb-plan-period">${!isMonth?`<div class="eb-period-nav">${button('‹','week-prev','icon-button','aria-label="上一週"')}<span><strong>${week[0].slice(5).replace('-','/')} – ${week[6].slice(5).replace('-','/')}</strong><small>${week[0].slice(0,4)} 年 · 週排程</small></span>${button('›','week-next','icon-button','aria-label="下一週"')}</div>`:''}<label class="eb-month-picker"><span>${isMonth?'排程月份':'整月 AI 排程月份'}</span><input type="month" id="eb-plan-month" min="${today.slice(0,7)}" value="${selectedScheduleMonth()}" ${aiBusy||aiDraft?'disabled':''}></label></div><div class="eb-plan-actions">${aiDraft?'<button type="button" class="btn" data-schedule-draft>查看排程草案</button>':''}${(cloudAdmin||guestMode)&&!isMonth?button('補排本週','ai','btn',aiBusy||aiDraft?'disabled data-period="week"':'data-period="week"'):''}${(cloudAdmin||guestMode)?button(aiBusy?'正在產生草案…':guestMode?'產生整月陪伴排程（示範）':'✦ AI 產生整月陪伴排程','ai','btn yellow',aiBusy||aiDraft?'disabled data-period="month"':'data-period="month"'):''}</div></div>`;
+ const controls=`<div class="glass eb-plan-tools"><div class="eb-plan-period">${!isMonth?`<div class="eb-period-nav">${button('‹','week-prev','icon-button','aria-label="上一週"')}<span><strong>${week[0].slice(5).replace('-','/')} – ${week[6].slice(5).replace('-','/')}</strong><small>${week[0].slice(0,4)} 年 · 週排程</small></span>${button('›','week-next','icon-button','aria-label="下一週"')}</div>`:''}<label class="eb-month-picker"><span>${isMonth?'排程月份':'整月 AI 排程月份'}</span><input type="month" id="eb-plan-month" min="${today.slice(0,7)}" value="${selectedScheduleMonth()}" ${aiBusy||aiDraft?'disabled':''}></label></div><div class="eb-plan-actions">${canRehearseMonth()?'<button type="button" class="btn" data-rehearsal-start>產生測試排班</button>':''}${aiDraft?'<button type="button" class="btn" data-schedule-draft>查看排程草案</button>':''}${(cloudAdmin||guestMode)&&!isMonth?button('補排本週','ai','btn',aiBusy||aiDraft?'disabled data-period="week"':'data-period="week"'):''}${(cloudAdmin||guestMode)?button(aiBusy?'正在產生草案…':guestMode?'產生整月陪伴排程（示範）':'✦ AI 產生整月陪伴排程','ai','btn yellow',aiBusy||aiDraft?'disabled data-period="month"':'data-period="month"'):''}</div></div>`;
  return `${title('陪伴活動排程','',tools)}
  ${controls}
+ ${rehearsalMarkup()}
  <div class="glass schedule-metrics eb-schedule-summary">${scheduleMetric(isMonth?'本月陪伴活動':'本週陪伴活動',tasks.length,'項活動安排','yellow')}${scheduleMetric('有活動安排的狗狗',new Set(tasks.map(t=>t.dogId)).size,'隻犬隻','pink')}${scheduleMetric('目前未按期安排',prio.length,'隻需要補排','orange')}${scheduleMetric('確認可出勤人力',schedulingStaff(days).filter(s=>s.availableDates.some(d=>days.includes(d)&&!(s.leaveStart&&s.leaveEnd&&d>=s.leaveStart&&d<=s.leaveEnd))).length,'位志工','peach')}</div>
  ${aiBusy?'<div class="notice ai-loading" role="status"><span class="spinner"></span> 正在依個別陪伴需求與確認出勤產生草案，請稍候…</div>':''}
  ${isMonth?monthCalendar(month,tasks):`<div class="glass calendar-panel"><div class="panel-heading"><div><h2>本週 · 陪伴週曆</h2><p>點選活動調整安排，或拖曳活動至其他日期</p></div><div class="calendar-legend">${types.map((t,i)=>`<span><i class="dot type-${Math.max(0,tagDefaults.activity.indexOf(t))}" style="${tagMeta('activity',t)?'background:'+tagColor('activity',t):''}"></i>${safe(tagName('activity',t))}</span>`).join('')}${(cloudAdmin||guestMode)?button('＋ 新增活動','new-task','btn yellow'):''}</div></div><div class="calendar-scroll"><div class="calendar-week">${week.map(date=>{const daily=tasks.filter(t=>t.date===date).sort((a,b)=>a.date.localeCompare(b.date));return `<section class="calendar-day ${date===today?'today':''}" data-drop-date="${date}" aria-label="${date} 活動"><header><div><small>週${weekdays[new Date(date+'T12:00').getDay()]}</small><strong>${Number(date.slice(8))}</strong></div>${date===today?'<span class="today-badge">今天</span>':`<span class="eb-week-count">${daily.length} 項</span>`}</header><div class="day-tasks">${daily.slice(0,3).map(t=>calendarTask(t)).join('')||'<div class="calendar-empty"><span>—</span>尚無活動</div>'}</div>${daily.length>3?button('還有 '+(daily.length-3)+' 項 →','day-tasks','link-btn',`data-value="${date}"`):((cloudAdmin||guestMode)?button('＋ 安排活動','add-date','link-btn',`data-value="${date}"`):'')}</section>`;}).join('')}</div></div></div>`}
@@ -2720,7 +2766,7 @@ let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false, publicWorkbench=false;
 function enterGuest(isPublic=false,demoOutcome=''){
  publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;
- ebNoticeStop();++cloudSession;if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
+ ebNoticeStop();rehearsalDraft=null;++cloudSession;if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  ebChatStop();cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
  guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'測試志工'}];
  db=structuredClone(demo);db.tasks.filter(t=>t.status==='已完成').forEach(t=>{t.actualCareDate=t.date;});db.user={name:isPublic?'訪客':'開發者',role:'測試管理員',email:''};normalize();
@@ -2790,6 +2836,7 @@ function rememberLogin(user,provider,firebaseUid=''){
 function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
 function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'請重新登入一次以更新信箱')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
+ rehearsalDraft=null;
  publicWorkbench=false;document.querySelector('#app').removeAttribute('data-workbench-preview');
  guestLogoClicks=0;
  const register=mode==='register'&&!developerMode;
