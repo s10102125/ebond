@@ -82,3 +82,15 @@ test('plan offer only lists eligible unplanned companionship tasks',()=>{
 });
 
 test('home restores visual overview with only eligible companionship tasks and retained handoff',()=>{const tasks=[{id:'a',activity:'陪伴互動',status:'已完成',dogId:'d',date:'2026-12-25'},{id:'b',activity:'戶外散步',status:'待開始',dogId:'e',date:'2026-12-25'},{id:'c',activity:'洗澡',status:'待開始',dogId:'f',date:'2026-12-25'},{id:'d',activity:'陪伴互動',status:'已取消',dogId:'g',date:'2026-12-25'}];const c=vm.createContext({planned:()=>tasks,scope:'全所任務',filter:'全部',homeHeading:()=>'<header>今日</header>',bondPanel:html=>'<section>需要多一點關心'+html+'</section>',guestMode:true,taskTable:a=>'<table>'+a.map(t=>t.activity).join(',')+'</table>',db:{demo:true,tasks},today:'2026-12-25',weekDays:()=>['2026-12-25'],window:{EbondCarePriority:{isCompanionship:a=>['陪伴互動','戶外散步'].includes(a)}}});vm.runInContext(section('function home(){','function legacyManager('),c);const html=c.home();assert.match(html,/需要多一點關心/);assert.match(html,/今日陪伴任務/);assert.match(html,/data-open-handoff/);assert.match(html,/查看全部任務/);assert.match(html,/grid-summary/);assert.match(html,/本週陪伴活動安排/);assert.match(html,/全部 2/);assert.match(html,/已完成 1/);assert.match(html,/<table>陪伴互動,戶外散步<\/table>/);assert.doesNotMatch(html,/洗澡/);});
+
+test('home date and local clock are concise; weather is real or explicitly unavailable, never fabricated',()=>{
+ const clock={textContent:'08:03',dateTime:'08:03'},weather={innerHTML:''};
+ const c=vm.createContext({Date,document:{querySelector:s=>s==='[data-home-clock]'?clock:weather},today:'2026-12-26',localISO:()=> '2026-12-26',db:{user:{name:'<測試>'}},guestMode:true,safe:s=>String(s??'').replaceAll('<','&lt;').replaceAll('>','&gt;')});
+ vm.runInContext(section('let homeWeatherCache=','async function refreshHomeWeather()'),c);
+ vm.runInContext(section('function homeHeading(){','function home(){'),c);
+ const html=c.homeHeading();assert.match(html,/12<span>月<\/span>26<span>日<\/span>/);assert.match(html,/星期六/);assert.match(html,/data-home-clock/);assert.match(html,/示範不讀取即時天氣/);assert.match(html,/&lt;測試&gt;/);assert.doesNotMatch(html,/week-dots|本週第/);
+ assert.equal(c.homeClockValue(new Date(2026,11,26,8,4)),'08:04');c.paintHomeClock(new Date(2026,11,26,8,4));assert.equal(clock.textContent,'08:04');assert.equal(clock.dateTime,'08:04');
+ assert.match(c.homeWeatherMarkup({temperature:19.6,description:'小雨'},false),/20°C/);assert.match(c.homeWeatherMarkup({temperature:19.6,description:'小雨'},false),/home-weather-icon rain/);
+ assert.match(c.homeWeatherMarkup({temperature:19.6,description:'晴'},true),/示範不讀取即時天氣/);assert.doesNotMatch(c.homeWeatherMarkup({temperature:19.6,description:'晴'},true),/20°C/);
+ assert.match(c.homeWeatherMarkup({error:'天氣暫時無法取得'},false),/天氣暫時無法取得/);assert.doesNotMatch(c.homeWeatherMarkup({temperature:null},false),/0°C|NaN/);
+});

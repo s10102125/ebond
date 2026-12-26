@@ -2,7 +2,7 @@
 let storeKey='yibanyiban-v1';
 const localISO=(date=new Date())=>{const x=new Date(date.getTime()-date.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
 const shift=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return localISO(x)};
-const today=localISO();
+let today=localISO();
 const demo={user:{name:'鮪魚',role:'照護人員',email:'care@example.org'},dogs:[
 {id:'d1',name:'豆豆',age:3,habit:'喜歡聞草地、適合戶外散步',daysInterval:2,lastActivity:shift(today,-1),photo:'/assets/51-254-img1.png'},
 {id:'d2',name:'小白',age:5,habit:'較膽小，喜歡安靜的陪伴',daysInterval:2,lastActivity:shift(today,-2),photo:'/assets/51-254-img2.png'},
@@ -227,16 +227,43 @@ function taskRow(t,compact=false){const d=dog(t.dogId),s=staff(t.staffId);return
 function taskTable(tasks,compact=false){return `<table class="task-table"><thead><tr>${compact?'':'<th>活動日期</th>'}<th>狗狗 / 活動內容</th><th>負責人</th><th>狀態</th><th>操作</th></tr></thead><tbody>${tasks.length?tasks.map(t=>taskRow(t,compact)).join(''):`<tr><td colspan="5" class="empty">目前沒有符合條件的活動</td></tr>`}</tbody></table>`}
 function weekDays(){const d=new Date(today+'T12:00:00'),offset=(d.getDay()+6)%7;return Array.from({length:7},(_,i)=>shift(today,i-offset))}
 let homeWeatherCache=null,homeWeatherAt=0,homeWeatherLoading=false;
+// The clock is local to the device, matching the workbench's calendar date.
+function homeClockValue(now=new Date()){
+ return String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+}
+function homeWeatherIcon(description){
+ const d=String(description||'').toLowerCase();
+ const cloud='<path d="M8 24h16a6 6 0 0 0 1-12 9 9 0 0 0-17-2 7 7 0 0 0 0 14Z"/>';
+ const sun='<circle cx="16" cy="16" r="5.5"/><path d="M16 3v4m0 18v4M3 16h4m18 0h4M6.8 6.8l2.8 2.8m12.8 12.8 2.8 2.8M25.2 6.8l-2.8 2.8M9.6 22.4l-2.8 2.8"/>';
+ const rain='<path d="M8 19h16a5.5 5.5 0 0 0 0-11 8 8 0 0 0-15-1 6 6 0 0 0-1 12ZM12 23l-2 4m7-4-2 4m7-4-2 4"/>';
+ const fog='<path d="M8 15h16a4.5 4.5 0 0 0-1-9 7 7 0 0 0-13-1 5 5 0 0 0-2 10ZM6 21h20M9 26h14"/>';
+ const neutral='<circle cx="16" cy="16" r="10"/><path d="M16 11v6m0 4h.01"/>';
+ const type=/雪|snow/.test(d)?'snow':/雨|雷|rain|drizzle|thunder/.test(d)?'rain':/霧|霾|fog|mist|haze/.test(d)?'fog':/雲|陰|cloud|overcast/.test(d)?'cloud':/晴|clear|sun/.test(d)?'sun':'neutral';
+ const icon=type==='sun'?sun:type==='rain'?rain:type==='fog'?fog:type==='cloud'?cloud:type==='snow'?'<path d="M8 15h16a4.5 4.5 0 0 0-1-9 7 7 0 0 0-13-1 5 5 0 0 0-2 10ZM12 22v5m-2.5-2.5h5M22 22v5m-2.5-2.5h5"/>':neutral;
+ return '<svg class="home-weather-icon '+type+'" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';
+}
+function homeWeatherMarkup(w,guest){
+ const available=!guest&&!w?.error&&typeof w?.temperature==='number'&&Number.isFinite(w.temperature);
+ const description=guest?'示範不讀取即時天氣':w?.error|| (available?(w.description||'目前溫度'):w?'天氣資料不完整':'正在取得天氣');
+ const temp=available?Math.round(w.temperature)+'°C':'—';
+ return homeWeatherIcon(available?w.description:'')+'<div class="home-weather-copy"><span class="home-weather-location">桃園・龜山</span><div class="home-weather-value"><strong>'+temp+'</strong><span class="home-weather-description">'+safe(description)+'</span></div></div>';
+}
 function paintHomeWeather(){
- const el=document.querySelector('.home-weather');if(!el||!homeWeatherCache)return;
- const w=homeWeatherCache;
- el.setAttribute('aria-label',w.error?'天氣讀取失敗':'龜山區即時天氣');
- el.querySelector('strong').textContent=w.error?'--°':Math.round(w.temperature)+'°';
- el.querySelector('span').textContent=w.error?w.error:(w.description||'龜山區');
+ const el=document.querySelector('.home-weather');if(!el)return;
+ const html=homeWeatherMarkup(homeWeatherCache,guestMode);
+ if(el.innerHTML!==html)el.innerHTML=html;
+}
+function paintHomeClock(now=new Date()){
+ const clock=document.querySelector('[data-home-clock]');if(!clock)return;
+ // Keep the date and task filters in agreement if this page stays open overnight.
+ const next=localISO(now);
+ if(next!==today&&!modal&&page==='首頁'&&!view){const previous=today;today=next;if(scheduleDate===previous)scheduleDate=next;render();return;}
+ const value=homeClockValue(now);
+ if(clock.textContent!==value){clock.textContent=value;clock.dateTime=value;}
 }
 async function refreshHomeWeather(){
  if(page!=='首頁'||view)return;
- if(guestMode){const el=document.querySelector('.home-weather');if(el){el.querySelector('strong').textContent='—';el.querySelector('span').textContent='示範不讀取即時天氣';}return;}
+ if(guestMode){paintHomeWeather();return;}
  if(homeWeatherCache&&Date.now()-homeWeatherAt<600000){paintHomeWeather();return;}
  if(homeWeatherLoading)return;
  homeWeatherLoading=true;
@@ -897,8 +924,8 @@ document.addEventListener('click',async e=>{
 });
 
 function homeHeading(){
- const date=new Date(today+'T12:00:00'), day=date.getDay(), weekDay=day||7;
- return `<div class="heading home-heading"><div class="home-greeting"><h1>今日陪伴</h1><p>嗨，${safe(db.user.name)}！從每隻狗狗的需求開始今天的陪伴。</p></div><section class="glass date-weather-card" aria-label="今日日期與天氣"><div class="date-weather-main"><time class="home-date" datetime="${today}"><span>${date.getMonth()+1}月${date.getDate()}日</span><span class="home-weekday">星期${['日','一','二','三','四','五','六'][day]}</span></time><div class="home-week-progress"><div class="week-dots" aria-hidden="true">${Array.from({length:7},(_,i)=>`<span class="${i+1===weekDay?'current':i+1<weekDay?'elapsed':''}"></span>`).join('')}</div><span>本週第 ${weekDay} 天</span></div></div><div class="home-weather" aria-label="龜山區天氣"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 23h15a6 6 0 0 0 1-12 9 9 0 0 0-17-2 7 7 0 0 0 1 14Z"/></svg><strong>--°</strong><span>尚未連接</span></div></section></div>`;
+ const date=new Date(today+'T12:00:00'),day=date.getDay(),clock=homeClockValue();
+ return `<div class="heading home-heading"><div class="home-greeting"><h1>今日陪伴</h1><p>嗨，${safe(db.user.name)}！從每隻狗狗的需求開始今天的陪伴。</p></div><section class="glass date-weather-card" aria-label="今日日期、時間與天氣"><div class="date-weather-main"><div class="home-date-block"><time class="home-date" datetime="${today}">${date.getMonth()+1}<span>月</span>${date.getDate()}<span>日</span></time><span class="home-weekday">星期${['日','一','二','三','四','五','六'][day]}</span></div><div class="home-clock-block"><time class="home-clock" data-home-clock datetime="${clock}">${clock}</time><span class="home-clock-label">現在時間</span></div></div><div class="home-weather" aria-label="桃園龜山區天氣">${homeWeatherMarkup(homeWeatherCache,guestMode)}</div></section></div>`;
 }
 function home(){
  const valid=t=>window.EbondCarePriority.isCompanionship(t.activity)&&!['已取消','取消','延期','已延期'].includes(t.status);
@@ -2125,7 +2152,7 @@ function render(){
    if(keyboardInput||reduceMotion.matches)finish();else {old.style.pointerEvents='none';old.animate([{opacity:1},{opacity:0}],{duration:150}).finished.then(finish).catch(finish);}
  } else {shell.inert=false;document.body.classList.remove('modal-open');}
  document.title=(view==='staff-form'?'新增照護人員':pageLabel(page))+'｜一伴一伴';
- if(page==='首頁'&&!view){paintHomeWeather();void refreshHomeWeather();}
+ if(page==='首頁'&&!view){paintHomeClock();paintHomeWeather();void refreshHomeWeather();}
 }
 async function api(url,method='GET',payload){
  const protectedGemini=url.startsWith('/api/drive/')||url==='/api/weather/settings'||method!=='GET'&&['/api/settings','/api/gemini/test','/api/schedule','/api/companion'].includes(url);
@@ -2535,6 +2562,8 @@ function ebNoticeOpen(route){if(!cloudReady||guestMode)return;if(!['首頁','團
 document.addEventListener('change',e=>{const el=e.target.closest('[data-eb-notice-pref]');if(!el)return;const key=el.dataset.ebNoticePref;if(key==='enabled'||Object.hasOwn(ebNoticeTypes,key))void ebNoticeSet(key,el.checked);},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eb-notice]');if(b){e.preventDefault();e.stopImmediatePropagation();void ebNoticeEnable(b.dataset.ebNotice==='test');}},true);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='ebond-notice-open')ebNoticeOpen(e.data.route);});
+setInterval(()=>paintHomeClock(),10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintHomeClock();});
 setInterval(()=>{if(cloudReady&&!guestMode){ebNoticeSync();if(document.querySelector('#notification-popover'))paintNotificationPopover();else updateReviewNotificationBadge();}},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudReady&&!guestMode){ebNoticeSync();updateReviewNotificationBadge();}});
 
