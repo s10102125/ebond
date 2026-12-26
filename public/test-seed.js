@@ -120,5 +120,94 @@ function build(data,today,settings={}){
  if(bytes>650000)throw Error('新增後資料量超過安全上限，避免 Firestore 文件過大。請先備份與整理資料。');
  return result;
 }
-const api={build,contains,testId,fillAttendance,hasCareTest};if(typeof module!=='undefined')module.exports=api;else root.EbondTestSeed=api;
+// Supplemental historical test batch: preserve all existing objects and skip occupied dog-days.
+const historyPrefix=prefix+'history-';
+function hasHistoryTest(data){return (data.tasks||[]).some(t=>String(t.id||'').startsWith(historyPrefix))||(data.staff||[]).some(p=>[p.weeklyAvailability,p.monthlyAvailability].some(x=>Object.values(x||{}).some(r=>r?.historySeed===true)));}
+function extendHistory(data,today,settings={}){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(today)||!Number.isFinite(Date.parse(today)))throw Error('日期無效');
+ if(!hasCareTest(data)||hasHistoryTest(data))throw Error('請先完成原批次，或已補入歷史測試資料。');
+ const staff=structuredClone(data.staff||[]),dogs=structuredClone(data.dogs||[]),tasks=structuredClone(data.tasks||[]),records=structuredClone(data.records||[]);
+ const people=staff.filter(p=>p.id&&p.status!=='暫停服務'),eligible=dogs.filter(d=>d.id&&!validation.companionHold(d));
+ if(!people.length||!eligible.length)throw Error('需要可服務照護人員與可陪伴犬隻。');
+ const start=move(today,-119),end=move(today,-1),month=today.slice(0,7)+'-01',startMonth=start.slice(0,7)+'-01',mode=settings.mode||'hybrid';
+ let availability=0,count=0,completed=0,plans=0,reviewed=0,skipped=0;
+ const slots=(r,day)=>r?.slots?['am','pm'].filter(s=>r.slots[day]?.includes(s)):r?.dates?.includes(day)?['am','pm']:[];
+ const daySlots=(p,i,day)=>{
+  if(p.leaveStart&&p.leaveEnd&&day>=p.leaveStart&&day<=p.leaveEnd)return [];
+  const k=Math.round(Date.parse(day)/86400000)+i*3,ss=k%7<2?[]:k%5===0?['am','pm']:k%2===0?['am']:['pm'];
+  for(const t of tasks)if(t.staffId===p.id&&t.date===day&&!['已取消','取消','延期','已延期'].includes(t.status))for(const sh of ['am','pm'])if((!t.shift||t.shift===sh)&&!ss.includes(sh))ss.push(sh);
+  return ss;
+ };
+ const response=(map,key)=>({dates:Object.keys(map).filter(d=>map[d].length),slots:map,submittedAt:key+'T00:00:00.000Z',testSeed:true,historySeed:true});
+ const months=[];for(let k=startMonth;k<month;k=monthNext(k))months.push(k);
+ for(const [i,p] of people.entries()){
+  p.monthlyAvailability||={};p.weeklyAvailability||={};
+  for(const key of months)if(!p.monthlyAvailability[key]&&p.weeklyRequests?.['month:'+key]?.status!=='pending'){
+   p.monthlyAvailability[key]=response(Object.fromEntries(dates(key,monthEnd(key)).map(day=>{
+    const existing=p.weeklyAvailability[planner.monday(day)];return [day,existing?slots(existing,day):daySlots(p,i,day)];
+   })),key);availability++;
+  }
+  for(const key of new Set(dates(startMonth,move(month,-1)).map(planner.monday))){
+   const week=dates(key,move(key,6));
+   if(p.weeklyAvailability[key]||p.weeklyRequests?.[key]?.status==='pending'||week.some(d=>p.weeklyRequests?.['month:'+d.slice(0,7)+'-01']?.status==='pending'||!p.monthlyAvailability[d.slice(0,7)+'-01']))continue;
+   p.weeklyAvailability[key]=response(Object.fromEntries(week.map(d=>[d,slots(p.monthlyAvailability[d.slice(0,7)+'-01'],d)])),key);availability++;
+  }
+ }
+ const peopleFor=day=>people.map(p=>{
+  const key=planner.monday(day),w=p.weeklyAvailability[key],m=p.monthlyAvailability[day.slice(0,7)+'-01'],r=mode!=='monthly'&&w?w:mode!=='weekly'?m:null;
+  const ss=slots(r,day);
+  return {...p,weeklyAvailability:{[key]:{dates:ss.length?[day]:[],slots:{[day]:ss}}}};
+ });
+ const occupied=new Set(tasks.flatMap(t=>[t.dogId+'|'+t.date,...(t.actualCareDate?[t.dogId+'|'+t.actualCareDate]:[])]));
+ for(const r of records)for(const d of [r.actualCareDate,r.taskDate])if(d)occupied.add(r.dogId+'|'+d);
+ const ids=new Set(tasks.map(t=>t.id)),recordIds=new Set(records.map(r=>r.id));
+ const byteLength=value=>new TextEncoder().encode(JSON.stringify(value)).length;
+ let bytesUsed=byteLength({dogs,staff,tasks,records,history:data.history||[],tagCatalog:data.tagCatalog||[],attendanceSettings:data.attendanceSettings||null});
+ if(bytesUsed>645000)throw Error('歷史出勤資料已接近安全容量，請先整理備份再補入照護紀錄。');
+ const choices=['戶外散步','陪伴互動','嗅聞遊戲','室內遊戲'];
+ const observations=[
+  ['安靜休息','在安靜區休息，中途留出空間，未強迫互動。'],
+  ['主動靠近','照護員先等待犬隻自行靠近，短暫互動後休息。'],
+  ['保持距離','犬隻選擇保留距離，改為安靜陪伴。'],
+  ['主動退開','犬隻退開後停止互動，保留自主選擇。']
+ ];
+ // Spread supplemental history across the older month and missing dates in the recent three months.
+ for(const [i,day] of dates(start,end).entries()){
+  const available=peopleFor(day);
+  for(const [j,d] of eligible.entries()){
+   if(count>=140)break;
+   const k=i+j*7,older=day<move(today,-89);
+   if((older?(i+j)%3!==0:(i+j*2)%5!==0)||occupied.has(d.id+'|'+day))continue;
+   const id=historyPrefix+encodeURIComponent(d.id)+'-'+day;
+   if(ids.has(id)||recordIds.has(id+'-record'))continue;
+   let task=null;
+   for(const activity of [...new Set([choices[(i+j)%4],'陪伴互動'])]){
+    for(let offset=0;offset<available.length&&!task;offset++){
+     const p=available[(k+offset)%available.length];
+     for(const sh of (k%2?['pm','am']:['am','pm'])){
+      const candidate={id,dogId:d.id,staffId:p.id,date:day,shift:sh,activity,minutes:15+5*(k%5),status:'待開始',note:'【測試資料】歷史營運模擬'};
+      if(!planner.validateSuggestion(candidate,tasks,available,dogs,settings.hours,day,day,day)){task=candidate;break;}
+     }
+    }
+    if(task)break;
+   }
+   if(!task){skipped++;continue;}
+   task.status=k%19===0?'已取消':k%11===0?'延期':'已完成';
+   if(task.status==='已完成'){
+    completed++;task.actualCareDate=day;task.actualMinutes=Math.max(10,task.minutes+(k%3-1)*5);
+    const [signal,detail]=observations[k%observations.length];task.note='【反應：'+signal+'】【測試資料】模擬情境：'+detail;
+    if(k%4===0){plans++;task.companionPlan='【測試資料】先確認犬隻意願，再依當下狀態調整。';task.companionPlanSource='local';task.companionPlanDate=move(day,-1);task.companionPlanBaseline='【測試資料】合成情境。';if(k%7!==0){reviewed++;task.companionPlanOutcome=['followed','adjusted','not_used'][Math.floor(k/4)%3];task.companionPlanResultDate=day;}}
+   }else task.note='【測試資料】模擬'+(task.status==='延期'?'因場地或人力調整，留待重新安排。':'當班取消，未執行活動。');
+   const record={...task,id:id+'-record',taskId:id,taskDate:day,date:day,savedAt:day+(task.shift==='am'?'T04:00:00.000Z':'T08:00:00.000Z'),author:'測試資料（非真人回報）',assigneeName:'測試排班',plannedMinutes:task.minutes};
+   const extra=byteLength(task)+byteLength(record)+2;
+   if(bytesUsed+extra>645000){if(task.status==='已完成')completed--;if(task.companionPlan)plans--;if(task.companionPlanOutcome)reviewed--;skipped++;continue;}
+   bytesUsed+=extra;tasks.push(task);records.push(record);count++;occupied.add(d.id+'|'+day);
+  }
+ }
+ const bytes=new TextEncoder().encode(JSON.stringify({dogs,staff,tasks,records,history:data.history||[],tagCatalog:data.tagCatalog||[],attendanceSettings:data.attendanceSettings||null})).length;
+ if(bytes>650000)throw Error('新增後資料量超過安全上限，避免 Firestore 文件過大。請先備份與整理資料。');
+ return {staff,tasks,records,summary:{availability,people:people.length,dogs:eligible.length,count,completed,plans,reviewed,skipped,records:count,start,end}};
+}
+
+const api={build,contains,testId,fillAttendance,hasCareTest,extendHistory,hasHistoryTest};if(typeof module!=='undefined')module.exports=api;else root.EbondTestSeed=api;
 })(globalThis);

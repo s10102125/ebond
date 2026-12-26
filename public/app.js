@@ -1883,17 +1883,18 @@ document.addEventListener('click',e=>{if(!guestMode)return;const el=e.target.clo
 function testSeedPresent(){return !guestMode&&!!window.EbondTestSeed?.contains(db);}
 function testSeedPanel(){
  if(guestMode||!cloudAdmin||!cloudReady)return '';
- const present=window.EbondTestSeed?.hasCareTest(db);
- return `<section class="glass panel"><h2>正式團隊測試資料</h2><p class="description">${present?'已包含明確標記的合成測試資料，請勿作為真實照護成果。':'補入近 90 天虛構照護回報、今日與未來 7 天任務、今／下月的未填寫出勤及陪伴計畫；沿用現有犬隻與照護人員。既有資料不會覆蓋。'}</p>${present?'':'<button type="button" class="btn yellow" data-test-seed>預覽並填入測試資料</button>'}</section>`;
+ const present=window.EbondTestSeed?.hasCareTest(db),extended=window.EbondTestSeed?.hasHistoryTest(db);
+ return `<section class="glass panel"><h2>正式團隊測試資料</h2><p class="description">${present?'已包含明確標記的合成測試資料，請勿作為真實照護成果。':'補入近 90 天虛構照護回報、今日與未來 7 天任務、今／下月的未填寫出勤及陪伴計畫；沿用現有犬隻與照護人員。既有資料不會覆蓋。'}</p>${present?(extended?'<p class="subtext">已補入約四個月的歷史測試資料。</p>':'<button type="button" class="btn yellow" data-test-seed="history">預覽並補足歷史營運資料</button>'):'<button type="button" class="btn yellow" data-test-seed>預覽並填入測試資料</button>'}</section>`;
 }
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-test-seed]');if(!el)return;
  e.preventDefault();e.stopImmediatePropagation();
  if(guestMode||!cloudAdmin||!cloudReady||cloudConflict||cloudDirty||cloudBusy){notify('請先確認管理員權限及同步完成');return;}
  try{
-  const draft=window.EbondTestSeed.build(db,today,surveySettings()),n=draft.summary;
+  const extended=el.dataset.testSeed==='history',seed=window.EbondTestSeed;
+  const draft=extended?seed.extendHistory(db,today,surveySettings()):seed.build(db,today,surveySettings()),n=draft.summary;
   if(!confirm('將直接寫入現有團隊 Firestore，而非獨立資料庫。\n照護人員 '+n.people+' 位、出勤 '+n.availability+' 份、任務 '+n.count+' 項、完成 '+n.completed+' 項、回報 '+n.records+' 筆、採用計畫 '+n.plans+' 項（'+n.reviewed+' 筆有效回報）。\n建議先匯出 JSON 備份。確定寫入帶有測試標記的虛構資料？'))return;
-  if(!cloudAdmin||!cloudReady||cloudDirty||cloudConflict||cloudBusy||window.EbondTestSeed?.hasCareTest(db))return notify('資料或權限已更新，請重新預覽');
+  if(!cloudAdmin||!cloudReady||cloudDirty||cloudConflict||cloudBusy||(extended?seed.hasHistoryTest(db):seed.hasCareTest(db)))return notify('資料或權限已更新，請重新預覽');
   cloudBusy=true;el.disabled=true;db.staff=draft.staff;db.tasks=draft.tasks;db.records=draft.records;aiDraft=null;save();await cloudPending;
   cloudBusy=false;render();notify(cloudConflict?'測試資料未同步，請重新整理取得伺服器資料。':'測試資料已同步至現有團隊，可開始測試。');
  }catch(err){cloudBusy=false;notify(err.message||'無法產生測試資料');}

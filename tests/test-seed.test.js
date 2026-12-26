@@ -44,3 +44,20 @@ test('standalone bulk fills current/next month all active staff, can run before 
  const planner=require('../public/month-planner'),p=planner.plan({startDate:'2027-01-01',dogs:db.dogs,staff:r.staff,tasks:db.tasks},'2027-01-31',today);
  assert.ok(p.tasks.length>50);assert.ok(p.tasks.every(t=>t.staffId!=='paused'&&t.dogId!=='d7'));
 });
+test('supplemental four-month history adds missing dog-days, confirmed historical attendance, and only synthetic past records',()=>{
+ const base=fixture(),seeded=seed.build(base,today),db={...base,...seeded},copy=JSON.stringify(db);
+ const r=seed.extendHistory(db,today);
+ assert.equal(JSON.stringify(db),copy);
+ assert.deepEqual(r.tasks.slice(0,db.tasks.length),db.tasks);
+ assert.deepEqual(r.records.slice(0,db.records.length),db.records);
+ assert.ok(r.summary.count>70 && r.summary.count<=140);
+ assert.ok(r.summary.availability>0);
+ assert.ok(r.tasks.slice(db.tasks.length).some(t=>t.date<'2026-09-28'));
+ assert.ok(r.tasks.slice(db.tasks.length).every(t=>t.date<today&&t.note.includes('測試資料')&&t.dogId!=='d7'&&t.staffId!=='paused'));
+ assert.equal(new Set(r.tasks.map(t=>t.dogId+'|'+t.date)).size,r.tasks.length);
+ assert.ok(r.records.slice(db.records.length).every(x=>x.author.includes('測試資料')));
+ assert.deepEqual(r.staff[0].monthlyAvailability['2026-12-01'],db.staff[0].monthlyAvailability['2026-12-01']);
+ assert.ok(r.staff[0].monthlyAvailability['2026-09-01'].historySeed);
+ assert.ok(seed.hasHistoryTest({...db,...r}));
+ assert.throws(()=>seed.extendHistory({...db,...r},today),/已補入/);
+});
