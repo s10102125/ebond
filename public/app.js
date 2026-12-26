@@ -1170,12 +1170,22 @@ async function ebChatConnect(){
 function ebChatOpenImage(src){
  if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src))return;
  document.querySelector('#eb-chat-image-viewer')?.remove();
+ const opener=document.activeElement;
  const d=document.createElement('dialog');d.id='eb-chat-image-viewer';d.className='eb-chat-image-viewer';d.setAttribute('aria-label','圖片預覽');
- d.innerHTML='<header><button type="button" class="eb-image-close" aria-label="關閉圖片預覽"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><span>圖片預覽</span><a class="eb-image-download" download="chat-image.jpg" aria-label="下載圖片"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a></header><div class="eb-image-stage"><img alt="聊天圖片預覽"></div>';
+ d.innerHTML='<header><button type="button" class="eb-image-close" autofocus aria-label="關閉圖片預覽" title="關閉"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><span>圖片預覽</span><a class="eb-image-download" download="chat-image.jpg" aria-label="下載圖片" title="下載"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a></header><div class="eb-image-stage"><div class="eb-image-frame"><img alt="聊天圖片預覽"></div></div>';
  d.querySelector('img').src=src;d.querySelector('a').href=src;
- d.querySelector('.eb-image-close').addEventListener('click',()=>d.close());
- d.querySelector('.eb-image-stage').addEventListener('click',e=>{if(e.target===e.currentTarget)d.close();});
- d.addEventListener('close',()=>d.remove(),{once:true});
+ function closePreview(){
+  if(!d.open||d.dataset.closing)return;
+  if(!ebChatMotionAllowed()||typeof d.animate!=='function'){d.close();return;}
+  d.dataset.closing='true';
+  const motion=d.animate([{opacity:1,transform:'scale(1) translateY(0)'},{opacity:0,transform:'scale(.97) translateY(8px)'}],{duration:220,easing:'cubic-bezier(.4,0,.5,1)',fill:'forwards'});
+  const finish=()=>{if(d.open)d.close();};motion.finished.then(finish,finish);
+ }
+ d.querySelector('.eb-image-close').addEventListener('click',closePreview);
+ d.querySelector('.eb-image-stage').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.classList.contains('eb-image-frame'))closePreview();});
+ d.addEventListener('click',e=>{if(e.target===d)closePreview();});
+ d.addEventListener('cancel',e=>{e.preventDefault();closePreview();});
+ d.addEventListener('close',()=>{d.remove();if(opener?.isConnected)opener.focus({preventScroll:true});},{once:true});
  document.body.appendChild(d);d.showModal();
 }
 function ebChatMount(){
@@ -2366,7 +2376,7 @@ function animateSlideTabs(content,snapshots){
   Object.assign(pill.style,{background:style.background,boxShadow:style.boxShadow,borderRadius:style.borderRadius});
   const frame=box=>({left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});
   Object.assign(pill.style,frame(target));group.prepend(pill);group.classList.add('eb-slide-running');
-  const motion=pill.animate([frame(old.box),frame(target)],{duration:440,easing:'cubic-bezier(.22,.72,.24,1)'});
+  const motion=pill.animate([frame(old.box),frame(target)],{duration:1000,easing:'cubic-bezier(.35,.05,.2,1)'});
   const finish=()=>{pill.remove();group.classList.remove('eb-slide-running');};
   motion.finished.then(finish,finish);animated=true;
  }

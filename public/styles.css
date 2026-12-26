@@ -2676,3 +2676,36 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .app[data-page="首頁"] #home-task-list .dog-info>.dog-avatar{width:37px;height:37px;min-width:37px}
  .app[data-page="首頁"] #home-task-list .task-status-trigger{padding-inline:7px}
 }
+
+
+/* Image preview belongs to the same warm liquid-glass system as team chat.
+   Keep the photo itself unfiltered, uncropped and independently downloadable. */
+.eb-chat-image-viewer{
+ position:fixed;inset:0;width:min(1080px,calc(100vw - 44px));height:min(850px,calc(100dvh - 44px));max-width:none;max-height:none;margin:auto;padding:12px;border:1px solid #ffffffdf;border-radius:30px;
+ background:radial-gradient(ellipse at 0% 0%,#f8dce4bb,transparent 55%),radial-gradient(ellipse at 100% 80%,#f6e5bfc9,transparent 55%),#fffaf4e8;
+ box-shadow:0 24px 84px #47302d38,inset 0 1px 2px #fff;color:#674c47;overflow:hidden;box-sizing:border-box;backdrop-filter:blur(26px) saturate(125%);-webkit-backdrop-filter:blur(26px) saturate(125%)
+}
+.eb-chat-image-viewer[open]{display:flex;flex-direction:column;gap:10px;animation:eb-image-enter .3s cubic-bezier(.2,.75,.25,1)}
+.eb-chat-image-viewer[open]::backdrop{background:rgba(71,49,47,.33);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:eb-image-backdrop-in .28s ease-out}
+.eb-chat-image-viewer[data-closing="true"]::backdrop{animation:eb-image-backdrop-out .22s ease-out forwards}
+.eb-chat-image-viewer>header{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;min-height:58px;padding:7px 9px;border:1px solid #fff;border-radius:24px;background:linear-gradient(145deg,#ffffffdc,#fffaf5a9);box-shadow:var(--eb-glass-small-shadow);color:#674c47;text-align:center}
+.eb-chat-image-viewer>header>span{font-size:14px;font-weight:650;letter-spacing:.025em}
+.eb-chat-image-viewer :is(.eb-image-close,.eb-image-download){display:grid;place-items:center;width:44px;height:44px;border:1px solid #fff;border-radius:50%;background:linear-gradient(145deg,#fff,#fff5f0b5);box-shadow:inset 0 1px 1px #fff,0 2px 8px #674c4716;color:#825c61;transition:background .22s,box-shadow .22s,transform .22s}
+.eb-chat-image-viewer :is(.eb-image-close,.eb-image-download):is(:hover,:focus-visible){background:#fbe7ed;outline:2px solid #b47d87;outline-offset:2px;color:#7c4c5c}
+.eb-chat-image-viewer :is(.eb-image-close,.eb-image-download):active{transform:scale(.92)}
+.eb-image-stage{flex:1;min-height:0;min-width:0;padding:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:22px;background:transparent}
+.eb-image-frame{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;max-width:100%;max-height:100%;box-sizing:border-box;padding:5px;border-radius:22px;background:#ffffff64;border:1px solid #fff;box-shadow:0 10px 34px #6a4d4420,inset 0 1px 1px #fff;overflow:hidden}
+.eb-image-frame>img{display:block;min-width:0;min-height:0;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:17px;user-select:none}
+@keyframes eb-image-enter{from{opacity:0;transform:translateY(10px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes eb-image-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes eb-image-backdrop-out{from{opacity:1}to{opacity:0}}
+@media(max-width:760px){
+ .eb-chat-image-viewer{inset:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:8px;border-radius:27px}
+ .eb-chat-image-viewer[open]{gap:8px}
+ .eb-chat-image-viewer>header{min-height:56px;padding:6px 7px;border-radius:21px}
+ .eb-image-stage{padding:3px;border-radius:18px}
+ .eb-image-frame{padding:4px;border-radius:19px}
+ .eb-image-frame>img{border-radius:15px}
+}
+@media(prefers-reduced-motion:reduce){.eb-chat-image-viewer[open],.eb-chat-image-viewer::backdrop,.eb-chat-image-viewer[data-closing="true"]::backdrop{animation:none!important}.eb-chat-image-viewer :is(.eb-image-close,.eb-image-download){transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.eb-chat-image-viewer,.eb-chat-image-viewer>header,.eb-image-frame{background:#fffaf7;backdrop-filter:none;-webkit-backdrop-filter:none}.eb-chat-image-viewer::backdrop{background:#594947a6;backdrop-filter:none;-webkit-backdrop-filter:none}}
