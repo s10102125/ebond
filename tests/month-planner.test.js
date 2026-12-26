@@ -33,7 +33,7 @@ test('Gemini preference whitelist and cautious dogs cannot be forced into stimul
 test('every generated task meets normal validation and all daily shift capacities',()=>{
  const dogs=Array.from({length:20},(_,i)=>dog(String(i),{daysInterval:1})),staff=[makeStaff('s',dateRange(start,end))],data=base(dogs,staff);
  const r=plan(data,end,today);const existing=[];for(const t of r.tasks){assert.equal(validateTask(t,existing,staff,dogs,data.hours),'');existing.push(t);}
- assert.ok(r.gaps.length>0);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='am').length,7);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='pm').length,7);
+ assert.ok(r.gaps.length>0);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='am').length,5);assert.equal(r.tasks.filter(t=>t.date===start&&t.shift==='pm').length,5);
 });
 
 test('calendar draft preview shows saved and proposed counts separately',()=>{const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../public/app.js'),'utf8'),i=s.indexOf('function monthCalendar('),j=s.indexOf('function scheduleDraftMarkup(',i);const c=vm.createContext({aiDraft:{period:'month',endDate:end,tasks:[{date:start},{date:start}]},cloudAdmin:false,guestMode:false,today:'2026-12-25'});vm.runInContext(s.slice(i,j),c);const html=c.monthCalendar([start],[{date:start,status:'待開始'}]);assert.match(html,/1 項已排活動，2 項待確認草案/);assert.match(html,/草案 ＋2/);assert.match(html,/has-draft/);c.aiDraft=null;assert.doesNotMatch(c.monthCalendar([start],[]),/草案 ＋/);});
@@ -68,4 +68,13 @@ test('pending plans report concrete rejection reasons without weakening the matc
  const size=plan(base([dog('a',{size:'大型犬'})],[makeStaff('s',[start],['am'],{sizes:['小型犬']})]),start,today);assert.equal(size.tasks.length,0);assert.match(size.pending[0].blockers.join(),/犬型/);
  const capacity=plan({...base([dog('a')],[makeStaff('s',[start])]),hours:{am:['09:30','09:40'],pm:['13:30','13:40']}},start,today);assert.equal(capacity.tasks.length,0);assert.match(capacity.pending[0].blockers.join(),/時間超過/);
  const experience=plan(base([dog('a',{habit:'膽小'})],[makeStaff('s',[start],['am'],{ability:'散步'})]),start,today);assert.equal(experience.tasks.length,0);assert.match(experience.pending[0].blockers.join(),/陪伴經驗/);
+});
+
+test('normal companionship targets 30 minutes, short capacity or cautious needs remain explicit',()=>{
+ const normal=plan(base([dog('normal')],[makeStaff('s',[start])]),start,today);
+ assert.equal(normal.tasks[0].minutes,30);
+ const short=plan({...base([dog('normal')],[makeStaff('s',[start],['am'])]),hours:{am:['09:30','09:50'],pm:['13:30','16:00']}},start,today);
+ assert.equal(short.tasks[0].minutes,20);assert.match(short.tasks[0].reason,/班別容量不足30分鐘/);
+ const cautious=plan(base([dog('quiet',{habit:'膽小'})],[makeStaff('s',[start])]),start,today);
+ assert.equal(cautious.tasks[0].minutes,20);
 });

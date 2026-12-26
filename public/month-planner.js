@@ -71,8 +71,8 @@ function plan(data,end,today,preferences={}){
    }
    options.push('陪伴互動');
    let choice=null;const blockers=new Set();let hasDuty=false;
-   for(const activity of [...new Set(options)]){
-    const minutes=20, people=[];
+   durationLoop: for(const minutes of cautious?[20]:[30,20])for(const activity of [...new Set(options)]){
+    const people=[];
     for(const p of data.staff)for(const shift of ['am','pm']){
      if(!confirmed(p,date,shift)||p.status==='暫停服務'||(p.leaveStart&&p.leaveEnd&&date>=p.leaveStart&&date<=p.leaveEnd))continue;
      hasDuty=true;
@@ -84,19 +84,19 @@ function plan(data,end,today,preferences={}){
      const retreat=(dogObservations.get(pair)||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).filter(r=>r.signal==='主動退開').length;
      people.push({t,score:(staffMonth.get(p.id)||0)*0.6+(occupied.get([p.id,date,shift].join('|'))||0)*2-Math.min(familiarity,6)*(cautious?45:4)-Number(skill.includes(activity))*8+retreat*(cautious?110:35),familiarity,retreat});
     }
-    if(people.length){people.sort((a,b)=>a.score-b.score);choice=people[0].t;choice.matchEvidence={familiarity:people[0].familiarity,retreat:people[0].retreat};break;}
+    if(people.length){people.sort((a,b)=>a.score-b.score);choice=people[0].t;choice.matchEvidence={familiarity:people[0].familiarity,retreat:people[0].retreat};break durationLoop;}
    }
    if(!choice){
     const reasons=hasDuty?[...blockers]:['當日尚無可確認出勤的人員（含請假或暫停服務）'];
     const reason=reasons.join('；')||'未找到符合條件的人員';
     gap(d,date,'缺少符合出勤、班別容量或犬隻安全需求的人員');
     const activity=options[0],aiUsed=!cautious&&preferences[d.id]?.activity===activity;
-    pendingCandidates.push({dogId:d.id,date,activity,minutes:20,blockers:reasons,reason:reason+(aiUsed?'；Gemini 建議：'+activity+'（待人工確認）':''),recommendationSource:aiUsed?'gemini':'local',interval:interval(d)});
+    pendingCandidates.push({dogId:d.id,date,activity,minutes:cautious?20:30,blockers:reasons,reason:reason+(aiUsed?'；Gemini 建議：'+activity+'（待人工確認）':''),recommendationSource:aiUsed?'gemini':'local',interval:interval(d)});
     continue;
    }
    const p=preferences[d.id],aiUsed=p?.activity===choice.activity&&!cautious;
    choice.recommendationSource=aiUsed?'gemini':'local';
-   choice.reason=(cautious?'依近期觀察或敏感點，安排有陪伴經驗的志工，保留距離並先確認現場狀況。':'依個別陪伴間隔、活動偏好、已確認出勤及人員工作量安排。')+(choice.matchEvidence.familiarity?' 同犬既有完成紀錄 '+choice.matchEvidence.familiarity+' 次。':' 尚無同犬完成紀錄；需先觀察，不代表從未見面。')+(choice.matchEvidence.retreat?' 近期有主動退開觀察，保留距離。':'')+' 已核對該日'+(choice.shift==='am'?'上午':'下午')+'出勤及班別容量。'+(aiUsed?' Gemini 建議：'+choice.activity+'（待人工確認）':'');
+   choice.reason=(cautious?'依近期觀察或敏感點，安排有陪伴經驗的志工，保留距離並先確認現場狀況。':'依個別陪伴間隔、活動偏好、已確認出勤及人員工作量安排。')+(choice.matchEvidence.familiarity?' 同犬既有完成紀錄 '+choice.matchEvidence.familiarity+' 次。':' 尚無同犬完成紀錄；需先觀察，不代表從未見面。')+(choice.matchEvidence.retreat?' 近期有主動退開觀察，保留距離。':'')+(cautious?' 建議先以20分鐘安靜陪伴，依實際反應調整。':choice.minutes===30?' 採用一般30分鐘活動。':' 班別容量不足30分鐘，暫列20分鐘供人工確認。')+' 已核對該日'+(choice.shift==='am'?'上午':'下午')+'出勤及班別容量。'+(aiUsed?' Gemini 建議：'+choice.activity+'（待人工確認）':'');
    delete choice.matchEvidence;tasks.push(choice);addDate(choice);addDog(choice);addLoad(choice);last.set(d.id,num(date));staffMonth.set(choice.staffId,(staffMonth.get(choice.staffId)||0)+choice.minutes);
   }
  }
