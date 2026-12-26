@@ -2802,3 +2802,24 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
 @media(max-width:760px){#new-task-form.eb-new-task-form .eb-task-date-duration input:is([type=date],[type=number]){padding:8px}}
 /* The legacy hidden Figma background still extended beyond the mobile content. */
 .app[data-page="資料管理"] .figma-volunteer:before{content:none}
+
+/* Match the remaining person/dog pickers to the embedded schedule choices. */
+#new-task-form.eb-new-task-form .care-select summary,
+#new-task-form.eb-new-task-form .eb-task-date-duration input:is([type=date],[type=number]){
+ height:48px;min-height:48px;min-width:0;width:100%;background:var(--eb-glass-inset);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);
+ transition:background .28s,border-color .28s,box-shadow .28s
+}
+#new-task-form.eb-new-task-form .care-select[open] summary{border-color:#c99a9a;background:var(--eb-glass-overlay);box-shadow:0 0 0 2px #d9a6a42b}
+#new-task-form .care-select-current{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#new-task-form .care-select-arrow{flex:none}
+body>.care-select-options{
+ background:var(--eb-glass-overlay);backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter);
+ border:var(--eb-glass-edge);box-shadow:0 12px 30px #674c4733,inset 0 1px 1px #fff;scrollbar-width:thin;scrollbar-color:#bd9c91 transparent;
+ padding:5px;border-radius:15px;overflow:auto;overscroll-behavior:contain;
+}
+body>.care-select-options .care-select-option{gap:8px;min-height:39px;padding:8px 10px;border-radius:10px;line-height:1.3;transition:background .24s}
+body>.care-select-options .care-select-option>span:first-child{min-width:0;overflow-wrap:anywhere;text-decoration:none}
+body>.care-select-options .care-select-option.selected{background:linear-gradient(135deg,#f7e0e5,#fff6ed);color:var(--ink)}
+body>.care-select-options .care-select-option>span:last-child{flex:none;display:flex}
+body>.care-select-options .care-select-option:hover{background:#f8e7e2}
+@media(prefers-reduced-motion:reduce){#new-task-form .care-select summary,body>.care-select-options .care-select-option{transition:none}}

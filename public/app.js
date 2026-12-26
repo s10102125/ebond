@@ -1449,7 +1449,7 @@ function input(name,label,value='',type='text',attrs=''){return `<label class="f
 function optionList(arr,selected){return arr.map(o=>`<option value="${safe(o.id)}" ${o.id===selected?'selected':''}>${safe(o.name)}</option>`).join('')}
 function careSelect(name,items,selected){
  const current=items.find(x=>x.id===selected)||items[0];
- return `<details class="care-select" data-care-select><summary><span class="care-select-current">${safe(current?.name||'請選擇')}</span><span class="care-select-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><input type="hidden" name="${name}" value="${safe(current?.id||'')}"><div class="care-select-options" role="group" aria-label="${name==='dogId'?'選擇狗狗':'選擇負責人'}">${items.map(item=>`<button type="button" class="care-select-option ${item.id===current?.id?'selected':''}" data-care-option="${safe(item.id)}" aria-pressed="${item.id===current?.id}"><span>${safe(item.name)}</span><span aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span></button>`).join('')}</div></details>`;
+ return `<details class="care-select" data-care-select><summary aria-label="${name==='dogId'?'選擇狗狗':'選擇負責人'}：${safe(current?.name||'請選擇')}"><span class="care-select-current">${safe(current?.name||'請選擇')}</span><span class="care-select-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><input type="hidden" name="${name}" value="${safe(current?.id||'')}"><div class="care-select-options" role="group" aria-label="${name==='dogId'?'選擇狗狗':'選擇負責人'}">${items.map(item=>`<button type="button" class="care-select-option ${item.id===current?.id?'selected':''}" data-care-option="${safe(item.id)}" aria-pressed="${item.id===current?.id}"><span>${safe(item.name)}</span><span aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span></button>`).join('')}</div></details>`;
 }
 function legacyModalMarkup(){if(!modal)return '';let body='',head='';const t=db.tasks.find(t=>t.id===modal.id),kind=modal.kind,entity=(kind==='dogs'?db.dogs:db.staff).find(x=>x.id===modal.id);
 if(modal.type==='entity'){const isDog=kind==='dogs';head=entity?'編輯'+(isDog?'狗狗':'照護人員'):'新增'+(isDog?'狗狗':'照護人員');body=`<form id="entity-form">${isDog?`<div class="dog-photo-editor"><label class="dog-photo-picker" for="dog-photo-upload"><span class="dog-photo-preview">${entity?.photo?`<img src="${safe(entity.photo)}" alt="狗狗大頭貼">`:safe(entity?.name?.slice(0,1)||'🐶')}</span><span class="dog-photo-overlay">更換照片</span></label><div class="dog-photo-info"><input id="dog-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="description">選擇 JPG、PNG 或 WebP 圖片（最多 5 MB），照片會儲存在此瀏覽器。</p><button type="button" class="link-btn" data-action="dog-photo-remove">移除大頭貼</button></div><input type="hidden" name="photo" value="${safe(entity?.photo||'')}"></div><div id="avatar-crop-editor" class="avatar-crop-editor" hidden></div>`:``}${input('name','名字 *',entity?.name||'','text','required maxlength="30"')}<div class="two-cols">${isDog?`${input('age','年齡',entity?.age||1,'number','min="0" max="40"')}${input('daysInterval','每幾天帶出去一次',entity?.daysInterval||2,'number','min="1" max="60"')}`:''}</div>${isDog?`<div class="field dog-size-field"><span class="dog-size-label">狗狗體型</span><details class="dog-size-select"><summary aria-label="選擇狗狗體型" aria-required="true"><span class="dog-size-current">${safe(tagName('sizes',entity?.size)||'請選擇體型')}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dog-size-menu" role="group" aria-label="狗狗體型選項">${tagKeys('sizes',[entity?.size]).map(size=>`<label class="dog-size-choice"><input type="radio" name="size" value="${safe(size)}" ${entity?.size===size?'checked':''}><span>${safe(tagName("sizes",size))}</span><svg class="dog-size-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></label>`).join('')}</div></details></div><label class="field">陪伴安全限制<select name="careConstraint">${Object.entries(CareValidation.careConstraints).map(([k,v])=>`<option value="${k}" ${CareValidation.companionConstraint(entity)===k?'selected':''}>${safe(v)}</option>`).join('')}</select></label><p class="subtext">暫停或待確認會阻止建立新陪伴安排；既有任務保留供人工處理。限安靜陪伴互動須由有經驗者照護。</p>${input('lastCompanionship','最近一次陪伴日期（選填）',entity?.lastCompanionship||'','date',`max="${today}"`)}<p class="subtext">已完成的散步、陪伴、嗅聞或遊戲會列入計算，不必再手動填寫。</p><label class="field">活動習慣<textarea name="habit">${safe(entity?.habit||'')}</textarea></label>${choiceGroup('喜歡的娛樂與照護活動（可複選）','favoriteActivities',[],entity?.favoriteActivities||[])}<label class="field">情緒敏感點（選填）<textarea maxlength="200" name="sensitivity" rows="2" placeholder="例如：陌生人靠近時容易退縮">${safe(entity?.sensitivity||'')}</textarea></label><label class="field">偏好的陪伴方式（選填）<textarea maxlength="200" name="calming" rows="2" placeholder="例如：讓熟悉的照護員先坐在附近">${safe(entity?.calming||'')}</textarea></label>`:`<label class="field">能力（逗號分隔）<textarea name="ability">${safe(entity?.ability||'')}</textarea></label><label class="field">排班日（可複選）<div class="tabs">${['日','一','二','三','四','五','六'].map((x,i)=>`<label class="tiny"><input type="checkbox" name="shift" value="${i}" ${(entity?.shifts||[1,2,3,4,5]).includes(i)?'checked':''}>週${x}</label>`).join('')}</div></label>`}<div class="modal-actions"><button type="button" class="btn" data-action="close">取消</button><button class="btn primary" type="submit">儲存資料</button></div></form>`}
@@ -2439,11 +2439,12 @@ function render(){
  const old=document.querySelector('.modal-overlay');
  if(modal){
    if(!old)modalTrigger=document.activeElement;
-   if(old)old.remove();
+   if(old){window.ebCloseCareSelect?.();old.remove();}
    document.querySelector('#app').insertAdjacentHTML('beforeend',modalMarkup());
    const overlay=document.querySelector('.modal-overlay');
    if(overlay){shell.inert=true;document.body.classList.add('modal-open');overlay.querySelector('input,select,textarea,button')?.focus();if(!old&&!keyboardInput){overlay.animate([{opacity:0},{opacity:1}],{duration:200});overlay.querySelector('.modal').animate(reduceMotion.matches?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:250,easing:'cubic-bezier(0.23,1,0.32,1)'});}}
  } else if(old){
+   window.ebCloseCareSelect?.();
    const finish=()=>{old.remove();shell.inert=false;document.body.classList.remove('modal-open');if(modalTrigger?.isConnected)modalTrigger.focus();};
    if(keyboardInput||reduceMotion.matches)finish();else {old.style.pointerEvents='none';old.animate([{opacity:1},{opacity:0}],{duration:150}).finished.then(finish).catch(finish);}
  } else {shell.inert=false;document.body.classList.remove('modal-open');}
@@ -2527,7 +2528,7 @@ function setSettingsBusy(busy){settingsBusy=busy;document.querySelectorAll('#gem
 document.addEventListener('pointerdown',()=>keyboardInput=false,true);
 document.addEventListener('keydown',e=>{
  keyboardInput=true;
- if(e.key==='Tab'&&modal){const focusable=[...document.querySelectorAll('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href]')].filter(el=>el.offsetParent!==null);const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
+ if(e.key==='Tab'&&modal){const focusable=[...document.querySelectorAll('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href],.modal summary')].filter(el=>el.offsetParent!==null);const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
 },true);
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-action]');if(!el)return;
@@ -3511,33 +3512,36 @@ startAccount();
 
 // Keep dropdown lists outside the scroll-clipped modal and position them in the viewport.
 let floatingCare=null;
-function closeCareSelect(){
+function closeCareSelect(restoreFocus=false){
  if(!floatingCare)return;
  const {picker,menu}=floatingCare;
+ floatingCare=null;
  menu.remove();
+ menu.removeAttribute('style');
  picker.appendChild(menu);
  picker.open=false;
- floatingCare=null;
+ if(restoreFocus&&picker.isConnected)picker.querySelector('summary')?.focus();
 }
+window.ebCloseCareSelect=closeCareSelect;
 function placeCareSelect(){
  if(!floatingCare)return;
  const {picker,menu}=floatingCare,rect=picker.querySelector('summary').getBoundingClientRect();
- if(!rect.width||!rect.height){closeCareSelect();return;}
- const roomBelow=innerHeight-rect.bottom-14,roomAbove=rect.top-14;
- const available=Math.max(roomBelow,roomAbove);
- const height=Math.min(224,Math.max(96,available-8));
- const above=roomBelow<Math.min(210,roomAbove)&&roomAbove>roomBelow;
+ if(!picker.isConnected||!rect.width||!rect.height){closeCareSelect();return;}
+ const below=innerHeight-rect.bottom-14,above=rect.top-14;
  menu.style.position='fixed';
  menu.style.zIndex='100000';
- menu.style.width=rect.width+'px';
- menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-rect.width-8))+'px';
- menu.style.maxHeight=height+'px';
- menu.style.top=(above?Math.max(8,rect.top-height-6):rect.bottom+6)+'px';
+ menu.style.width=Math.min(rect.width,innerWidth-16)+'px';
+ menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-menu.offsetWidth-8))+'px';
+ const desired=Math.min(218,menu.scrollHeight+2);
+ const opensAbove=below<desired&&above>below;
+ menu.style.maxHeight=Math.max(0,Math.min(desired,opensAbove?above:below))+'px';
+ menu.style.top=Math.max(8,opensAbove?rect.top-menu.offsetHeight-6:rect.bottom+6)+'px';
 }
 document.addEventListener('toggle',e=>{
  const picker=e.target;
  if(!picker.matches?.('[data-care-select]'))return;
  if(!picker.open){if(floatingCare?.picker===picker)closeCareSelect();return;}
+ if(!picker.isConnected)return;
  if(floatingCare&&floatingCare.picker!==picker)closeCareSelect();
  const menu=picker.querySelector('.care-select-options');
  if(!menu)return;
@@ -3549,13 +3553,27 @@ document.addEventListener('click',e=>{
  const choice=e.target.closest('[data-care-option]');
  if(choice&&floatingCare?.menu.contains(choice)){
   const {picker,menu}=floatingCare;
-  picker.querySelector('input[type="hidden"]').value=choice.dataset.careOption;
-  picker.querySelector('.care-select-current').textContent=choice.querySelector('span').textContent;
+  const input=picker.querySelector('input[type="hidden"]'),label=choice.querySelector('span').textContent;
+  input.value=choice.dataset.careOption;
+  picker.querySelector('.care-select-current').textContent=label;
+  picker.querySelector('summary').setAttribute('aria-label',(input.name==='dogId'?'選擇狗狗':'選擇負責人')+'：'+label);
   menu.querySelectorAll('[data-care-option]').forEach(x=>{const on=x===choice;x.classList.toggle('selected',on);x.setAttribute('aria-pressed',String(on));});
-  closeCareSelect();return;
+  closeCareSelect(true);return;
  }
  if(floatingCare&&!floatingCare.picker.contains(e.target)&&!floatingCare.menu.contains(e.target))closeCareSelect();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCareSelect();});
+document.addEventListener('keydown',e=>{
+ if(!floatingCare)return;
+ const {picker,menu}=floatingCare;
+ if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeCareSelect(true);return;}
+ if(!picker.contains(e.target)&&!menu.contains(e.target))return;
+ if(e.key==='Tab'){closeCareSelect(true);return;}
+ const options=[...menu.querySelectorAll('[data-care-option]')],index=options.indexOf(document.activeElement);
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)||!options.length)return;
+ e.preventDefault();e.stopPropagation();
+ const selected=Math.max(0,options.findIndex(o=>o.classList.contains('selected')));
+ const next=e.key==='Home'?0:e.key==='End'?options.length-1:index<0?selected:(index+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;
+ options[next].focus();
+},true);
 window.addEventListener('resize',placeCareSelect);
 document.addEventListener('scroll',e=>{if(floatingCare&&!floatingCare.menu.contains(e.target))placeCareSelect();},true);
