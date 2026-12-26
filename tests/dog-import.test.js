@@ -25,3 +25,8 @@ test('large preview, capacity limits and 250-dog AI ceiling',()=>{
  const r=p('姓名,年齡,體型\n'+rows);assert.equal(r.dogs.length,1000);assert.throws(()=>imp.prepare(r,{dogs:[]},()=> 'id'),/250/);
  const small=p('姓名,年齡,體型\n犬,2,小型犬');assert.throws(()=>imp.prepare(small,{dogs:[],records:[{note:'x'.repeat(650001)}]},()=> 'id'),/容量/);
 });
+test('import handler shares application scope and module loads before app',()=>{
+ const fs=require('node:fs'),app=fs.readFileSync(require.resolve('../public/app.js'),'utf8'),html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
+ assert.ok(app.indexOf('// Import is append-only')<app.indexOf('\n})();'));
+ assert.ok(html.indexOf('/dog-import.js')<html.indexOf('/app.js'));
+});

@@ -2945,6 +2945,52 @@ function toggleNotificationPopover(button){
  const style=document.createElement('style');
  style.textContent='.bell{position:relative}.eb-review-badge{position:absolute;right:-5px;top:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#bf7768;color:white;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 7px #9b6d6340}.eb-notice-section{padding:10px 16px 15px;border-top:1px solid #f0e7e2}.eb-notice-title{display:flex;justify-content:space-between;gap:12px;font-weight:700;color:#73554e;padding:6px 0 12px}.eb-notice-title span{font-size:12px;font-weight:500;color:#a48b83}.eb-review-notice{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #f0e5df;background:#fffaf7;border-radius:14px;padding:13px 12px;margin-bottom:8px;color:#6f514a;cursor:pointer;font:inherit}.eb-review-notice:hover,.eb-review-notice:focus-visible{background:#f9eee8;border-color:#e3bdb0}.eb-review-notice span:nth-child(2){flex:1;min-width:0}.eb-review-notice strong{display:block;font-size:14px}.eb-review-notice small{display:block;margin-top:5px;font-size:12px;color:#9b8077}.eb-notice-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#d48e7b}.notification-popover-empty{margin:4px 0 8px}';
  document.head.appendChild(style);
+// Import is append-only and uses the existing version-checked Firestore save.
+document.addEventListener('click',e=>{
+ const trigger=e.target.closest('[data-dog-import]');if(!trigger)return;
+ if(!guestMode&&(!cloudAdmin||!cloudReady||cloudConflict||cloudDirty||cloudBusy)){notify('請先確認管理員權限及同步完成');return;}
+ if(document.querySelector('#eb-dog-import'))return;
+ const api=window.EbondDogImport,session=cloudSession,isGuest=guestMode;
+ const allowed=()=>session===cloudSession&&isGuest===guestMode&&(guestMode||(cloudAdmin&&cloudReady&&!cloudConflict&&!cloudDirty&&!cloudBusy));
+ const options=()=>tagKeys('sizes').filter(k=>k!=='未設定').map(k=>({key:k,label:tagName('sizes',k)}));
+ const dialog=document.createElement('dialog');dialog.id='eb-dog-import';dialog.className='eb-dog-import';dialog.setAttribute('aria-labelledby','eb-import-title');
+ dialog.innerHTML=`<header><h2 id="eb-import-title">批次匯入狗狗</h2><button type="button" class="btn" data-import-close aria-label="關閉">✕</button></header><p class="description">上傳 UTF-8 CSV 名冊，或直接貼上 Excel / Google 試算表（含標題列）。只新增，不覆蓋既有資料。</p><div class="eb-import-tools"><button type="button" class="btn" data-import-template>下載 CSV 範本</button><label class="btn eb-import-file">選擇 CSV 檔案<input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values"></label></div><label class="field">名冊內容<textarea rows="6" placeholder="貼上試算表的標題列與資料" spellcheck="false"></textarea></label><p class="tiny">必填：姓名、年齡、體型。陪伴間隔空白預設 2 天；安全限制空白列為待確認，不會自動安排陪伴。同名犬請使用唯一編號。此版本 AI 排程上限為 250 隻，並受雲端容量限制。</p><div class="eb-import-tools"><button class="btn yellow" type="button" data-import-preview>檢查與預覽</button></div><div class="eb-import-result" aria-live="polite"></div><footer><button class="btn" type="button" data-import-close>取消</button><button class="btn primary" type="button" data-import-confirm disabled>確認新增</button></footer>`;
+ document.body.append(dialog);dialog.showModal();
+ let verified=null,busy=false;const area=dialog.querySelector('textarea'),out=dialog.querySelector('.eb-import-result'),confirm=dialog.querySelector('[data-import-confirm]');
+ const invalidate=()=>{verified=null;confirm.disabled=true;confirm.textContent='確認新增';out.innerHTML='';};
+ const error=message=>{invalidate();out.innerHTML='<p class="eb-import-error" role="alert">'+safe(message)+'</p>';};
+ dialog.addEventListener('close',()=>{dialog.remove();trigger.focus();});
+ dialog.addEventListener('cancel',ev=>{if(busy)ev.preventDefault();});
+ area.addEventListener('input',invalidate);
+ dialog.querySelector('input[type=file]').addEventListener('change',async ev=>{
+  const file=ev.target.files[0];if(!file)return;invalidate();
+  if(file.size>1024*1024){error('檔案超過 1 MB');return;}
+  try{area.value=await file.text();invalidate();}catch{error('無法讀取檔案');}
+ });
+ dialog.addEventListener('click',async ev=>{
+  if(ev.target.closest('[data-import-close]')){if(!busy)dialog.close();return;}
+  if(ev.target.closest('[data-import-template]')){const url=URL.createObjectURL(new Blob([api.template],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='一伴一伴_犬隻匯入範本.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+  if(ev.target.closest('[data-import-preview]')){
+   invalidate();if(!allowed())return error('權限或同步狀態已變更，請重新開啟');
+   try{
+    const r=api.preview(area.value,db.dogs,options(),CareValidation.careConstraints);
+    out.innerHTML=`<div class="eb-import-counts"><span><strong>${r.dogs.length}</strong> 待新增</span><span><strong>${r.duplicates.length}</strong> 重複略過</span><span><strong>${r.errors.length}</strong> 格式錯誤</span></div>${r.errors.concat(r.duplicates).length?`<ul class="eb-import-issues">${r.errors.concat(r.duplicates).map(x=>`<li>第 ${x.line} 筆：${safe(x.reason)}</li>`).join('')}</ul>`:''}${r.dogs.length?`<div class="eb-import-table"><table><thead><tr><th>姓名</th><th>年齡</th><th>體型</th><th>安全限制</th></tr></thead><tbody>${r.dogs.slice(0,15).map(d=>`<tr><td>${safe(d.name)}</td><td>${d.age} 歲</td><td>${safe(tagName('sizes',d.size))}</td><td>${safe(CareValidation.careConstraints[d.careConstraint])}</td></tr>`).join('')}</tbody></table></div>${r.dogs.length>15?'<p class="tiny">顯示前 15 筆預覽</p>':''}`:''}`;
+    try{api.prepare(r,db,id);verified={text:area.value,signature:JSON.stringify(r),revision:cloudRevision};confirm.textContent='確認新增 '+r.dogs.length+' 隻';confirm.disabled=false;}catch(err){out.insertAdjacentHTML('beforeend','<p class="eb-import-error" role="alert">'+safe(err.message)+'</p>');}
+   }catch(err){error(err.message);}return;
+  }
+  if(!ev.target.closest('[data-import-confirm]')||busy||!verified)return;
+  if(!allowed()||verified.text!==area.value||verified.revision!==cloudRevision)return error('資料或權限已變更，請重新預覽');
+  try{
+   const r=api.preview(area.value,db.dogs,options(),CareValidation.careConstraints);
+   if(JSON.stringify(r)!==verified.signature)return error('資料已變更，請重新預覽');
+   const dogs=api.prepare(r,db,id);busy=true;dialog.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=true);
+   db.dogs=dogs;db.demo=false;aiDraft=null;save();await cloudPending;
+   if(session!==cloudSession||isGuest!==guestMode){dialog.close();return;}
+   dialog.close();render();notify(cloudConflict?'雲端未同步，請匯出備份並重新整理':'已新增 '+r.dogs.length+' 隻狗狗'+(guestMode?'（訪客模式）':''));
+  }catch(err){busy=false;dialog.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=false);error(err.message);}
+ });
+},true);
+
 })();
 
 document.addEventListener('click',e=>{
@@ -3584,48 +3630,3 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('resize',placeCareSelect);
 document.addEventListener('scroll',e=>{if(floatingCare&&!floatingCare.menu.contains(e.target))placeCareSelect();},true);
 
-// Import is append-only and uses the existing version-checked Firestore save.
-document.addEventListener('click',e=>{
- const trigger=e.target.closest('[data-dog-import]');if(!trigger)return;
- if(!guestMode&&(!cloudAdmin||!cloudReady||cloudConflict||cloudDirty||cloudBusy)){notify('請先確認管理員權限及同步完成');return;}
- if(document.querySelector('#eb-dog-import'))return;
- const api=window.EbondDogImport,session=cloudSession,isGuest=guestMode;
- const allowed=()=>session===cloudSession&&isGuest===guestMode&&(guestMode||(cloudAdmin&&cloudReady&&!cloudConflict&&!cloudDirty&&!cloudBusy));
- const options=()=>tagKeys('sizes').filter(k=>k!=='未設定').map(k=>({key:k,label:tagName('sizes',k)}));
- const dialog=document.createElement('dialog');dialog.id='eb-dog-import';dialog.className='eb-dog-import';dialog.setAttribute('aria-labelledby','eb-import-title');
- dialog.innerHTML=`<header><h2 id="eb-import-title">批次匯入狗狗</h2><button type="button" class="btn" data-import-close aria-label="關閉">✕</button></header><p class="description">上傳 UTF-8 CSV 名冊，或直接貼上 Excel / Google 試算表（含標題列）。只新增，不覆蓋既有資料。</p><div class="eb-import-tools"><button type="button" class="btn" data-import-template>下載 CSV 範本</button><label class="btn eb-import-file">選擇 CSV 檔案<input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values"></label></div><label class="field">名冊內容<textarea rows="6" placeholder="貼上試算表的標題列與資料" spellcheck="false"></textarea></label><p class="tiny">必填：姓名、年齡、體型。陪伴間隔空白預設 2 天；安全限制空白列為待確認，不會自動安排陪伴。同名犬請使用唯一編號。此版本 AI 排程上限為 250 隻，並受雲端容量限制。</p><div class="eb-import-tools"><button class="btn yellow" type="button" data-import-preview>檢查與預覽</button></div><div class="eb-import-result" aria-live="polite"></div><footer><button class="btn" type="button" data-import-close>取消</button><button class="btn primary" type="button" data-import-confirm disabled>確認新增</button></footer>`;
- document.body.append(dialog);dialog.showModal();
- let verified=null,busy=false;const area=dialog.querySelector('textarea'),out=dialog.querySelector('.eb-import-result'),confirm=dialog.querySelector('[data-import-confirm]');
- const invalidate=()=>{verified=null;confirm.disabled=true;confirm.textContent='確認新增';out.innerHTML='';};
- const error=message=>{invalidate();out.innerHTML='<p class="eb-import-error" role="alert">'+safe(message)+'</p>';};
- dialog.addEventListener('close',()=>{dialog.remove();trigger.focus();});
- dialog.addEventListener('cancel',ev=>{if(busy)ev.preventDefault();});
- area.addEventListener('input',invalidate);
- dialog.querySelector('input[type=file]').addEventListener('change',async ev=>{
-  const file=ev.target.files[0];if(!file)return;invalidate();
-  if(file.size>1024*1024){error('檔案超過 1 MB');return;}
-  try{area.value=await file.text();invalidate();}catch{error('無法讀取檔案');}
- });
- dialog.addEventListener('click',async ev=>{
-  if(ev.target.closest('[data-import-close]')){if(!busy)dialog.close();return;}
-  if(ev.target.closest('[data-import-template]')){const url=URL.createObjectURL(new Blob([api.template],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='一伴一伴_犬隻匯入範本.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
-  if(ev.target.closest('[data-import-preview]')){
-   invalidate();if(!allowed())return error('權限或同步狀態已變更，請重新開啟');
-   try{
-    const r=api.preview(area.value,db.dogs,options(),CareValidation.careConstraints);
-    out.innerHTML=`<div class="eb-import-counts"><span><strong>${r.dogs.length}</strong> 待新增</span><span><strong>${r.duplicates.length}</strong> 重複略過</span><span><strong>${r.errors.length}</strong> 格式錯誤</span></div>${r.errors.concat(r.duplicates).length?`<ul class="eb-import-issues">${r.errors.concat(r.duplicates).map(x=>`<li>第 ${x.line} 筆：${safe(x.reason)}</li>`).join('')}</ul>`:''}${r.dogs.length?`<div class="eb-import-table"><table><thead><tr><th>姓名</th><th>年齡</th><th>體型</th><th>安全限制</th></tr></thead><tbody>${r.dogs.slice(0,15).map(d=>`<tr><td>${safe(d.name)}</td><td>${d.age} 歲</td><td>${safe(tagName('sizes',d.size))}</td><td>${safe(CareValidation.careConstraints[d.careConstraint])}</td></tr>`).join('')}</tbody></table></div>${r.dogs.length>15?'<p class="tiny">顯示前 15 筆預覽</p>':''}`:''}`;
-    try{api.prepare(r,db,id);verified={text:area.value,signature:JSON.stringify(r),revision:cloudRevision};confirm.textContent='確認新增 '+r.dogs.length+' 隻';confirm.disabled=false;}catch(err){out.insertAdjacentHTML('beforeend','<p class="eb-import-error" role="alert">'+safe(err.message)+'</p>');}
-   }catch(err){error(err.message);}return;
-  }
-  if(!ev.target.closest('[data-import-confirm]')||busy||!verified)return;
-  if(!allowed()||verified.text!==area.value||verified.revision!==cloudRevision)return error('資料或權限已變更，請重新預覽');
-  try{
-   const r=api.preview(area.value,db.dogs,options(),CareValidation.careConstraints);
-   if(JSON.stringify(r)!==verified.signature)return error('資料已變更，請重新預覽');
-   const dogs=api.prepare(r,db,id);busy=true;dialog.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=true);
-   db.dogs=dogs;db.demo=false;aiDraft=null;save();await cloudPending;
-   if(session!==cloudSession||isGuest!==guestMode){dialog.close();return;}
-   dialog.close();render();notify(cloudConflict?'雲端未同步，請匯出備份並重新整理':'已新增 '+r.dogs.length+' 隻狗狗'+(guestMode?'（訪客模式）':''));
-  }catch(err){busy=false;dialog.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=false);error(err.message);}
- });
-},true);
