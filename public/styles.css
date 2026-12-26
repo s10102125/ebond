@@ -2902,11 +2902,25 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
 :root{--eb-accent-rose:#96596b;--eb-accent-gold:linear-gradient(145deg,#f8e4a7,#ecc65e);--eb-accent-blush:linear-gradient(145deg,#f6d4dfdb,#f9e7dfc7);--eb-accent-sage:#4e725a}
 .app[data-page] .content .btn.yellow:not(:disabled),.eb-dog-import .btn.yellow:not(:disabled){background:var(--eb-accent-gold);color:#573e26;border-color:#fff9;box-shadow:inset 0 1px 1px #fff9,0 4px 11px #a88a4130}
 .app[data-page]>.sidebar .nav-btn.active{background:var(--eb-accent-blush);color:#784253}
-.app[data-page="首頁"] .content .grid-summary>.metric:first-child{background:linear-gradient(145deg,#ffeab36e,#fff8e88c)}
-.app[data-page="首頁"] .content .grid-summary>.metric:first-child .metric-num{color:#80572c}
+/* One continuous glass surface, not a highlighted tile wedged into the overview. */
+.app[data-page="首頁"] .content .grid-summary{background:var(--eb-glass-surface)}
+.app[data-page="首頁"] .content .grid-summary>.metric{background:transparent}
+.app[data-page="首頁"] .content .grid-summary>button.metric:hover{background:rgba(255,255,255,.38)}
+.app[data-page="首頁"] .grid-summary>.metric{--metric-accent:#a16b56}
+.app[data-page="首頁"] .grid-summary>.metric:nth-child(2){--metric-accent:#9b6476}
+.app[data-page="首頁"] .grid-summary>.metric:nth-child(3){--metric-accent:#57765c}
+.app[data-page="首頁"] .grid-summary>.metric:nth-child(4){--metric-accent:#977047}
+.app[data-page="首頁"] .grid-summary .metric-title{display:flex;align-items:flex-start;gap:7px;line-height:1.45}
+.app[data-page="首頁"] .grid-summary .metric-title::before{content:"";width:6px;height:6px;margin-top:.48em;flex:0 0 6px;border-radius:50%;background:var(--metric-accent)}
+.app[data-page="首頁"] .grid-summary .metric-num{color:#563e38}
+.app[data-page="首頁"] .grid-summary .metric .segments span,.app[data-page="首頁"] .grid-summary .metric .progress{background:rgba(103,76,71,.11)}
+.app[data-page="首頁"] .grid-summary .metric .segments .done,.app[data-page="首頁"] .grid-summary .metric .progress>span{background:#678669}
+.app[data-page="首頁"] .grid-summary .metric .segments .progress{background:#bd9873}
+@media(hover:none){.app[data-page="首頁"] .content .grid-summary>button.metric:hover{background:transparent}}
 .app[data-page="首頁"] .bond-home-count[data-has-attention="true"]{background:#f2c5d3;color:#77394b;border-radius:99px;padding:6px 10px;font-weight:700}
-.app[data-page="首頁"] .content .bond-side:has([data-has-attention="true"]){background:linear-gradient(145deg,#f9dce391,#fff7e6b5);border-color:#fff}
-.app[data-page="統計資料"] .eb-stats-kpi:first-child{background:linear-gradient(145deg,#f8e4a79e,#fff9e7b5)}
+/* Attention remains visible in its badge; KPI cards use matching neutral glass. */
+.app[data-page="首頁"] .content .bond-side:has([data-has-attention="true"]){background:var(--eb-glass-surface);border-color:#fff}
+.app[data-page="統計資料"] .content .eb-stats-kpi{background:var(--eb-glass-surface)}
 .app[data-page="統計資料"] .eb-stats-kpi:first-child>strong{color:#785126}
 .app[data-page="統計資料"] .eb-stats-kpi:nth-child(2)>strong{color:var(--eb-accent-sage)}
 .app[data-page="統計資料"] .eb-stats-kpi:nth-child(4)>strong{color:var(--eb-accent-rose)}
