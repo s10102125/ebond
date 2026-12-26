@@ -1046,9 +1046,17 @@ function records(){
  .cr-panel .cr-task-row .cr-actions .small-btn{background:var(--eb-glass-inset);color:#784653;border:1px solid #c9a2aa;box-shadow:var(--eb-glass-small-shadow);min-height:44px;padding:9px 14px;border-radius:12px;font-size:14px;font-weight:650;white-space:nowrap}
  .cr-panel .cr-task-row .cr-actions .small-btn:hover{background:var(--eb-glass-overlay)}
  .cr-panel .cr-task-row .cr-actions .link-btn{min-height:44px;padding:6px 3px;color:#785e55;white-space:nowrap}
- @media(min-width:1101px){.cr-panel .cr-task-row .dog-info .subtext{font-size:12px}}
- @media(max-width:1100px){.cr-panel .cr-task-row{grid-template-columns:minmax(0,1fr) auto;gap:9px 12px}.cr-task-row .dog-info{grid-column:1}.cr-task-row .cr-owner{grid-column:2;text-align:right}.cr-task-row .cr-task-status{grid-column:1;grid-row:2}.cr-task-row .cr-actions{grid-column:2;grid-row:2}.cr-task-row .cr-note{grid-column:1/-1;grid-row:3}.cr-task-row .cr-plan-note{gap:1px}.cr-panel .cr-plan-detail>summary{min-height:40px;padding:9px 0}}
- @media(max-width:480px){.cr-panel .cr-task-row{padding:13px 0;gap:6px}.cr-panel .cr-task-row .cr-actions .small-btn{padding:7px 10px;font-size:13px}.cr-panel .cr-task-row .cr-actions .link-btn{font-size:12px}.cr-task-row .cr-owner{font-size:12px}.cr-task-row .dog-info strong{font-size:15px}}
+ @media(min-width:1101px){
+   /* Reserve the same status/action tracks even when a completed task has no postpone action. */
+   .cr-panel .cr-task-row{grid-template-columns:minmax(150px,1.1fr) minmax(100px,.72fr) minmax(0,1.65fr) 78px 157px}
+   .cr-panel .cr-task-row .cr-task-status{justify-self:start}
+   .cr-panel .cr-task-row .cr-actions{display:grid;grid-template-columns:108px 40px;gap:9px;justify-content:start}
+   .cr-panel .cr-task-row .cr-actions .small-btn{width:100%;min-width:0;box-sizing:border-box;text-align:center}
+   .cr-panel .cr-task-row .cr-actions .link-btn{text-align:center}
+   .cr-panel .cr-task-row .dog-info .subtext{font-size:12px}
+ }
+ @media(max-width:1100px){.cr-panel .cr-task-row{grid-template-columns:minmax(0,1fr) 130px;gap:9px 12px}.cr-panel .cr-task-row .cr-actions{display:grid;grid-template-columns:88px 33px;gap:9px;justify-content:start}.cr-panel .cr-task-row .cr-actions .small-btn{width:100%;min-width:0;box-sizing:border-box;text-align:center}.cr-task-row .dog-info{grid-column:1}.cr-task-row .cr-owner{grid-column:2;text-align:right}.cr-task-row .cr-task-status{grid-column:1;grid-row:2}.cr-task-row .cr-actions{grid-column:2;grid-row:2}.cr-task-row .cr-note{grid-column:1/-1;grid-row:3}.cr-task-row .cr-plan-note{gap:1px}.cr-panel .cr-plan-detail>summary{min-height:40px;padding:9px 0}}
+ @media(max-width:480px){.cr-panel .cr-task-row{grid-template-columns:minmax(0,1fr) 116px;padding:13px 0;gap:6px}.cr-panel .cr-task-row .cr-actions{grid-template-columns:76px 31px;gap:9px}.cr-panel .cr-task-row .cr-actions .small-btn{padding:7px 10px;font-size:13px}.cr-panel .cr-task-row .cr-actions .link-btn{font-size:12px}.cr-task-row .cr-owner{font-size:12px}.cr-task-row .dog-info strong{font-size:15px}}
 
  @media(max-width:1100px){.cr-row{grid-template-columns:1fr auto;gap:10px}.cr-note:not(:empty){grid-column:1/-1}.cr-note:empty{display:none}.cr-row .badge-status{justify-self:start}.cr-tabs{gap:12px;font-size:14px}.cr-actions{justify-content:end}}
  </style>
