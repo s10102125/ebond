@@ -834,7 +834,7 @@ function bondPanel(taskHtml=""){
  .bond-side .bond-more-list{display:flex;flex-direction:column;gap:4px}
  @media(max-width:900px){.bond [data-bond-body] button{white-space:normal;height:auto;min-height:42px}.bond .home-grid .bond-side{min-height:0}.bond-selected{margin-top:0}}
  </style>
- <div class="home-grid">${taskHtml}<aside class="side-stack"><section class="glass side-card bond-side"><div class="bond-home-heading"><h2>需要多一點關心</h2><span class="bond-home-count">${welfare.attention?'需關注 '+welfare.attention+' 隻':'目前無關注提醒'}</span></div>
+ <div class="home-grid">${taskHtml}<aside class="side-stack"><section class="glass side-card bond-side"><div class="bond-home-heading"><h2>需要多一點關心</h2><span class="bond-home-count" data-has-attention="${welfare.attention>0}">${welfare.attention?'需關注 '+welfare.attention+' 隻':'目前無關注提醒'}</span></div>
  <div class="bond-list" role="group" aria-label="全所犬隻，優先列出需關注的狗狗">${dogs.slice(0,3).map(row).join('')}${rest.length?`<details class="bond-more" ${rest.some(d=>d.id===selected.id)?'open':''}><summary>查看其餘犬隻（${rest.length}）</summary><div class="bond-more-list">${rest.map(row).join('')}</div></details>`:''}</div>
  <div class="line"></div><div class="eb-bond-quick"><button type="button" class="small-btn" data-bond-open>查看 AI 陪伴洞察</button><button class="link-btn mini-link" data-action="goto" data-value="一週照護排程">前往陪伴排程 →</button></div></section></aside></div>
  <details class="glass panel bond-selected" id="home-bond-detail"><summary>陪伴洞察 <span data-bond-selected-name>${safe(selected.name)}</span></summary><div data-bond-body aria-live="polite">${bondBody(selected)}</div></details></div>`;
@@ -950,7 +950,7 @@ function legacyManager(){
  const matches=(d,size)=>size==='全部'||(size==='未設定'?unknown(d):d.size===size);
  const actualDates=new Map();for(const row of window.EbondCareStats.completedActivities(db.tasks,db.records,today)){if(row.verified&&window.EbondCarePriority.isCompanionship(row.activity)&&(!actualDates.has(row.dogId)||actualDates.get(row.dogId)<row.date))actualDates.set(row.dogId,row.date);}
  const items=db.dogs.filter(x=>matches(x,dogSizeFilter)&&[x.name,x.habit,x.sensitivity,x.calming,...(x.favoriteActivities||[]).map(k=>tagName('activity',k))].join(' ').toLowerCase().includes(search.toLowerCase()));
- return `<section class="dog-management-page">${title('狗狗資料管理','')}${managementTabs()}<div class="glass panel dog-management-panel"><div class="toolbar dog-management-toolbar"><div class="tabs dog-size-tabs" data-slide-tabs="dog-size">${sizes.map(size=>tabButton(`${safe(size==='未設定'?'體型待補':tagName('sizes',size))} (${db.dogs.filter(d=>matches(d,size)).length})`,'dog-size-filter',size,dogSizeFilter===size)).join('')}</div>${(cloudAdmin||guestMode)?button('＋ 新增狗狗','add-entity','btn yellow'):''}</div><div class="toolbar"><input class="search" style="max-width:350px" id="search" aria-label="搜尋狗狗" placeholder="搜尋狗狗姓名、習慣或活動標籤" value="${safe(search)}"></div><div class="list-cards">${items.map(d=>{
+ return `<section class="dog-management-page">${title('狗狗資料管理','')}${managementTabs()}<div class="glass panel dog-management-panel"><div class="toolbar dog-management-toolbar"><div class="tabs dog-size-tabs" data-slide-tabs="dog-size">${sizes.map(size=>tabButton(`${safe(size==='未設定'?'體型待補':tagName('sizes',size))} (${db.dogs.filter(d=>matches(d,size)).length})`,'dog-size-filter',size,dogSizeFilter===size)).join('')}</div>${(cloudAdmin||guestMode)?`<div class="eb-dog-add-actions"><button type="button" class="btn" data-dog-import>批次匯入</button>${button('＋ 新增狗狗','add-entity','btn yellow')}</div>`:''}</div><div class="toolbar"><input class="search" style="max-width:350px" id="search" aria-label="搜尋狗狗" placeholder="搜尋狗狗姓名、習慣或活動標籤" value="${safe(search)}"></div><div class="list-cards">${items.map(d=>{
  const r=review.get(d.id)||{},actual=actualDates.get(d.id),c=CareValidation.companionConstraint(d),hold=CareValidation.companionHold(d);
  return `<div class="glass entity-card eb-dog-profile">${iconDog(d)}<div class="eb-dog-profile-info"><div class="eb-dog-profile-title"><h3>${safe(d.name)}</h3><span class="eb-dog-safety ${hold?'held':''}">${safe(CareValidation.careConstraints[c])}</span></div><p>${safe(d.age)} 歲 · ${safe(unknown(d)?'體型待補':tagName('sizes',d.size))} · 每 ${safe(d.daysInterval)} 天陪伴</p><p class="eb-dog-last"><strong>最近實際陪伴</strong> ${safe(actual||'尚無確認紀錄')}${r.lastCare&&r.lastCare!==actual?'<small> · 手動登記 '+safe(r.lastCare)+'</small>':''}</p>${d.habit?`<p>${safe(d.habit)}</p>`:''}${(d.favoriteActivities||[]).map(k=>tagPill('activity',k)).join('')}${d.sensitivity||d.calming?`<details class="eb-dog-profile-detail"><summary>陪伴注意事項</summary>${d.sensitivity?`<p>敏感點：${safe(d.sensitivity)}</p>`:''}${d.calming?`<p>偏好方式：${safe(d.calming)}</p>`:''}</details>`:''}<div class="entity-actions"><button type="button" class="small-btn eb-dog-insight" data-stats-insight="${safe(d.id)}">陪伴洞察</button>${(cloudAdmin||guestMode)?`<button class="small-btn" data-action="edit-entity" data-kind="dogs" data-id="${safe(d.id)}">編輯資料</button><button class="link-btn danger" data-action="delete-entity" data-kind="dogs" data-id="${safe(d.id)}">刪除</button>`:''}</div></div></div>`;
  }).join('')||'<div class="empty">沒有符合條件的狗狗。</div>'}</div></div></section>`;
@@ -1873,10 +1873,10 @@ document.addEventListener('submit',e=>{
  e.preventDefault();e.stopImmediatePropagation();
  if(!guestMode&&(!cloudAdmin||!cloudReady)){notify('僅已連線的管理員可以邀請');return;}
  const f=new FormData(e.target),email=String(f.get('email')||'').trim(),role=f.get('role');
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!['admin','member'].includes(role)){notify('請確認電子郵件與權限');return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!['admin','member'].includes(role)){notify('請確認電子郵件與權限');return;}
  if(guestMode){guestRequests.push({id:id(),name:email,role});render();notify('已建立測試邀請');return;}
  const label=role==='admin'?'管理員':'照護人員';
- const body='您好，邀請您加入 E-BOND 一伴一伴團隊，預定身分：'+label+'。\\n請使用此電子郵件登入 '+location.origin+' 並提交加入申請，待管理員核准。';
+ const body='您好，邀請您加入 E-BOND 一伴一伴團隊，預定身分：'+label+'。\n請使用此電子郵件登入 '+location.origin+' 並提交加入申請，待管理員核准。';
  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('E-BOND 團隊邀請')+'&body='+encodeURIComponent(body);
  notify('已開啟郵件草稿，請在郵件程式中寄出');
 },true);
@@ -1908,13 +1908,13 @@ function profile(){
  const top=`${title('帳號與設定','')}<nav class="profile-settings-navigation" aria-label="帳號與設定分頁"><div class="management-tabs" data-slide-tabs="profile-section">${settingsTabs.map(x=>tabButton(x,'profile-tab',x,profileTab===x)).join('')}</div></nav>`
  if(cloudReady&&!guestMode&&profileTab==='陪伴分析')return top+bondSettings();
  if(guestMode&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))return top+guestApiMarkup();
- if(guestMode&&profileTab==='團隊管理')return top+guestTeamMarkup();
+ if(guestMode&&profileTab==='團隊管理')return top+'<div class="eb-settings-stack">'+guestTeamMarkup()+'</div>';
  if(cloudAdmin&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定'))return top+geminiSettings()+weatherSettingsMarkup();
  if(profileTab==='團隊管理'&&cloudAdmin)return top+`
 <style>
-.eb-team{display:grid;gap:24px;max-width:1120px;margin:0 auto}
+.eb-team{display:grid;gap:24px;min-width:0;width:100%;margin:0}
 .eb-team *{box-sizing:border-box}
-.eb-team .eb-surface{background:rgba(255,255,255,.84);border:1px solid #f0e8e4;border-radius:22px;padding:clamp(20px,3vw,32px);box-shadow:0 10px 30px rgba(103,75,65,.055)}
+.eb-team .eb-surface{min-width:0;margin:0;padding:clamp(20px,3vw,32px)}
 .eb-team .eb-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:24px}
 .eb-team h2{font-size:21px;margin:0 0 7px;color:#684c46}
 .eb-team .eb-muted{font-size:13px;color:#978681;line-height:1.7;margin:0}
@@ -1931,7 +1931,7 @@ function profile(){
 .eb-team .eb-member .eb-role-options{width:auto;justify-content:flex-end}
 .eb-team .eb-primary{border:0;border-radius:12px;padding:13px 25px;background:#f4d783;color:#6a4e31;font-weight:700;cursor:pointer;justify-self:start}
 .eb-team .eb-member-list{display:grid;gap:12px}
-.eb-team .eb-member{border:1px solid #efe7e2;background:#fff;border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}
+.eb-team .eb-member{border:var(--eb-glass-edge);background:var(--eb-glass-inset);border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}
 .eb-team .eb-identity{display:flex;align-items:center;gap:13px;min-width:0}
 .eb-team .eb-avatar{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;background:#f7e5df;color:#a77569;font-weight:700}
 .eb-team .eb-name{font-weight:700;color:#634d47}
@@ -1943,7 +1943,7 @@ function profile(){
 @media(max-width:720px){.eb-team .eb-two{grid-template-columns:1fr}.eb-team .eb-member{grid-template-columns:1fr}.eb-team .eb-member .eb-role-options{padding-left:0}.eb-team .eb-heading{flex-wrap:wrap}.eb-team .eb-primary{width:100%}}
 .eb-team .eb-member-controls{display:flex;align-items:center;gap:10px;justify-content:flex-end}.eb-team .eb-member-dropdown{min-width:145px}.eb-team .eb-member-save[hidden]{display:none!important}.eb-team .eb-member-save{height:40px;min-width:74px;padding:0 17px;border:0;border-radius:12px;background:#f3d780;color:#684f39;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .15s,background .15s}.eb-team .eb-member-save:hover:not(:disabled){background:#ecc96b}.eb-team .eb-member-save:disabled{background:#f4efeb;color:#b8aaa3;cursor:default;box-shadow:none}.eb-team .eb-member-save:focus-visible{outline:2px solid #ad826e;outline-offset:2px}@media(max-width:720px){.eb-team .eb-member-controls{justify-content:flex-start;flex-wrap:wrap}}
 .eb-team .eb-review-list{display:grid;gap:14px}
-.eb-team .eb-review-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 24px;border:1px solid #f0e6e1;border-radius:20px;background:linear-gradient(115deg,#fff 70%,#fffaf6);transition:border-color .2s,box-shadow .2s}
+.eb-team .eb-review-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 24px;border:var(--eb-glass-edge);border-radius:16px;background:var(--eb-glass-inset);transition:border-color .2s,box-shadow .2s}
 .eb-team .eb-review-card:hover{border-color:#e8d1c7;box-shadow:0 7px 20px #7953480b}
 .eb-team .eb-review-person{display:flex;align-items:center;gap:15px;min-width:0}
 .eb-team .eb-review-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;background:#f7e7e0;color:#986d62;display:grid;place-items:center;font-size:19px;font-weight:700}
@@ -1959,12 +1959,12 @@ function profile(){
 .eb-team .eb-review-choice label:has(input:checked){background:#fff!important;color:#6b4e46!important;box-shadow:0 1px 6px #79544819}
 .eb-team .eb-review-choice label:has(input:focus-visible){outline:2px solid #bd8e7e!important;outline-offset:2px!important}
 .eb-team .eb-role-dropdown{position:relative;min-width:146px}
-.eb-team .eb-role-trigger{width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 14px 0 16px;background:#fff;border:1px solid #e7d9d1;border-radius:13px;color:#70544d;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.eb-team .eb-role-trigger{width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 14px 0 16px;background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:13px;color:#70544d;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .eb-team .eb-role-trigger:hover,.eb-team .eb-role-trigger[aria-expanded=true]{border-color:#cfaa9d;box-shadow:0 3px 12px #84625612}
 .eb-team .eb-role-trigger:focus-visible{outline:2px solid #b98b7b;outline-offset:2px}
 .eb-team .eb-role-chevron{flex-shrink:0;transition:transform .18s;color:#ab8275}
 .eb-team .eb-role-trigger[aria-expanded=true] .eb-role-chevron{transform:rotate(180deg)}
-.eb-team .eb-role-menu{position:absolute;z-index:50;top:calc(100% + 7px);left:0;right:0;padding:6px;background:#fffefa;border:1px solid #ebded7;border-radius:13px;box-shadow:0 12px 28px #604a4024}
+.eb-team .eb-role-menu{position:absolute;z-index:50;top:calc(100% + 7px);left:0;right:0;padding:6px;background:var(--eb-glass-overlay);border:var(--eb-glass-edge);backdrop-filter:var(--eb-glass-filter);border-radius:13px;box-shadow:0 12px 28px #604a4024}
 .eb-team .eb-role-menu[hidden]{display:none!important}
 .eb-team .eb-role-menu button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#745d54;font-size:13px;cursor:pointer}
 .eb-team .eb-role-menu button:hover,.eb-team .eb-role-menu button:focus-visible{background:#fbf0e9;outline:none}
@@ -1975,7 +1975,7 @@ function profile(){
 </style>
 <div class="eb-team">
  ${invitationMarkup()}
- <section class="eb-surface">
+ <section class="glass panel eb-surface">
   <div class="eb-heading"><div><h2>待審核申請</h2></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="eb-count">${cloudApplications.length} 筆待審核</span><button type="button" class="eb-review-reload" data-action="volunteer-reload" aria-label="重新整理待審核申請" title="重新整理待審核申請"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6.1"/><path d="M20 4v7h-7"/></svg></button></div></div>
   ${applicationLoadError?`<p role="alert" style="color:#a33b35;margin:0 0 16px;overflow-wrap:anywhere">${safe(applicationLoadError)}</p>`:''}
   <div class="eb-review-list">${cloudApplications.map(p=>`<article class="eb-review-card">
@@ -1983,12 +1983,12 @@ function profile(){
    <div class="eb-review-actions"><div class="eb-role-dropdown" data-review-dropdown="${safe(p.uid)}"><input type="hidden" data-review-role="${safe(p.uid)}" value="member"><button type="button" class="eb-role-trigger" data-action="review-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(p.name)} 的權限"><span class="eb-role-value">一般成員</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="true" data-action="review-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="false" data-action="review-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-primary eb-review-approve" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div>
   </article>`).join('')||'<div class="eb-review-empty">目前沒有待審核的照護人員申請</div>'}</div>
  </section>
- <section class="eb-surface">
+ <section class="glass panel eb-surface">
   <div class="eb-heading"><div><h2>團隊成員</h2></div><span class="eb-count">${cloudMembers.filter(m=>m.active===true).length} 位成員</span></div>
   <div class="eb-member-list">${cloudMembers.filter(m=>m.active===true).map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定照護人員';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結照護人員資料':'尚未連結照護人員資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-member-controls"><div class="eb-role-dropdown eb-member-dropdown" data-member-dropdown="${safe(m.uid)}"><input type="hidden" data-member-role="${safe(m.uid)}" value="${safe(m.role)}"><button type="button" class="eb-role-trigger" data-action="member-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(name)} 的帳號權限"><span class="eb-role-value">${m.role==='admin'?'管理員':'一般成員'}</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="${m.role==='member'}" data-action="member-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="${m.role==='admin'}" data-action="member-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-member-save" data-action="member-role-save" data-id="${safe(m.uid)}" hidden>儲存</button>${m.uid!==cloud?.uid?`<button type="button" class="eb-member-remove" data-action="member-remove" data-id="${safe(m.uid)}" aria-label="移除 ${safe(name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>移除</button>`:'<span class="eb-member-self">本人</span>'}</div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
  </section>
 </div>`;
- if(cloudAdmin&&profileTab==='資料備份')return top+driveMarkup()+testSeedPanel()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、照護人員、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div>`;
+ if(cloudAdmin&&profileTab==='資料備份')return top+'<div class="eb-settings-stack">'+driveMarkup()+testSeedPanel()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、照護人員、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div></div>`;
  return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2></div>${button('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><div><small>使用帳號</small><p>${safe(db.user.email)}</p></div>${cloudAdmin?`<div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div>`:''}<div class="account-delete-section"><small>註銷帳號</small><p class="tiny muted">刪除帳號後將無法復原，請確認後再操作。</p><button type="button" class="btn account-delete-button" data-action="account-delete">註銷我的帳號</button></div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details>`;
 }
 function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini API 設定</h2><p class="description">設定全站共用的 Gemini，僅管理員可以使用 AI 自動排程。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?'讀取設定中…':apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" value="${apiSettings.configured?MASKED_API_KEY:''}" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；輸入新金鑰以更新':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.7-flash"><option value="gemini-3.5-flash"><option value="gemini-3.5-flash-lite"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'輸入框中的圓點僅代表金鑰已設定，不會顯示真正的金鑰。從此頁儲存的金鑰可能在 Render 重新部署後消失；請在 Render 設定 GEMINI_API_KEY 才能跨部署保留。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與照護人員可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
@@ -3583,3 +3583,49 @@ document.addEventListener('keydown',e=>{
 },true);
 window.addEventListener('resize',placeCareSelect);
 document.addEventListener('scroll',e=>{if(floatingCare&&!floatingCare.menu.contains(e.target))placeCareSelect();},true);
+
+// Import is append-only and uses the existing version-checked Firestore save.
+document.addEventListener('click',e=>{
+ const trigger=e.target.closest('[data-dog-import]');if(!trigger)return;
+ if(!guestMode&&(!cloudAdmin||!cloudReady||cloudConflict||cloudDirty||cloudBusy)){notify('請先確認管理員權限及同步完成');return;}
+ if(document.querySelector('#eb-dog-import'))return;
+ const api=window.EbondDogImport,session=cloudSession,isGuest=guestMode;
+ const allowed=()=>session===cloudSession&&isGuest===guestMode&&(guestMode||(cloudAdmin&&cloudReady&&!cloudConflict&&!cloudDirty&&!cloudBusy));
+ const options=()=>tagKeys('sizes').filter(k=>k!=='未設定').map(k=>({key:k,label:tagName('sizes',k)}));
+ const dialog=document.createElement('dialog');dialog.id='eb-dog-import';dialog.className='eb-dog-import';dialog.setAttribute('aria-labelledby','eb-import-title');
+ dialog.innerHTML=`<header><h2 id="eb-import-title">批次匯入狗狗</h2><button type="button" class="btn" data-import-close aria-label="關閉">✕</button></header><p class="description">上傳 UTF-8 CSV 名冊，或直接貼上 Excel / Google 試算表（含標題列）。只新增，不覆蓋既有資料。</p><div class="eb-import-tools"><button type="button" class="btn" data-import-template>下載 CSV 範本</button><label class="btn eb-import-file">選擇 CSV 檔案<input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values"></label></div><label class="field">名冊內容<textarea rows="6" placeholder="貼上試算表的標題列與資料" spellcheck="false"></textarea></label><p class="tiny">必填：姓名、年齡、體型。陪伴間隔空白預設 2 天；安全限制空白列為待確認，不會自動安排陪伴。同名犬請使用唯一編號。此版本 AI 排程上限為 250 隻，並受雲端容量限制。</p><div class="eb-import-tools"><button class="btn yellow" type="button" data-import-preview>檢查與預覽</button></div><div class="eb-import-result" aria-live="polite"></div><footer><button class="btn" type="button" data-import-close>取消</button><button class="btn primary" type="button" data-import-confirm disabled>確認新增</button></footer>`;
+ document.body.append(dialog);dialog.showModal();
+ let verified=null,busy=false;const area=dialog.querySelector('textarea'),out=dialog.querySelector('.eb-import-result'),confirm=dialog.querySelector('[data-import-confirm]');
+ const invalidate=()=>{verified=null;confirm.disabled=true;confirm.textContent='確認新增';out.innerHTML='';};
+ const error=message=>{invalidate();out.innerHTML='<p class="eb-import-error" role="alert">'+safe(message)+'</p>';};
+ dialog.addEventListener('close',()=>{dialog.remove();trigger.focus();});
+ dialog.addEventListener('cancel',ev=>{if(busy)ev.preventDefault();});
+ area.addEventListener('input',invalidate);
+ dialog.querySelector('input[type=file]').addEventListener('change',async ev=>{
+  const file=ev.target.files[0];if(!file)return;invalidate();
+  if(file.size>1024*1024){error('檔案超過 1 MB');return;}
+  try{area.value=await file.text();invalidate();}catch{error('無法讀取檔案');}
+ });
+ dialog.addEventListener('click',async ev=>{
+  if(ev.target.closest('[data-import-close]')){if(!busy)dialog.close();return;}
+  if(ev.target.closest('[data-import-template]')){const url=URL.createObjectURL(new Blob([api.template],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='一伴一伴_犬隻匯入範本.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+  if(ev.target.closest('[data-import-preview]')){
+   invalidate();if(!allowed())return error('權限或同步狀態已變更，請重新開啟');
+   try{
+    const r=api.preview(area.value,db.dogs,options(),CareValidation.careConstraints);
+    out.innerHTML=`<div class="eb-import-counts"><span><strong>${r.dogs.length}</strong> 待新增</span><span><strong>${r.duplicates.length}</strong> 重複略過</span><span><strong>${r.errors.length}</strong> 格式錯誤</span></div>${r.errors.concat(r.duplicates).length?`<ul class="eb-import-issues">${r.errors.concat(r.duplicates).map(x=>`<li>第 ${x.line} 筆：${safe(x.reason)}</li>`).join('')}</ul>`:''}${r.dogs.length?`<div class="eb-import-table"><table><thead><tr><th>姓名</th><th>年齡</th><th>體型</th><th>安全限制</th></tr></thead><tbody>${r.dogs.slice(0,15).map(d=>`<tr><td>${safe(d.name)}</td><td>${d.age} 歲</td><td>${safe(tagName('sizes',d.size))}</td><td>${safe(CareValidation.careConstraints[d.careConstraint])}</td></tr>`).join('')}</tbody></table></div>${r.dogs.length>15?'<p class="tiny">顯示前 15 筆預覽</p>':''}`:''}`;
+    try{api.prepare(r,db,id);verified={text:area.value,signature:JSON.stringify(r),revision:cloudRevision};confirm.textContent='確認新增 '+r.dogs.length+' 隻';confirm.disabled=false;}catch(err){out.insertAdjacentHTML('beforeend','<p class="eb-import-error" role="alert">'+safe(err.message)+'</p>');}
+   }catch(err){error(err.message);}return;
+  }
+  if(!ev.target.closest('[data-import-confirm]')||busy||!verified)return;
+  if(!allowed()||verified.text!==area.value||verified.revision!==cloudRevision)return error('資料或權限已變更，請重新預覽');
+  try{
+   const r=api.preview(area.value,db.dogs,options(),CareValidation.careConstraints);
+   if(JSON.stringify(r)!==verified.signature)return error('資料已變更，請重新預覽');
+   const dogs=api.prepare(r,db,id);busy=true;dialog.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=true);
+   db.dogs=dogs;db.demo=false;aiDraft=null;save();await cloudPending;
+   if(session!==cloudSession||isGuest!==guestMode){dialog.close();return;}
+   dialog.close();render();notify(cloudConflict?'雲端未同步，請匯出備份並重新整理':'已新增 '+r.dogs.length+' 隻狗狗'+(guestMode?'（訪客模式）':''));
+  }catch(err){busy=false;dialog.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=false);error(err.message);}
+ });
+},true);
