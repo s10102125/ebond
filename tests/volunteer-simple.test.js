@@ -1,0 +1,28 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
+function extract(start,end){const i=source.indexOf(start);assert.ok(i>=0);return source.slice(i,source.indexOf(end,i));}
+test('searchable people picker does not silently assign a dog or caregiver',()=>{
+ const c={safe:x=>String(x??'')};
+ vm.runInNewContext(extract('function careSelect(','function legacyModalMarkup()')+'\nthis.pick=careSelect',c);
+ const dogs=Array.from({length:200},(_,i)=>({id:'d'+i,name:'犬'+i}));
+ const unselected=c.pick('dogId',dogs,undefined,'選擇狗狗',true);
+ assert.match(unselected,/name="dogId" value=""/);assert.match(unselected,/data-care-search/);assert.equal((unselected.match(/data-care-option=/g)||[]).length,200);
+ assert.match(c.pick('dogId',dogs,'d53','選擇狗狗',true),/name="dogId" value="d53"/);
+ assert.match(c.pick('dogId',dogs,'d53','選擇狗狗',true),/data-care-option="d53" aria-pressed="true"/);
+});
+test('quick attendance adds selected shifts without changing others or disabled dates',()=>{
+ const status={textContent:''};const inputs=[{value:'2026-12-28:am',checked:false},{value:'2026-12-28:pm',checked:true},{value:'2027-01-02:am',checked:false}];
+ const c={form:{id:'weekly-attendance-form',querySelectorAll:s=>{assert.match(s,/:not\(:disabled\)/);return inputs},querySelector:()=>status},updateMonthPreview(){throw Error('not monthly')}};
+ vm.runInNewContext(extract('function applyAttendanceQuick(','document.addEventListener(\'click\',e=>{\n const quick=e.target.closest(\'[data-attendance-quick]\')')+'\nthis.apply=applyAttendanceQuick;',c);
+ c.apply(c.form,'weekday-am');assert.deepEqual(inputs.map(x=>x.checked),[true,true,false]);assert.match(status.textContent,/尚未送出/);
+ c.apply(c.form,'weekend-am');assert.deepEqual(inputs.map(x=>x.checked),[true,true,true]);c.apply(c.form,'clear');assert.deepEqual(inputs.map(x=>x.checked),[false,false,false]);
+});
+test('observation label is stored once without requiring free-text or fabricating a signal',()=>{
+ const c={observationSignals:['主動靠近','安靜休息','保持距離','主動退開','其他']};
+ vm.runInNewContext(extract('function reportNote(form)','let bondEpoch')+'\nthis.compose=reportNote;',c);
+ assert.equal(c.compose({elements:{note:{value:''},postCareSignal:{value:'-'}}}),'');
+ assert.equal(c.compose({elements:{note:{value:'看到牠安靜休息'},postCareSignal:{value:'安靜休息'}}}),'【反應：安靜休息】看到牠安靜休息');
+ assert.equal(c.compose({elements:{note:{value:'【反應：維持距離】備註'},postCareSignal:{value:'主動退開'}}}),'【反應：主動退開】備註');
+ assert.match(source,/completionDate\(t,today\)\|\|\(t.date===today\?today:''\)/);
+ assert.match(source,/status\.matches\('#task-update-form input\[name="status"\]'\)/);
+});

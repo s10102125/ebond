@@ -2942,3 +2942,39 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
 .eb-import-error{padding:10px 12px;border-radius:12px;background:#f9dee4;font-weight:600;font-size:13px}
 .eb-dog-import .btn:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:760px){.eb-team #team-email-invite{grid-template-columns:1fr}.eb-settings-stack,.eb-team{gap:18px}.eb-dog-add-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}.eb-dog-import{padding:17px}.eb-dog-import .btn{min-height:44px}.eb-import-counts>span{font-size:11px}}
+
+/* Volunteer-first forms: clear labels, generous tap targets, progressive disclosure. */
+.eb-form-more{border:var(--eb-glass-edge);background:var(--eb-glass-inset);border-radius:14px;margin:10px 0;padding:0 13px;box-shadow:var(--eb-glass-small-shadow);min-width:0}
+.eb-form-more>summary{cursor:pointer;min-height:48px;display:list-item;padding:12px 0;font-size:15px;font-weight:650;color:var(--ink);line-height:1.5}
+.eb-form-more[open]>summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+.eb-form-more[open]{padding-bottom:10px}
+.eb-form-more>summary:focus-visible{outline:2px solid #96596b;outline-offset:2px;border-radius:8px}
+.eb-report-status{border:0;margin:0 0 14px;padding:0;min-width:0}
+.eb-report-status legend,.eb-simple-report .eb-observation legend{font-size:16px;font-weight:700;margin-bottom:8px;color:var(--ink)}
+.eb-report-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.eb-report-status-grid label{position:relative;display:block;cursor:pointer;min-width:0}
+.eb-report-status-grid input{position:absolute;opacity:0;width:1px;height:1px}
+.eb-report-status-grid span{display:flex;justify-content:center;align-items:center;min-height:49px;border:var(--eb-glass-edge);background:var(--eb-glass-inset);border-radius:12px;color:var(--ink);font-size:16px;font-weight:600;white-space:nowrap}
+.eb-report-status-grid input:checked+span{background:var(--eb-accent-gold);border-color:#cfb16b;color:#573e26}
+.eb-report-status-grid input[value="已完成"]:checked+span{background:#d9e9d3;color:#365b40;border-color:#9caf91}
+.eb-report-status-grid input:focus-visible+span{outline:2px solid #96596b;outline-offset:3px}
+.eb-simple-report .eb-observation-choices span{min-height:48px;font-size:15px}
+.eb-simple-report .field,.eb-new-task-form .field{font-size:15px;line-height:1.5}
+.eb-simple-report :is(input:not([type=radio]):not([type=file]),textarea,select),.eb-new-task-form input:not([type=radio]):not([type=hidden]){min-height:48px;font-size:16px}
+.eb-simple-report .modal-actions{position:sticky;bottom:0;z-index:2;padding-block:12px;background:linear-gradient(180deg,#fff9f3eb,#fff9f5);border-radius:12px}
+.eb-simple-report .modal-actions .btn,.eb-new-task-form .modal-actions .btn{min-height:48px;font-size:16px}
+.eb-duration-quick,.eb-attendance-quick-buttons{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:5px 0 13px}
+.eb-duration-quick .btn,.eb-attendance-quick-buttons .btn{min-height:44px;font-size:14px;flex:1 1 auto}
+.eb-duration-quick .btn[aria-pressed="true"]{background:var(--eb-accent-gold);color:#573e26;border-color:#fff9;font-weight:700}
+.eb-picker-search{position:sticky;top:0;z-index:1;background:#fff9f5;padding:5px;border-radius:9px}
+.eb-picker-search input{width:100%;min-height:44px;border:1px solid #d9c2b9;background:#fff;padding:7px 10px;border-radius:10px;font:inherit;font-size:16px;color:var(--ink)}
+.eb-picker-search p{padding:8px 3px;margin:0;font-size:14px;color:var(--muted)}
+.care-select-options [data-care-option][hidden],.eb-picker-search [hidden]{display:none!important}
+.care-select-options [data-care-option]{min-height:44px}
+.eb-attendance-quick{display:none}
+:is(#monthly-attendance-form,#weekly-attendance-form):has(input:is([name="monthDate"],[name="weeklyDate"]):not(:disabled)) .eb-attendance-quick{display:block}
+.eb-attendance-quick [data-quick-result]:empty{display:none}
+.eb-attendance-quick [data-quick-result]{color:#4e725a;font-size:14px}
+.app[data-page="出勤管理"] .eb-shift-option{min-height:44px;font-size:14px}
+.app[data-page="出勤管理"] :is(#monthly-attendance-form,#weekly-attendance-form) button[type=submit]{min-height:48px;font-size:16px}
+@media(max-width:520px){.eb-report-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eb-duration-quick .btn{flex:1 1 40%;font-size:15px}.eb-attendance-quick-buttons .btn{flex:1 1 45%}.eb-simple-report .modal-actions .btn{flex:1}.eb-simple-report .modal-actions .btn.primary{flex:2}}
