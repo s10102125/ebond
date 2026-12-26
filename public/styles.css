@@ -2129,3 +2129,14 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
 }
 .app[data-page="資料管理"] #volunteer-form .volunteer-status-select>summary{background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:14px;box-shadow:var(--eb-glass-small-shadow)}
 .app[data-page="資料管理"] #volunteer-form .volunteer-status-select>summary:focus-visible{outline:2px solid #b18479;outline-offset:2px}
+
+/* Paint one uninterrupted backdrop across the app, including the floating rail.
+   It must not retain the old fixed 232px sidebar cutout during a width change. */
+@media(min-width:761px){
+ .app[data-page] .page-background{left:max(0px,calc((100% - 1600px)/2));right:max(0px,calc((100% - 1600px)/2))}
+ .app[data-page] .sidebar-toggle{border:0;border-radius:50%;background:transparent;box-shadow:none;color:#7e625a}
+ .app[data-page] .sidebar-toggle:is(:hover,:focus-visible){background:#ffffff80;color:#674c47}
+ .app[data-page] .sidebar-toggle svg{transition:transform var(--eb-sidebar-speed) cubic-bezier(.22,.72,.24,1)}
+ .app[data-sidebar-collapsed="true"] .sidebar-toggle svg{transform:rotate(180deg)}
+}
+@media(prefers-reduced-motion:reduce){.sidebar-toggle svg{transition:none!important}}
