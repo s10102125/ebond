@@ -2066,3 +2066,66 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
 .eb-rehearsal-person[open] summary::after{content:'⌃'}
 .eb-rehearsal-person p{line-height:1.8;margin:10px 0;overflow-wrap:anywhere}
 .eb-rehearsal .schedule-table{min-width:460px}
+
+/* One floating navigation surface; its width changes without rebuilding the page. */
+.sidebar-toggle{display:none}
+@media(min-width:761px){
+ .app[data-page]{--eb-sidebar-space:244px;--eb-sidebar-speed:440ms}
+ .app[data-page][data-sidebar-collapsed="true"]{--eb-sidebar-space:96px}
+ .app[data-page]>.sidebar{box-sizing:border-box;position:fixed;top:12px;bottom:12px;left:calc(max(0px,(100% - 1600px)/2) + 12px);width:calc(var(--eb-sidebar-space) - 24px);height:calc(100dvh - 24px);min-height:0;max-height:none;padding:44px 12px 16px;display:flex;flex-direction:column;align-items:stretch;gap:0;border-radius:24px;background:var(--eb-glass-surface);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-shadow);backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter);transition:width var(--eb-sidebar-speed) cubic-bezier(.22,.72,.24,1),padding var(--eb-sidebar-speed) cubic-bezier(.22,.72,.24,1);overflow:hidden}
+ .app[data-page]>.main{margin-left:var(--eb-sidebar-space);min-width:0;transition:margin-left var(--eb-sidebar-speed) cubic-bezier(.22,.72,.24,1)}
+ .app[data-page]>.sidebar>.brand{display:block;margin:0;padding:0 7px;text-align:left;overflow:hidden;flex:none}
+ .app[data-page]>.sidebar .brand-line{display:flex;align-items:center;justify-content:flex-start;gap:8px;white-space:nowrap;font-size:20px}
+ .app[data-page]>.sidebar :is(.brand-word,.tagline,.nav-label,.nav-text,.user-name){display:block;white-space:nowrap}
+ .app[data-page]>.sidebar>.nav{margin-left:0;margin-right:0;min-height:0;overflow-y:auto;overflow-x:hidden;gap:8px}
+ .app[data-page]>.sidebar .nav-btn{justify-content:flex-start;padding:12px 10px;gap:10px;white-space:nowrap}
+ .app[data-page]>.sidebar .nav-icon{flex:none}
+ .app[data-page]>.sidebar .user-mini{justify-content:flex-start;padding:14px 5px 0;margin-left:0;margin-right:0;overflow:hidden}
+ .sidebar-toggle{display:grid;place-items:center;position:absolute;right:9px;top:8px;width:34px;height:34px;padding:0;color:#85665d;background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:12px;box-shadow:var(--eb-glass-small-shadow);cursor:pointer;z-index:1}
+ .sidebar-toggle:hover{background:#fff8;color:#694b43}
+ .app[data-sidebar-collapsed="true"]>.sidebar{padding:50px 8px 16px}
+ .app[data-sidebar-collapsed="true"]>.sidebar :is(.brand-word,.tagline,.nav-label,.nav-text,.user-name){display:none}
+ .app[data-sidebar-collapsed="true"]>.sidebar .brand-line{justify-content:center}
+ .app[data-sidebar-collapsed="true"]>.sidebar>.brand{padding:0}
+ .app[data-sidebar-collapsed="true"]>.sidebar>.nav{margin-top:25px}
+ .app[data-sidebar-collapsed="true"]>.sidebar .nav-btn{justify-content:center;padding:10px 0;gap:0}
+ .app[data-sidebar-collapsed="true"]>.sidebar .user-mini{justify-content:center;padding:14px 0 0}
+ .app[data-sidebar-collapsed="true"] .sidebar-toggle{right:calc(50% - 17px)}
+ .app[data-sidebar-collapsed="true"] .sidebar-toggle svg{transform:scaleX(-1)}
+ .app[data-page]>.account-popover{left:calc(max(0px,(100% - 1600px)/2) + 22px);top:auto;bottom:90px;right:auto}
+ .app[data-sidebar-collapsed="true"]>.account-popover{left:calc(max(0px,(100% - 1600px)/2) + 91px);bottom:24px}
+ /* Dedicated chat workspace: no redundant page heading, no 720px ceiling.
+    Room list and message stream scroll independently; the composer stays visible. */
+ .app[data-page="團隊通訊"]>.main:has(#eb-chat){height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ .app[data-page="團隊通訊"]>.main:has(#eb-chat)>.topbar{flex:0 0 58px;min-height:58px;padding:0 24px}
+ .app[data-page="團隊通訊"] .content:has(>#eb-chat){display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;max-width:none;padding:0 12px 12px 0;overflow:hidden}
+ .app[data-page="團隊通訊"] .content:has(>#eb-chat)>.heading{display:none}
+ .app[data-page="團隊通訊"] .content>#eb-chat{flex:1;width:100%;height:100%;min-height:0;max-height:none;max-width:none;grid-template-columns:clamp(164px,26%,290px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;margin:0}
+ .app[data-page="團隊通訊"] #eb-chat :is(.eb-chat-rooms,.eb-chat-main){min-width:0;min-height:0}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-rooms{overflow:auto}
+}
+@media(prefers-reduced-motion:reduce){.app[data-page]>.sidebar,.app[data-page]>.main{transition:none!important}}
+
+/* Staff editor and calendar use the same restrained warm glass selection. */
+.app[data-page="資料管理"] .figma-volunteer .volunteer-list{margin-top:0;min-height:0}
+.app[data-page="資料管理"] .figma-volunteer .compact-metric-top>strong{min-width:0;flex:none;font-variant-numeric:tabular-nums}
+.app[data-page="資料管理"] .figma-volunteer .compact-metric-top{gap:10px;align-items:flex-start}
+.app[data-page="資料管理"] .volunteer-summary-link{border-radius:var(--eb-glass-radius)}
+.app[data-page="資料管理"] .figma-volunteer>.heading h1,.app[data-page="資料管理"] .dog-management-page>.heading h1{font-size:38px;letter-spacing:-.7px;font-weight:700}
+.app[data-page="資料管理"] :is(.staff-status-options,.volunteer-status-menu,.dog-size-menu){background:var(--eb-glass-overlay);border:var(--eb-glass-edge);border-radius:14px;box-shadow:var(--eb-glass-shadow);backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter)}
+.app[data-page="資料管理"] #volunteer-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:14px;box-shadow:var(--eb-glass-small-shadow)}
+.app[data-page="資料管理"] #volunteer-form :is(input,select,textarea):focus-visible{outline:2px solid #b18479;outline-offset:2px}
+.app[data-page="資料管理"] .availability-grid .availability-day{background:var(--eb-glass-inset);border:1px solid #fff;color:#70584e;box-shadow:var(--eb-glass-small-shadow);transition:background .28s,border-color .28s}
+.app[data-page="資料管理"] .availability-grid .availability-day:has(input:checked){background:linear-gradient(140deg,#f4dce4,#fff5f1);border:1px solid #cfa5af;color:#754b56;box-shadow:inset 0 1px 1px #fff9}
+.app[data-page="資料管理"] .availability-grid .availability-day:hover{border-color:#caabb0}
+.app .eb-schedule-day.is-today{background:var(--eb-glass-inset);border:var(--eb-glass-edge)}
+.app .eb-schedule-day.is-today .eb-day-top strong{display:grid;place-items:center;min-width:28px;height:28px;padding:0 5px;border-radius:999px;background:#f2dce3;color:#7e4b5a;line-height:1}
+.app .eb-schedule-day.is-today .eb-day-today{color:#89535f;background:transparent}
+.app .eb-schedule-day.is-today:hover{border-color:#d3adb5}
+.app .eb-schedule-day.is-today:focus-visible{outline:2px solid #ae7886;outline-offset:2px}
+@media(max-width:760px){
+ .app[data-page="資料管理"] .figma-volunteer>.heading h1,.app[data-page="資料管理"] .dog-management-page>.heading h1{font-size:27px}
+ .app .eb-schedule-day.is-today .eb-day-top strong{min-width:20px;height:20px;padding:0 3px}
+}
+.app[data-page="資料管理"] #volunteer-form .volunteer-status-select>summary{background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:14px;box-shadow:var(--eb-glass-small-shadow)}
+.app[data-page="資料管理"] #volunteer-form .volunteer-status-select>summary:focus-visible{outline:2px solid #b18479;outline-offset:2px}
