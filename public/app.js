@@ -1935,6 +1935,29 @@ document.addEventListener('click',e=>{
  }
  const n=Number(b.dataset.statsRange);if([7,30,90].includes(n)){statsRange=n;render();document.querySelector('[data-stats-range="'+n+'"]')?.focus();}
 },true);
+// The chart and its detail panels are separate layout siblings; no native
+// details content can become an accidental extra grid cell in Chromium.
+function trendChartMarkup(trend,trendMax,entries){
+ const cards=trend.map((t,i)=>{
+  const count=t.count||(!t.planned&&!t.legacy?'—':'0'),range=t.start===t.end?t.start:t.start+' ～ '+t.end;
+  const label=range+'，'+(count==='—'?'無排定及確認紀錄':count+' 個確認陪伴犬日')+'，查看明細';
+  return `<button class="eb-chart-trend-button" type="button" data-trend-index="${i}" aria-label="${safe(label)}" aria-expanded="false" aria-controls="eb-trend-panel-${i}"><span class="eb-chart-trend-col"><b>${count}</b><span class="eb-chart-column-track" aria-hidden="true"><i style="height:${100*t.count/Math.max(1,trendMax)}%"></i></span><small>${safe(fmt(t.start))}${t.start!==t.end?'<span>–'+safe(fmt(t.end))+'</span>':''}</small></span></button>`;
+ }).join('');
+ const panels=trend.map((t,i)=>`<div class="eb-chart-pop-detail eb-trend-panel" id="eb-trend-panel-${i}" data-trend-panel="${i}" hidden><strong>${safe(t.start)}${t.start!==t.end?' ～ '+safe(t.end):''}</strong><p>已排定 ${t.planned} 項 · 取消／延期 ${t.missed} 項${t.legacy?' · 舊紀錄 '+t.legacy+' 項待核對':''}</p>${entries(t.rows)}</div>`).join('');
+ return `<div class="eb-trend-interaction"><div class="eb-chart-trend" data-buckets="${trend.length}" role="group" aria-label="期間陪伴趨勢日期選擇">${cards}</div><div class="eb-trend-details" aria-live="polite">${panels}</div></div>`;
+}
+function selectTrendBucket(root,index){
+ const buttons=[...root.querySelectorAll('[data-trend-index]')],panels=[...root.querySelectorAll('[data-trend-panel]')];
+ const selected=buttons.find(b=>b.dataset.trendIndex===index);
+ if(!selected)return;
+ const open=selected.getAttribute('aria-expanded')!=='true';
+ for(const b of buttons)b.setAttribute('aria-expanded',String(open&&b===selected));
+ for(const panel of panels)panel.hidden=!(open&&panel.dataset.trendPanel===index);
+}
+document.addEventListener('click',e=>{
+ const trigger=e.target.closest('[data-trend-index]');if(!trigger)return;
+ const root=trigger.closest('.eb-trend-interaction');if(root)selectTrendBucket(root,trigger.dataset.trendIndex);
+});
 function statistics(){
  const start=shift(today,1-statsRange), data=window.EbondCareStats.dashboard(db.dogs,db.tasks,db.records,start,today);
  const welfare=bondWelfare(),review=new Map(welfare.rows.map(d=>[d.id,d])),loop=bondPlanMetrics(db.tasks,today);
@@ -1956,7 +1979,7 @@ function statistics(){
  ${ordered.map(f=>{const d=review.get(f.dogId),target=100*f.expected/max,actual=100*f.count/max,legacy=100*f.legacy/max;return `<details class="eb-chart-dog" data-dog="${safe(f.dogId)}"><summary><span class="eb-chart-dog-name">${iconDog(d,true)}<span><strong>${dogName(f.dogId)}</strong><small>每 ${f.interval} 天</small></span></span><span class="eb-chart-dog-bar"><span class="eb-chart-values"><b>${f.count} / ${f.expected} 天</b><small>${f.missing?'待補紀錄 '+f.missing+' 日':'目標次數已足'}${f.legacy?' · 舊 '+f.legacy+' 原排日':''}${f.undated?' · '+f.undated+' 筆期間不明':''}</small></span><span class="eb-chart-track" role="img" aria-label="${safe(d.name)}：確認 ${f.count} 天、目標 ${f.expected} 天、紀錄缺口 ${f.missing} 天"><i class="eb-chart-gap" style="width:${target}%"></i><i class="eb-chart-done" style="width:${actual}%"></i><i class="eb-chart-legacy" style="left:${actual}%;width:${legacy}%"></i><i class="eb-chart-target" style="left:${target}%"></i></span></span><span class="eb-stat-status ${status(f)}">${label(f)}</span></summary><div class="eb-chart-dog-detail"><p class="description">最近陪伴：${safe(d.lastCare||'尚無日期')} · 區間排定 ${f.planned} 項，取消／延期 ${f.explicitlyMissed} 項。</p>${entries(f.rows)}<div class="toolbar"><button type="button" class="btn" data-stats-insight="${safe(f.dogId)}">查看陪伴洞察</button>${button('查看排程','care-gap','btn',`data-id="${safe(f.dogId)}"`)}</div></div></details>`;}).join('')||'<p class="empty">尚無犬隻資料，無法計算目標與缺口。</p>'}
  <p class="description">沒有完成紀錄不代表沒有陪伴；取消／延期只表示該項任務未完成。舊紀錄不計入確認達標。</p></section>
  <section class="glass panel eb-chart-priority"><div class="panel-heading"><div><h2>優先關注</h2><p>依近期照護觀察、陪伴間隔及日期缺漏，不是情緒診斷。</p></div><span class="date-chip">${urgent.length} 隻</span></div>${urgent.length?`<ul>${urgent.map(f=>`<li><div><strong>${dogName(f.dogId)}</strong><small>${safe(reason(f))}</small></div><button class="small-btn" type="button" data-stats-insight="${safe(f.dogId)}">查看洞察</button></li>`).join('')}</ul>`:'<p class="empty">目前沒有依現有資料需要優先關注的犬隻。</p>'}</section>
- <div class="page-grid eb-chart-grid"><section class="glass panel"><h2>期間陪伴趨勢</h2><p class="description">每個區間的確認陪伴犬日（同犬同日計一次）；點開看活動細項。</p><div class="eb-chart-trend">${data.trend.map(t=>`<details name="eb-trend-bucket"><summary><span class="eb-chart-trend-col"><b>${t.count||(!t.planned&&!t.legacy?'—':'0')}</b><span class="eb-chart-column-track"><i style="height:${100*t.count/trendMax}%"></i></span><small>${safe(fmt(t.start))}${t.start!==t.end?'–'+safe(fmt(t.end)):''}</small></span></summary><div class="eb-chart-pop-detail"><strong>${safe(t.start)} ～ ${safe(t.end)}</strong><p>已排定 ${t.planned} 項 · 取消／延期 ${t.missed} 項${t.legacy?' · 舊紀錄 '+t.legacy+' 項待核對':''}</p>${entries(t.rows)}</div></details>`).join('')}</div><p class="description">「—」無排定及確認紀錄；0 表示有排定但沒有確認完成，非證明犬隻完全未陪伴。</p></section>
+ <div class="page-grid eb-chart-grid"><section class="glass panel"><h2>期間陪伴趨勢</h2><p class="description">每個區間的確認陪伴犬日（同犬同日計一次）；點開看活動細項。</p>${trendChartMarkup(data.trend,trendMax,entries)}<p class="description">「—」無排定及確認紀錄；0 表示有排定但沒有確認完成，非證明犬隻完全未陪伴。</p></section>
  <section class="glass panel"><h2>陪伴活動分布</h2><p class="description">已確認完成活動次數，非規劃次數。</p><div class="eb-chart-activities">${data.types.map(t=>`<details><summary><span>${safe(tagName('activity',t.name))}</span><span class="eb-chart-track"><i class="eb-chart-done" style="width:${data.actual.length?100*t.rows.length/data.actual.length:0}%"></i></span><b>${t.rows.length}</b></summary><div class="eb-chart-pop-detail">${entries(t.rows)}</div></details>`).join('')}</div>${data.actual.length?'':'<p class="empty">沒有確認完成的活動可供分布統計。</p>'}</section></div>
  <section class="glass panel eb-chart-ai"><div class="panel-heading"><div><h2>陪伴計畫採用與回報</h2><p>累計已採用的計畫；獨立於期間篩選。</p></div></div><div class="eb-chart-ai-flow">${[['已採用',loop.total],['實際完成',loop.completed],['有可核對回報',loop.reviewed]].map(([l,n])=>`<div><span>${l}</span><strong>${n}</strong><span class="eb-chart-track"><i class="eb-chart-done" style="width:${loop.total?100*n/loop.total:0}%"></i></span></div>`).join('')}</div><p class="description">待執行 ${loop.active} · 完成待補回報 ${loop.unreviewed}。實際回報：依計畫 ${loop.followed}、現場調整 ${loop.adjusted}、未採用 ${loop.notUsed}。不代表情緒改善或 AI 因果效果。</p></section>`;
 }

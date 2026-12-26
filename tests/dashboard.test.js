@@ -28,6 +28,7 @@ test('render dashboard from task data, escape dog name, provide drilldown, disti
  safe:s=>String(s??'').replaceAll('<','&lt;').replaceAll('>','&gt;'),fmt:s=>s.slice(5),tagName:(_g,s)=>s,iconDog:()=>'<i></i>',button:(s,act)=>'<button data-action="'+act+'">'+s+'</button>',title:(a,b,c)=>'<h1>'+a+'</h1>'+c,
  bondWelfare:()=>({rows:[{id:'d',name:'<犬>',rank:1,attention:true,overdue:1,lastCare:'2026-12-03'}]}),
  bondPlanMetrics:()=>({total:0,active:0,completed:0,reviewed:0,unreviewed:0,followed:0,adjusted:0,notUsed:0})});
+ vm.runInContext(src.slice(src.indexOf("function trendChartMarkup("),src.indexOf("function selectTrendBucket(")),context);
  vm.runInContext(src.slice(from,to),context);
  const html=context.statistics();a.match(html,/示範資料/);a.match(html,/1 \/ 4 天/);a.match(html,/目標紀錄缺口/);a.match(html,/data-stats-insight="d"/);a.match(html,/&lt;犬&gt;/);a.doesNotMatch(html,/<犬>/);a.doesNotMatch(html,/情緒改善率/);
  context.db.tasks=[];const empty=context.statistics();a.match(empty,/尚無陪伴任務或完成紀錄/);a.match(empty,/未有完成紀錄/);
