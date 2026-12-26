@@ -2823,3 +2823,56 @@ body>.care-select-options .care-select-option.selected{background:linear-gradien
 body>.care-select-options .care-select-option>span:last-child{flex:none;display:flex}
 body>.care-select-options .care-select-option:hover{background:#f8e7e2}
 @media(prefers-reduced-motion:reduce){#new-task-form .care-select summary,body>.care-select-options .care-select-option{transition:none}}
+
+/* Mobile home: make scope, filter and task controls read as one glass system,
+   rather than three competing solid yellow blocks. Retain 44px touch targets. */
+@media(max-width:760px){
+ .app[data-page="首頁"] #home-task-list{padding-bottom:0}
+ .app[data-page="首頁"] #home-task-list .panel-heading{gap:9px;padding:14px 13px 8px}
+ .app[data-page="首頁"] #home-task-list .panel-heading .tabs,
+ .app[data-page="首頁"] #home-task-list .filter-bar{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:3px;padding:3px;
+  border:var(--eb-glass-edge);border-radius:15px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow);
+ }
+ .app[data-page="首頁"] #home-task-list .filter-bar{margin:0 13px 9px;width:auto}
+ .app[data-page="首頁"] #home-task-list .thin-divider{display:none}
+ .app[data-page="首頁"] #home-task-list :is(.tabs,.filter-bar)>.tab{
+  flex:1;min-width:0;min-height:44px;margin:0;padding:6px 4px;border:0;border-radius:11px;font-size:12px;line-height:1.25;
+  background:transparent;color:#775f57;box-shadow:none;white-space:nowrap;
+ }
+ .app[data-page="首頁"] #home-task-list .tabs>.tab.active{
+  color:#734d56;font-weight:700;background:linear-gradient(145deg,#f7dce5d9,#fff2ebc9);box-shadow:inset 0 1px 1px #fff,0 2px 7px #91605c16
+ }
+ .app[data-page="首頁"] #home-task-list .filter-bar>.tab.active{
+  color:#725b41;font-weight:700;background:linear-gradient(145deg,#f7e7badb,#fff5dcbd);box-shadow:inset 0 1px 1px #fff,0 2px 7px #946e3614
+ }
+ .app[data-page="首頁"] #home-task-list .task-table tbody tr{
+  padding:10px;gap:6px 6px;border-radius:16px;background:var(--eb-glass-inset);
+ }
+ .app[data-page="首頁"] #home-task-list .dog-info{gap:7px}
+ .app[data-page="首頁"] #home-task-list .dog-info>.dog-avatar{width:39px;height:39px;min-width:39px;border-radius:12px}
+ .app[data-page="首頁"] #home-task-list .eb-home-task-time{margin-top:2px}
+ .app[data-page="首頁"] #home-task-list .task-table .small-btn{
+  min-height:44px;min-width:76px;padding:7px 9px;border-radius:12px;color:#6e543d;
+  background:linear-gradient(145deg,#f8e5b4,#f4d98c);border:1px solid #fff9;box-shadow:var(--eb-glass-small-shadow);font-size:12px;
+ }
+ .app[data-page="首頁"] #home-task-list .task-status-trigger.badge-status.待開始{
+  color:#725b41;background:#f6e9cdbb;border:1px solid #fff9;box-shadow:var(--eb-glass-small-shadow);
+ }
+ .app[data-page="首頁"] #home-task-list .task-table .link-btn{color:#7b6159;font-weight:500}
+ .app[data-page="首頁"] #home-task-list .panel-footer{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;
+  margin:9px 13px 12px;padding:8px 0 0;min-width:0;border-top:1px solid var(--line);
+ }
+ .app[data-page="首頁"] #home-task-list .panel-footer>.link-btn{
+  display:flex;justify-content:center;align-items:center;min-height:44px;margin:0;padding:7px 5px;
+  line-height:1.3;color:#815b53;font-size:12px;font-weight:650;text-align:center;
+  background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:12px;box-shadow:var(--eb-glass-small-shadow);
+ }
+}
+@media(max-width:360px){
+ .app[data-page="首頁"] #home-task-list .task-table tbody tr{padding:8px;gap:6px 4px}
+ .app[data-page="首頁"] #home-task-list .dog-info>.dog-avatar{width:34px;height:34px;min-width:34px}
+ .app[data-page="首頁"] #home-task-list .task-table .small-btn{min-width:68px;padding-inline:6px}
+ .app[data-page="首頁"] #home-task-list .task-table td:nth-child(4){gap:3px}
+}
