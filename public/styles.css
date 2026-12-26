@@ -2181,3 +2181,9 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-avatar{width:32px;height:32px}
  .app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header{padding-left:12px}
 }
+
+/* Keep the home-link hit area as wide as the collapsed rail so the logo
+   shares the exact same horizontal center as the navigation and chevron. */
+@media(min-width:761px){
+ .app[data-sidebar-collapsed="true"]>.sidebar>.brand>.brand-home-link{width:100%;max-width:100%;margin-inline:auto;justify-content:center}
+}
