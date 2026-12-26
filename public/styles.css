@@ -2057,15 +2057,6 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
 }
 @media(max-width:760px){.app[data-page] .content .glass .volunteer-search-box .search{font-size:16px}}
 
-.eb-rehearsal{margin-bottom:20px;scroll-margin-top:18px}
-.eb-rehearsal h3{font-size:15px;margin:22px 0 8px}
-.eb-rehearsal-person{border-bottom:1px solid var(--line);padding:10px 0}
-.eb-rehearsal-person summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-size:13px;flex-wrap:wrap}
-.eb-rehearsal-person summary span{color:var(--muted);font-size:12px}
-.eb-rehearsal-person summary::after{content:'⌄';color:var(--muted);font-size:15px}
-.eb-rehearsal-person[open] summary::after{content:'⌃'}
-.eb-rehearsal-person p{line-height:1.8;margin:10px 0;overflow-wrap:anywhere}
-.eb-rehearsal .schedule-table{min-width:460px}
 
 /* One floating navigation surface; its width changes without rebuilding the page. */
 .sidebar-toggle{display:none}
@@ -2251,3 +2242,68 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .eb-draft-table{min-width:720px}
 }
 @media(prefers-reduced-motion:reduce){.eb-observation-choices span{transition:none}}
+
+/* Period selection, availability chart, and matching card heights. */
+.app[data-page] .content .eb-plan-tools{position:relative;overflow:visible;z-index:4}
+.eb-calendar-picker{position:relative;min-width:0}
+.eb-calendar-picker>summary{list-style:none;cursor:pointer}
+.eb-calendar-picker>summary::-webkit-details-marker{display:none}
+.eb-picker-trigger{display:flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:8px 11px;border:var(--eb-glass-edge);border-radius:12px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow);color:#684f46;white-space:nowrap;transition:background .25s,border-color .25s}
+.eb-picker-trigger:hover,.eb-calendar-picker[open]>.eb-picker-trigger{background:#fff9;border-color:#fff}
+.eb-picker-trigger.is-disabled{opacity:.55;cursor:not-allowed}
+.eb-picker-trigger svg{flex:none;color:#947564}
+.eb-picker-trigger>span{display:flex;align-items:center;flex-direction:column;gap:2px}
+.eb-month-picker .eb-picker-trigger strong{font-size:13px;font-weight:650}
+.eb-period-nav .eb-picker-trigger{padding:6px 10px}
+.eb-picker-popup{position:absolute;top:calc(100% + 8px);left:0;width:268px;max-width:calc(100vw - 36px);z-index:8;padding:12px;background:var(--eb-glass-overlay);border:var(--eb-glass-edge);border-radius:18px;box-shadow:var(--eb-glass-shadow);-webkit-backdrop-filter:var(--eb-glass-filter);backdrop-filter:var(--eb-glass-filter);animation:eb-picker-enter .22s ease-out}
+@keyframes eb-picker-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.eb-picker-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #98745f20}
+.eb-picker-nav strong{font-size:14px;font-weight:650}
+.eb-picker-nav .icon-button{width:34px;height:34px;min-width:34px;display:grid;place-items:center;padding:0;border-radius:10px;border:var(--eb-glass-edge);background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow);color:#795c50;font-size:20px}
+.eb-picker-options{display:grid;gap:5px;margin-top:10px}
+.eb-picker-options.months{grid-template-columns:repeat(3,minmax(0,1fr))}
+.eb-picker-options.weeks{grid-template-columns:minmax(0,1fr)}
+.eb-picker-options button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:40px;padding:8px 7px;border:1px solid transparent;border-radius:11px;background:transparent;color:#694e44;font:inherit;font-size:13px;cursor:pointer;transition:background .25s,border-color .25s}
+.eb-picker-options.weeks button{justify-content:space-between;padding-inline:13px}
+.eb-picker-options button small{font-size:11px;color:#856b5e}
+.eb-picker-options button:hover:not(:disabled){background:#fff9}
+.eb-picker-options button[aria-pressed=true]{background:#f5e2b2;border-color:#e6c98a;color:#634b34;font-weight:700}
+.eb-picker-options button:disabled,.eb-picker-nav button:disabled{opacity:.36;cursor:not-allowed}
+.eb-picker-footer{display:flex;justify-content:flex-end;border-top:1px solid #98745f20;margin-top:10px;padding-top:7px}
+.eb-picker-footer .link-btn{min-height:34px;color:#87574e}
+.eb-picker-trigger:focus-visible,.eb-picker-options button:focus-visible,.eb-picker-nav button:focus-visible{outline:2px solid #a36a7a;outline-offset:3px}
+.figma-volunteer .eb-staff-week{height:auto;min-height:0;padding:24px}
+.eb-staff-week .panel-heading{padding:0 0 16px;gap:12px;align-items:center}
+.eb-staff-chart-key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#796156}
+.eb-staff-chart-key i{width:10px;height:10px;border-radius:4px;background:#cc9b89}
+.eb-staff-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;align-items:stretch}
+.eb-staff-chart-day{display:grid;grid-template-rows:auto 86px auto auto;justify-items:center;align-items:end;gap:7px;padding:12px 6px 10px;min-width:0;border-radius:15px;background:var(--eb-glass-inset);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);color:#6e5147}
+.eb-staff-chart-day.is-today{background:linear-gradient(145deg,#fff8,#f5e1bc66)}
+.eb-staff-chart-value{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.eb-staff-chart-value small{font-size:11px;font-weight:500}
+.eb-staff-chart-track{display:flex;align-items:flex-end;width:clamp(16px,40%,32px);height:100%;border-radius:99px;background:#ad8e7918;overflow:hidden}
+.eb-staff-chart-track i{display:block;width:100%;border-radius:99px;background:linear-gradient(0deg,#bf8e7c,#e9bfae);box-shadow:inset 0 1px 0 #fff8}
+.eb-staff-chart-dayname{font-size:12px;font-weight:650}
+.eb-staff-chart-date{font-size:10px;color:#846f64}
+.eb-staff-chart-note{margin:12px 0 0;font-size:12px;line-height:1.6;color:#846f64}
+.app[data-page="首頁"] .home-grid,.eb-chart-grid{align-items:stretch}
+.app[data-page="首頁"] .home-grid>.side-stack{display:flex;flex-direction:column}
+.app[data-page="首頁"] .home-grid>.side-stack>.side-card{flex:1;display:flex;flex-direction:column}
+.app[data-page="首頁"] .home-grid .eb-bond-quick{margin-top:auto}
+.eb-chart-grid>section{min-width:0;display:flex;flex-direction:column}
+.eb-chart-grid>section>.empty{flex:1;display:grid;place-items:center}
+@media(max-width:760px){
+ .eb-plan-period{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+ .eb-period-nav{align-items:flex-start;justify-content:center}
+ .eb-period-nav .eb-calendar-picker{flex:1}
+ .eb-picker-trigger{justify-content:space-between;min-height:44px}
+ .eb-period-nav .eb-picker-trigger{justify-content:center}
+ .eb-picker-popup{position:relative;top:auto;left:auto;width:100%;max-width:none;margin-top:8px;box-shadow:var(--eb-glass-small-shadow)}
+ .eb-picker-options button{min-height:44px}
+ .figma-volunteer .eb-staff-week{padding:16px}
+ .eb-staff-chart{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .eb-staff-chart-day{grid-template-rows:auto 58px auto auto;padding:9px 3px;gap:5px}
+ .eb-staff-chart-value{font-size:17px}
+ .eb-staff-chart-track{width:24px;max-width:70%}
+}
+@media(prefers-reduced-motion:reduce){.eb-picker-popup{animation:none}.eb-picker-trigger,.eb-picker-options button{transition:none}}

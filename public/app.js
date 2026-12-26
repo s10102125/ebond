@@ -132,7 +132,7 @@ async function approveApplication(uid,role){
  await Promise.all([refreshCloudMembers(),loadApplications()]);
 }
 async function connectCloud(){
- rehearsalDraft=null;const session=++cloudSession;
+ const session=++cloudSession;
  if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}
  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  cloud=null;cloudReady=false;cloudAdmin=false;cloudMembers=[];cloudRevision=null;cloudDirty=0;cloudConflict=false;
@@ -1645,7 +1645,15 @@ function manager(){
  return `<section class="figma-volunteer">${title('照護人員資料管理','')}${managementTabs()}<div class="summary-four">${[['全部',compactMetric(db.staff.length,'照護人員總數','已建立資料','yellow',100,true)],['服務中',compactMetric(active,'服務中','持續參與','yellow',active/Math.max(1,db.staff.length)*100)],['新加入',compactMetric(fresh,'新加入','待完成培訓','orange',fresh/Math.max(1,db.staff.length)*100)],['暫停服務',compactMetric(db.staff.length-active-fresh,'暫停服務','目前未排班','pink',(db.staff.length-active-fresh)/Math.max(1,db.staff.length)*100)]].map(([status,card])=>`<button type="button" class="volunteer-summary-link" data-action="staff-summary-jump" data-value="${status}" aria-label="查看${status==='全部'?'全部':status}照護人員">${card}</button>`).join('')}</div>
  <div class="volunteer-layout"><div class="glass volunteer-list" id="volunteer-list-target"><div class="panel-heading"><h2>照護人員名單</h2>${(cloudAdmin||guestMode)?button('＋ 新增照護人員','staff-add','btn yellow'):''}</div><div class="volunteer-tools"><div class="volunteer-search-box"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input class="search" id="search" aria-label="搜尋照護人員" placeholder="搜尋姓名或照護人員編號" value="${safe(search)}"></div><details class="staff-status-picker"><summary aria-label="篩選照護人員狀態"><span>${safe(staffFilter)}</span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="staff-status-options" role="group" aria-label="照護人員狀態選項">${['全部','服務中','新加入','暫停服務'].map((x,i)=>`<button type="button" class="staff-status-option ${x===staffFilter?'selected':''}" data-action="staff-filter" data-value="${x}" aria-pressed="${x===staffFilter}">${i===0?'':`<span class="staff-status-dot status-${i}" aria-hidden="true"></span>`}<span>${x}</span>${x===staffFilter?'<svg class="staff-status-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>':''}</button>`).join('')}</div></details></div><div class="filter-bar" data-slide-tabs="staff-status">${['全部','服務中','新加入','暫停服務'].map(x=>tabButton(x+' '+(x==='全部'?db.staff.length:db.staff.filter(s=>s.status===x).length),'staff-filter',x,staffFilter===x)).join('')}</div><div class="table-scroll"><table class="volunteer-table"><thead><tr><th>照護人員資訊</th><th>參與狀態</th><th>${staffFilter==='暫停服務'?'請假日期':'加入日期'}</th></tr></thead><tbody>${list.map(s=>`<tr><td><button class="person-link" data-action="staff-detail" data-id="${safe(s.id)}">${photo(s)}<span><strong>${safe(s.name)}</strong><small>VOL-${String(db.staff.indexOf(s)+1).padStart(3,'0')}</small></span></button></td><td>${statusBadge(s.status)}</td><td>${staffFilter==='暫停服務'?(s.leaveStart&&s.leaveEnd?`${safe(s.leaveStart)} ～ ${safe(s.leaveEnd)}`:'暫停服務'):safe(s.joined)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">找不到符合條件的照護人員</td></tr>'}</tbody></table></div></div>
  <div class="side-stack"><div class="glass side-card"><h2>需要留意 <span class="badge-status">${fresh+missing} 件待處理</span></h2><div class="priority-row"><strong>新加入照護人員</strong><p>${safe(db.staff.filter(s=>s.status==='新加入').map(s=>s.name).join('、')||'目前無待培訓照護人員')} ${fresh?'・待完成初次培訓':''}</p></div><div class="line"></div><div class="priority-row"><strong>資料待補齊</strong><p>有 ${missing} 位照護人員尚未填寫緊急聯絡人</p></div><div class="line"></div><div class="priority-row"><strong>排班需要確認</strong><p>請確認可排班時段與照護能力</p></div></div><div class="glass side-card"><h2>本月服務概況</h2>${serviceProgress('照護人員排班參與率',Math.round(db.staff.filter(s=>weekDays().some(d=>staffAttendanceStatus(s,d,weekDays())==='可出勤')).length/Math.max(1,db.staff.length)*100))}<p class="tiny muted">本月已完成 ${db.tasks.filter(t=>t.status==='已完成'&&t.date.slice(0,7)===today.slice(0,7)).length} 次照護活動</p>${serviceProgress('照護人員培訓完成率',Math.round(active/Math.max(1,db.staff.length)*100),'brown')}${serviceProgress('照護排班完成率',Math.round(db.tasks.filter(t=>t.status==='已完成').length/Math.max(1,db.tasks.length)*100))}</div></div></div>
- <div class="glass weekly-card"><div class="panel-heading"><h2>本週照護人員排班</h2><span class="tiny muted">■ 已安排照護人員</span></div><div class="staff-chart">${[1,2,3,4,5,6,0].map(day=>{const n=db.staff.filter(s=>staffAttendanceStatus(s,weekDays().find(date=>new Date(date+'T12:00:00').getDay()===day),weekDays())==='可出勤').length;return `<div><div class="staff-bar" style="height:${n/Math.max(1,db.staff.length)*120}px"><span>${n}</span></div><small>週${weekdays[day]}</small></div>`}).join('')}</div></div><p class="footnote">照護人員資料僅供照護管理使用，請妥善保護個人資訊。</p></section>`;
+ ${staffWeekChart()}<p class="footnote">照護人員資料僅供照護管理使用，請妥善保護個人資訊。</p></section>`;
+}
+function staffWeekChart(){
+ const dates=weekDays(),rows=dates.map(date=>{const statuses=db.staff.map(person=>staffAttendanceStatus(person,date,dates));return {date,count:statuses.filter(s=>s==='可出勤').length,unconfirmed:statuses.filter(s=>s==='尚未填寫').length};});
+ const max=Math.max(1,...rows.map(d=>d.count));
+ return `<section class="glass weekly-card eb-staff-week"><div class="panel-heading"><h2>本週照護人員排班</h2><span class="eb-staff-chart-key"><i aria-hidden="true"></i>可出勤人數</span></div><div class="eb-staff-chart" role="list" aria-label="本週各日可出勤人數">${rows.map((r,i)=>{
+ const unknown=!r.count&&r.unconfirmed>0,number=unknown?'—':r.count;
+ return `<div role="listitem" class="eb-staff-chart-day ${r.date===today?'is-today':''}" aria-label="週${['一','二','三','四','五','六','日'][i]}，${r.count} 人確認可出勤${r.unconfirmed?'，'+r.unconfirmed+' 人尚未填寫':''}"><span class="eb-staff-chart-value">${number}${unknown?'':'<small> 人</small>'}</span><span class="eb-staff-chart-track" aria-hidden="true"><i style="height:${100*r.count/max}%"></i></span><span class="eb-staff-chart-dayname">週${['一','二','三','四','五','六','日'][i]}</span><small class="eb-staff-chart-date">${fmt(r.date)}</small></div>`;
+ }).join('')}</div>${rows.some(r=>r.unconfirmed)?'<p class="eb-staff-chart-note">「—」表示尚無確認可出勤人員，且有人未填寫。人數僅計已確認可出勤者。</p>':''}</section>`;
 }
 function serviceProgress(label,n,color='orange'){return `<div class="service-progress"><div><span>${label}</span><strong>${n}%</strong></div><div class="progress"><span class="${color}" style="width:${n}%"></span></div></div>`;}
 function choiceGroup(label,name,values,checked=[]){const g=name==='favoriteActivities'?'activity':name;values=tagKeys(g,checked);return `<fieldset class="choices"><legend>${label}</legend>${values.map((v,i)=>`<label class="choice color-${i%3}"><input type="checkbox" name="${name}" value="${safe(v)}" ${checked.includes(v)?'checked':''}><span style="border-bottom:2px solid ${tagColor(g,v)}">${safe(tagName(g,v))}</span></label>`).join('')}</fieldset>`;}
@@ -1724,59 +1732,60 @@ document.addEventListener('submit',e=>{
  if(e.target.id!=='eb-draft-edit-form')return;e.preventDefault();if(!aiDraft)return;
  const f=new FormData(e.target);commitDraftChange('edit',aiDraft.editIndex,{date:String(f.get('date')),shift:String(f.get('shift')),staffId:String(f.get('staffId')),activity:String(f.get('activity')),minutes:Number(f.get('minutes'))});
 });
-// Month rehearsal is a separate, memory-only simulation. It never touches
-// aiDraft, db, save(), network APIs, or actual attendance/completion records.
-let rehearsalDraft=null;
-function buildMonthRehearsal(people,dogs,days,hours,planner){
- const roster=people.map((p,index)=>{
-  const weeklyAvailability={},availability=[];
-  for(const [i,date] of days.entries()){
-   const off=p.status==='暫停服務'||(p.leaveStart&&p.leaveEnd&&date>=p.leaveStart&&date<=p.leaveEnd)||(i+index*2)%7>=5;
-   if(off)continue;
-   const type=(i+index)%3,slots=type===0?['am','pm']:type===1?['am']:['pm'];
-   const key=planner.monday(date),week=weeklyAvailability[key]??={dates:[],slots:{}};
-   week.dates.push(date);week.slots[date]=slots;availability.push({date,slots});
-  }
-  return {id:p.id,name:p.name,status:p.status,ability:p.ability,experience:p.experience,sizes:[...(p.sizes||[])],restrictions:[...(p.restrictions||[])],leaveStart:p.leaveStart,leaveEnd:p.leaveEnd,weeklyAvailability,availability};
- });
- const syntheticDogs=dogs.map(d=>({id:d.id,name:d.name,habit:d.habit,sensitivity:d.sensitivity,calming:d.calming,size:d.size,careConstraint:d.careConstraint,daysInterval:d.daysInterval,favoriteActivities:[...(d.favoriteActivities||[])],attentionRequested:!!d.attentionRequested}));
- const range={startDate:days[0],endDate:days.at(-1),dogs:syntheticDogs,staff:roster,tasks:[],hours};
- const planned=planner.plan(range,range.endDate,range.startDate);
- return {days,roster,planned,dogs:syntheticDogs};
+// Shared period pickers use the same glass surfaces as the schedule toolbar.
+function shiftPickerMonth(month,delta){
+ const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+delta);return d.toISOString().slice(0,7);
 }
-function canRehearseMonth(){return guestMode||(cloudAdmin&&cloudReady&&!cloudConflict);}
-function currentRehearsal(){return canRehearseMonth()&&rehearsalDraft?.session===cloudSession?rehearsalDraft:null;}
-function rehearsalMarkup(){
- const d=currentRehearsal();if(!d)return '';
- const {days,roster,planned,dogs}=d,assigned=new Set(planned.tasks.map(t=>t.staffId));
- const personName=id=>safe(roster.find(p=>p.id===id)?.name||'未辨識人員');
- const dogName=id=>safe(dogs.find(p=>p.id===id)?.name||'未辨識犬隻');
- const rows=roster.map(p=>{const tasks=planned.tasks.filter(t=>t.staffId===p.id);return `<details class="eb-rehearsal-person"><summary><strong>${safe(p.name)}</strong><span>${p.availability.length} 天可出勤 · ${tasks.length} 項模擬活動</span></summary><p class="description">${p.availability.length?p.availability.map(a=>safe(a.date.slice(5))+' '+a.slots.map(slotLabel).join('／')).join('、'):p.status==='暫停服務'?'暫停服務，未安排任何班別':'請假或無可用時段，未安排班別'}</p></details>`;}).join('');
- const groups=[...planned.tasks,...planned.pending].reduce((a,t)=>{(a[window.EbondMonthPlanner.monday(t.date)]??=[]).push(t);return a;},{});
- return `<section class="glass panel eb-rehearsal" id="eb-month-rehearsal"><div class="toolbar"><div><h2>整月測試排班草案</h2><p class="description">${safe(days[0])} — ${safe(days.at(-1))} · 規則式模擬</p></div><button type="button" class="btn" data-rehearsal-clear>清除測試草案</button></div><p class="notice">以下出勤時段為虛構測試資料，使用目前照護人員和犬隻基本資料，不使用正式活動或完成紀錄。不會同步、套用或呼叫 Gemini；測試草案離開登入工作階段即失效。</p><div class="eb-draft-summary"><div><strong>${roster.length}</strong><span>納入名單的人員</span></div><div><strong>${assigned.size}</strong><span>有模擬活動的人員</span></div><div><strong>${planned.tasks.length}</strong><span>模擬陪伴活動</span></div></div><p class="description">待確認人力的陪伴計畫 ${planned.pending.length} 項；仍遵循暫停服務、請假、能力與犬隻安全限制。</p><h3>每位照護人員的測試出勤</h3>${rows}<h3>每週模擬陪伴活動</h3>${Object.keys(groups).sort().map(key=>`<details class="eb-draft-week"><summary>${safe(key)} 起 · ${groups[key].length} 項模擬計畫</summary><div class="table-scroll"><table class="schedule-table"><thead><tr><th>日期／班別</th><th>照護人員</th><th>狗狗</th><th>活動</th></tr></thead><tbody>${groups[key].map(t=>`<tr><td>${safe(t.date)} ${t.shift?slotLabel(t.shift):''}</td><td>${t.staffId?personName(t.staffId):'待確認人力'}</td><td>${dogName(t.dogId)}</td><td>${safe(tagName('activity',t.activity))}</td></tr>`).join('')}</tbody></table></div></details>`).join('')||'<p class="empty">沒有可模擬的活動。</p>'}</section>`;
+function pickerWeeks(month){
+ const first=month+'-01',last=monthDays(first).at(-1),start=window.EbondMonthPlanner.monday(first),end=window.EbondMonthPlanner.monday(last);
+ const result=[];for(let date=start;date<=end;date=shift(date,7))result.push({start:date,end:shift(date,6)});return result;
+}
+function schedulePickerContent(kind,month,selected){
+ const monthTitle=month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月';
+ const todayMonth=today.slice(0,7),year=month.slice(0,4);
+ const disabled=kind==='month'&&year<=todayMonth.slice(0,4);
+ const prev=kind==='month'?-12:-1,next=kind==='month'?12:1;
+ const nav=`<div class="eb-picker-nav"><button type="button" class="icon-button" data-picker-step="${prev}" aria-label="${kind==='month'?'上一年':'上個月'}" ${disabled?'disabled':''}>‹</button><strong>${kind==='month'?year+' 年':monthTitle}</strong><button type="button" class="icon-button" data-picker-step="${next}" aria-label="${kind==='month'?'下一年':'下個月'}">›</button></div>`;
+ const cells=kind==='month'?Array.from({length:12},(_,i)=>{const v=year+'-'+String(i+1).padStart(2,'0');return `<button type="button" data-picker-value="${v}" aria-label="${year} 年 ${i+1} 月" aria-pressed="${v===selected}" ${v<todayMonth?'disabled':''}>${i+1} 月</button>`;}).join(''):pickerWeeks(month).map(w=>`<button type="button" data-picker-value="${w.start}" aria-label="${w.start} 至 ${w.end}" aria-pressed="${w.start===selected}"><span>${fmt(w.start)} – ${fmt(w.end)}</span>${w.start===weekDays()[0]?'<small>本週</small>':''}</button>`).join('');
+ return nav+`<div class="eb-picker-options ${kind==='month'?'months':'weeks'}" role="group" aria-label="${kind==='month'?'月份':'週次'}選項">${cells}</div><div class="eb-picker-footer"><button type="button" class="link-btn" data-picker-value="${kind==='month'?todayMonth:weekDays()[0]}">${kind==='month'?'本月':'本週'}</button></div>`;
+}
+function schedulePeriodPicker(kind,selected,disabled=false){
+ const month=selected.slice(0,7),symbol='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="15" rx="3"/><path d="M8 3v5m8-5v5M4 11h16"/></svg>';
+ const display=kind==='month'?`<strong>${month.slice(0,4)} 年 ${month.slice(5)} 月</strong>${symbol}`:`<span><strong>${fmt(selected)} – ${fmt(shift(selected,6))}</strong><small>${selected.slice(0,4)} 年 · 週排程</small></span>${symbol}`;
+ const label=kind==='month'?'選擇整月排程月份':'快速選擇週次';
+ if(disabled)return `<span class="eb-picker-trigger is-disabled" aria-disabled="true">${display}</span>`;
+ return `<details class="eb-calendar-picker" data-calendar-picker="${kind}" data-picker-month="${month}" data-picker-selected="${selected}"><summary class="eb-picker-trigger" aria-label="${label}">${display}</summary><div class="eb-picker-popup">${schedulePickerContent(kind,month,selected)}</div></details>`;
+}
+function selectScheduleWeek(value){
+ const start=weekDays()[0];return Math.round((Date.parse(value+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/604800000);
 }
 document.addEventListener('click',e=>{
- const button=e.target.closest('[data-rehearsal-start],[data-rehearsal-clear]');
- if(!button||page!=='一週照護排程'||!canRehearseMonth())return;
- if(button.hasAttribute('data-rehearsal-clear')){rehearsalDraft=null;render();notify('已清除測試草案');return;}
- if(!db.staff.length||!db.dogs.length){notify('請先建立照護人員與犬隻資料');return;}
- const month=scheduleMonthChoice||today.slice(0,7);
- const days=monthDays(month+'-01');
- try{
-  rehearsalDraft={...buildMonthRehearsal(db.staff,careReview().map(d=>({...d,attentionRequested:!!d.observation})),days,surveySettings().hours,window.EbondMonthPlanner),session:cloudSession};
-  scheduleMonthChoice=month;scheduleView='month';
-  render();document.querySelector('#eb-month-rehearsal')?.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth',block:'start'});
-  notify('已建立獨立測試草案，未變更正式資料');
- }catch(err){notify('測試草案產生失敗：'+err.message);}
+ const target=e.target.closest('[data-calendar-picker]');
+ document.querySelectorAll('[data-calendar-picker][open]').forEach(p=>{if(p!==target)p.open=false;});
+ if(!target)return;
+ const kind=target.dataset.calendarPicker,step=e.target.closest('[data-picker-step]'),choice=e.target.closest('[data-picker-value]');
+ if(step){
+  const delta=Number(step.dataset.pickerStep),month=shiftPickerMonth(target.dataset.pickerMonth,delta);
+  target.dataset.pickerMonth=month;target.querySelector('.eb-picker-popup').innerHTML=schedulePickerContent(kind,month,target.dataset.pickerSelected);
+  const next=target.querySelector(`[data-picker-step="${delta}"]`);(next?.disabled?target.querySelector('[data-picker-value]:not(:disabled)'):next)?.focus();return;
+ }
+ if(!choice||choice.disabled)return;
+ const value=choice.dataset.pickerValue;
+ if(kind==='week'){weekOffset=selectScheduleWeek(value);scheduleView='week';}
+ else{if(aiBusy||aiDraft||value<today.slice(0,7))return;scheduleMonthChoice=value;scheduleView='month';}
+ target.open=false;render();document.querySelector(`[data-calendar-picker="${kind}"] summary`)?.focus();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;const picker=document.querySelector('[data-calendar-picker][open]');if(!picker)return;
+ e.preventDefault();picker.open=false;picker.querySelector('summary')?.focus();
 });
 function scheduling(){
  const week=currentWeek(),month=monthDays(selectedScheduleMonth()+'-01'),days=scheduleView==='month'?month:week, valid=t=>window.EbondCarePriority.isCompanionship(t.activity)&&!['已取消','取消','延期','已延期'].includes(t.status),tasks=db.tasks.filter(t=>days.includes(t.date)&&valid(t)),review=careReview(),prio=review.filter(d=>d.overdue||d.needsSchedule),attention=review.filter(d=>d.observation||d.overdue||d.needsSchedule);
  const types=tagKeys('activity',tasks.map(t=>t.activity)).filter(window.EbondCarePriority.isCompanionship),isMonth=scheduleView==='month';
  const tools=`<div class="schedule-actions"><div class="eb-schedule-segment" data-slide-tabs="schedule-view" role="group" aria-label="排程檢視"><button type="button" class="tab ${!isMonth?'active':''}" aria-pressed="${!isMonth}" data-schedule-view="week">週檢視</button><button type="button" class="tab ${isMonth?'active':''}" aria-pressed="${isMonth}" data-schedule-view="month">月檢視</button></div></div>`;
- const controls=`<div class="glass eb-plan-tools"><div class="eb-plan-period">${!isMonth?`<div class="eb-period-nav">${button('‹','week-prev','icon-button','aria-label="上一週"')}<span><strong>${week[0].slice(5).replace('-','/')} – ${week[6].slice(5).replace('-','/')}</strong><small>${week[0].slice(0,4)} 年 · 週排程</small></span>${button('›','week-next','icon-button','aria-label="下一週"')}</div>`:''}<label class="eb-month-picker"><span>${isMonth?'排程月份':'整月 AI 排程月份'}</span><input type="month" id="eb-plan-month" min="${today.slice(0,7)}" value="${selectedScheduleMonth()}" ${aiBusy||aiDraft?'disabled':''}></label></div><div class="eb-plan-actions">${canRehearseMonth()?'<button type="button" class="btn" data-rehearsal-start>產生測試排班</button>':''}${aiDraft?'<button type="button" class="btn" data-schedule-draft>查看排程草案</button>':''}${(cloudAdmin||guestMode)&&!isMonth?button('補排本週','ai','btn',aiBusy||aiDraft?'disabled data-period="week"':'data-period="week"'):''}${(cloudAdmin||guestMode)?button(aiBusy?'正在產生草案…':guestMode?'產生整月陪伴排程（示範）':'✦ AI 產生整月陪伴排程','ai','btn yellow',aiBusy||aiDraft?'disabled data-period="month"':'data-period="month"'):''}</div></div>`;
+ const controls=`<div class="glass eb-plan-tools"><div class="eb-plan-period">${!isMonth?`<div class="eb-period-nav">${button('‹','week-prev','icon-button','aria-label="上一週"')}${schedulePeriodPicker('week',week[0])}${button('›','week-next','icon-button','aria-label="下一週"')}</div>`:''}<div class="eb-month-picker"><span>${isMonth?'排程月份':'整月 AI 排程月份'}</span>${schedulePeriodPicker('month',selectedScheduleMonth(),aiBusy||!!aiDraft)}</div></div><div class="eb-plan-actions">${aiDraft?'<button type="button" class="btn" data-schedule-draft>查看排程草案</button>':''}${(cloudAdmin||guestMode)&&!isMonth?button('補排本週','ai','btn',aiBusy||aiDraft?'disabled data-period="week"':'data-period="week"'):''}${(cloudAdmin||guestMode)?button(aiBusy?'正在產生草案…':guestMode?'產生整月陪伴排程（示範）':'✦ AI 產生整月陪伴排程','ai','btn yellow',aiBusy||aiDraft?'disabled data-period="month"':'data-period="month"'):''}</div></div>`;
  return `${title('陪伴活動排程','',tools)}
  ${controls}
- ${rehearsalMarkup()}
  <div class="glass schedule-metrics eb-schedule-summary">${scheduleMetric(isMonth?'本月陪伴活動':'本週陪伴活動',tasks.length,'項活動安排','yellow')}${scheduleMetric('有活動安排的狗狗',new Set(tasks.map(t=>t.dogId)).size,'隻犬隻','pink')}${scheduleMetric('目前未按期安排',prio.length,'隻需要補排','orange')}${scheduleMetric('確認可出勤人力',schedulingStaff(days).filter(s=>s.availableDates.some(d=>days.includes(d)&&!(s.leaveStart&&s.leaveEnd&&d>=s.leaveStart&&d<=s.leaveEnd))).length,'位志工','peach')}</div>
  ${aiBusy?'<div class="notice ai-loading" role="status"><span class="spinner"></span> 正在依個別陪伴需求與確認出勤產生草案，請稍候…</div>':''}
  ${isMonth?monthCalendar(month,tasks):`<div class="glass calendar-panel"><div class="panel-heading"><div><h2>本週 · 陪伴週曆</h2><p>點選活動調整安排，或拖曳活動至其他日期</p></div><div class="calendar-legend">${types.map((t,i)=>`<span><i class="dot type-${Math.max(0,tagDefaults.activity.indexOf(t))}" style="${tagMeta('activity',t)?'background:'+tagColor('activity',t):''}"></i>${safe(tagName('activity',t))}</span>`).join('')}${(cloudAdmin||guestMode)?button('＋ 新增活動','new-task','btn yellow'):''}</div></div><div class="calendar-scroll"><div class="calendar-week">${week.map(date=>{const daily=tasks.filter(t=>t.date===date).sort((a,b)=>a.date.localeCompare(b.date));return `<section class="calendar-day ${date===today?'today':''}" data-drop-date="${date}" aria-label="${date} 活動"><header><div><small>週${weekdays[new Date(date+'T12:00').getDay()]}</small><strong>${Number(date.slice(8))}</strong></div>${date===today?'<span class="today-badge">今天</span>':`<span class="eb-week-count">${daily.length} 項</span>`}</header><div class="day-tasks">${daily.slice(0,3).map(t=>calendarTask(t)).join('')||'<div class="calendar-empty"><span>—</span>尚無活動</div>'}</div>${daily.length>3?button('還有 '+(daily.length-3)+' 項 →','day-tasks','link-btn',`data-value="${date}"`):((cloudAdmin||guestMode)?button('＋ 安排活動','add-date','link-btn',`data-value="${date}"`):'')}</section>`;}).join('')}</div></div></div>`}
@@ -1785,7 +1794,7 @@ ${scheduleDraftMarkup()}
 }
 
 document.addEventListener('click',e=>{const jump=e.target.closest('[data-schedule-draft]');if(jump){document.querySelector('.ai-draft')?.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth',block:'start'});return;}const b=e.target.closest('[data-schedule-view]');if(!b)return;scheduleView=b.dataset.scheduleView==='month'?'month':'week';render();});
-document.addEventListener('change',e=>{if(e.target.id!=='eb-plan-month')return;const v=e.target.value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)||v<today.slice(0,7)){notify('請選擇本月或未來月份');render();return;}scheduleMonthChoice=v;scheduleView='month';render();});
+
 function scheduleMetric(label,n,detail,color){return `<div class="schedule-metric"><div><i class="dot ${color}"></i>${label}</div><p><strong>${n}</strong><small>${detail}</small></p></div>`;}
 function calendarTask(t){const d=dog(t.dogId);return `<button class="calendar-task ${t.status==='已完成'?'completed':''}" draggable="true" data-task-id="${safe(t.id)}" data-action="edit-schedule" data-id="${safe(t.id)}"><span class="card-time">${slotLabel(t.shift)} <span aria-hidden="true">⠿</span></span><span class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong></span><span style="${tagMeta('activity',t.activity)?'background:'+tagColor('activity',t.activity)+'22;border-left:3px solid '+tagColor('activity',t.activity):''}" class="activity-tag type-${Math.max(0,['戶外散步','陪伴互動','嗅聞遊戲','餵食照護','室內遊戲','沐浴清潔','美容修護'].indexOf(t.activity))}">${safe(tagName('activity',t.activity))}</span><span class="card-owner">負責 ${safe(staff(t.staffId).name)} ${t.status==='進行中'?'<em>進行中</em>':''}</span></button>`;}
 let guestKeys={},guestRoles={},guestRequests=[];
@@ -2836,7 +2845,7 @@ let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false, publicWorkbench=false;
 function enterGuest(isPublic=false,demoOutcome=''){
  publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;
- ebNoticeStop();rehearsalDraft=null;++cloudSession;if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
+ ebNoticeStop();++cloudSession;if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  ebChatStop();cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
  guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'測試志工'}];
  db=structuredClone(demo);db.dogs.forEach((d,i)=>{d.size=['中型犬','小型犬','中型犬','大型犬','中型犬','小型犬','中型犬','大型犬'][i]||'中型犬';});db.tasks.filter(t=>t.status==='已完成').forEach(t=>{t.actualCareDate=t.date;});db.user={name:isPublic?'訪客':'開發者',role:'測試管理員',email:''};normalize();
@@ -2906,7 +2915,7 @@ function rememberLogin(user,provider,firebaseUid=''){
 function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
 function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'請重新登入一次以更新信箱')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
- rehearsalDraft=null;
+ 
  publicWorkbench=false;document.querySelector('#app').removeAttribute('data-workbench-preview');
  guestLogoClicks=0;
  const register=mode==='register'&&!developerMode;
