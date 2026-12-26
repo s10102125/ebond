@@ -2736,3 +2736,67 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .app[data-page="團隊通訊"] #eb-chat .eb-chat-message.own:has(.eb-chat-photo-only)>.eb-chat-message-body{max-width:min(225px,calc(100% - 28px))}
  .app[data-page="團隊通訊"] #eb-chat .eb-chat-photo-only .eb-chat-image{max-width:min(215px,calc(100vw - 112px));max-height:250px}
 }
+
+/* Date-centric schedule: embedded choices avoid native dropdown and floating-menu overlap. */
+.modal:has(.eb-new-task-form),.modal:has(.eb-day-detail){width:min(670px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border-radius:26px;padding:24px 28px}
+.eb-new-task-form .two-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.eb-new-task-form .field{margin:9px 0 0}
+.eb-new-task-form .field input:not([type=hidden]),#new-task-form .care-select summary{min-height:46px;height:46px;border-radius:14px;padding:9px 12px;box-sizing:border-box}
+.eb-new-task-form .field input[name="minutes"]{min-height:46px;height:46px}
+.eb-new-task-form .modal-actions{margin-top:20px}
+.eb-shift-field,.eb-activity-field{min-width:0;border:0;margin:14px 0 0;padding:0}
+.eb-shift-field legend,.eb-activity-field legend{font-size:13px;font-weight:650;color:var(--ink);padding:0;margin:0 0 7px}
+.eb-shift-grid,.eb-activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.eb-shift-choice,.eb-activity-choice{display:block;position:relative;min-width:0;cursor:pointer}
+.eb-shift-choice input,.eb-activity-choice input{position:absolute;opacity:0;width:1px;height:1px}
+.eb-shift-choice>span,.eb-activity-tile{display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 12px;border-radius:13px;background:var(--eb-glass-inset,#fff9);border:1px solid #fff;box-shadow:var(--eb-glass-small-shadow);color:var(--ink);transition:background .24s,border-color .24s,box-shadow .24s;box-sizing:border-box}
+.eb-shift-choice>span{justify-content:space-between;flex-wrap:wrap;gap:3px}
+.eb-shift-choice small{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.eb-shift-choice strong,.eb-activity-tile>span:last-child{font-weight:650;font-size:13px}
+.eb-shift-choice input:checked+span,.eb-activity-choice input:checked+span{background:linear-gradient(135deg,#f7e0e5,#fff6ed);border-color:#c99a9a;box-shadow:inset 0 1px 2px #fffb,0 3px 9px #9e6f5c13}
+.eb-shift-choice input:focus-visible+span,.eb-activity-choice input:focus-visible+span{outline:2px solid #a97970;outline-offset:2px}
+.eb-activity-tile .activity-icon{width:28px;height:28px;flex:none;border-radius:8px;background:#f7e9df;display:grid;place-items:center}
+.eb-activity-tile .activity-icon svg{width:19px;height:19px}
+.eb-day-detail-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border:var(--eb-glass-edge);background:var(--eb-glass-inset);border-radius:17px;margin-bottom:14px}
+.eb-day-detail-summary>div{display:flex;flex-direction:column;min-width:0;gap:4px}
+.eb-day-detail-summary strong{font-size:20px;color:var(--ink)}
+.eb-day-detail-summary span,.eb-day-detail-summary small{font-size:12px;color:var(--muted)}
+.eb-day-detail-summary .btn{white-space:nowrap}
+.eb-day-detail-list{display:grid;gap:8px}
+.eb-day-detail-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px;border:var(--eb-glass-edge);background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow);border-radius:16px}
+.eb-day-detail-card .dog-info{min-width:0}
+.eb-day-detail-card .dog-info>div{min-width:0}
+.eb-day-detail-card p{margin:4px 0;color:var(--ink);font-size:12px;overflow-wrap:anywhere}
+.eb-day-detail-card small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.eb-day-detail-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;align-items:center}
+.eb-day-detail-actions .btn{min-height:36px;padding:7px 12px;font-size:12px}
+.eb-day-detail-empty{padding:24px 10px;text-align:center;color:var(--muted);background:var(--eb-glass-inset);border-radius:14px}
+.eb-day-draft-list{margin-top:16px;padding:14px;border:var(--eb-glass-edge);background:var(--eb-glass-inset);border-radius:16px}
+.eb-day-draft-list>div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.eb-day-draft-list>div:last-child{border:0}
+.eb-week-day-link{display:block;text-align:left;background:none;border:0;padding:3px 5px;border-radius:10px;color:inherit;cursor:pointer}
+.eb-week-day-link:hover,.eb-week-day-link:focus-visible{background:#f5dce6;outline:2px solid #b68c91}
+@media(max-width:760px){
+ .modal:has(.eb-new-task-form),.modal:has(.eb-day-detail){width:calc(100vw - 20px);max-height:calc(100dvh - 24px);padding:18px 14px;border-radius:22px}
+ .eb-new-task-form .two-cols{gap:8px}
+ .eb-new-task-form .field input:not([type=hidden]),#new-task-form .care-select summary{padding:8px;font-size:13px}
+ .eb-shift-choice>span,.eb-activity-tile{padding:8px;gap:5px}
+ .eb-shift-choice small{font-size:10px}
+ .eb-activity-tile>span:last-child{font-size:12px}
+ .eb-day-detail-card{padding:10px}
+ .eb-day-detail-summary{padding:11px}
+ .app[data-page="一週照護排程"] .calendar-week{min-width:0;grid-template-columns:1fr;gap:8px}
+ .app[data-page="一週照護排程"] .calendar-day{min-height:0;padding:10px}
+ .app[data-page="一週照護排程"] .calendar-day>header{min-height:0;margin:0 0 8px;align-items:center}
+ .app[data-page="一週照護排程"] .calendar-day header strong{font-size:18px}
+ .app[data-page="一週照護排程"] .calendar-day header small{font-size:11px;display:inline;margin-right:6px}
+ .app[data-page="一週照護排程"] .calendar-day .eb-week-day-link{display:flex;align-items:center;min-height:34px}
+ .app[data-page="一週照護排程"] .calendar-task{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:10px;gap:6px}
+ .app[data-page="一週照護排程"] .calendar-task .card-time{grid-column:1/-1}
+ .app[data-page="一週照護排程"] .calendar-task .card-owner{grid-column:1/-1}
+ .app[data-page="一週照護排程"] .calendar-empty{min-height:0;flex-direction:row;justify-content:center;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){.eb-shift-choice>span,.eb-activity-tile{transition:none}}
+/* Match the date and duration tiles regardless of native input styling. */
+#new-task-form.eb-new-task-form .eb-task-date-duration input:is([type=date],[type=number]){height:48px;min-height:48px;padding:10px 12px;border-radius:14px;line-height:normal}
+@media(max-width:760px){#new-task-form.eb-new-task-form .eb-task-date-duration input:is([type=date],[type=number]){padding:8px}}

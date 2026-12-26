@@ -6,7 +6,7 @@ const handoff = require('../public/care-handoff.js');
 const backup = require('../public/backup-data.js');
 
 const today = '2026-12-07';
-const dog = {id: 'wang', name: '旺旺', daysInterval: 3, lastActivity: '2026-12-01'};
+const dog = {id: 'wang', name: '旺旺', daysInterval: 3, lastActivity: '2026-12-01', lastCompanionship: '2026-12-01'};
 const lateTask = {id: 'care1', dogId: dog.id, staffId: 'staff1', date: '2026-12-01', time: '16:00', minutes: 20, activity: '陪伴互動', status: '已完成'};
 
 test('late care uses actual date without changing the schedule or report date', () => {
@@ -19,13 +19,15 @@ test('late care uses actual date without changing the schedule or report date', 
  assert.match(handoff.render(summary,{dog:()=>dog.name,staff:()=> '小林'}),/實際照護：2026-12-06 · 回報：2026-12-07/);
 });
 
-test('legacy data defaults to planned date; invalid or future dates cannot suppress overdue', () => {
+test('legacy planned date remains readable but invalid or future actual dates cannot suppress overdue', () => {
  assert.equal(care.completionDate(lateTask,today),'2026-12-01');
  for(const bad of ['2026-12-08','2026-02-30','2026-1-1','']) {
    assert.equal(care.validCareDate(bad,today), false);
    assert.equal(care.review([dog],[{...lateTask,actualCareDate:bad}],[],today)[0].overdue,3);
  }
  assert.equal(care.validCareDate(today,today), true);
+ const unknown=care.review([{...dog,lastCompanionship:undefined}],[lateTask],[],today)[0];
+ assert.equal(unknown.lastCare,'');assert.equal(unknown.days,null);assert.equal(unknown.needsSchedule,true);
  assert.equal(care.completionDate({...lateTask,date:'2026-12-08'},today),'');
 });
 
