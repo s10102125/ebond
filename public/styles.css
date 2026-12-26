@@ -2140,3 +2140,44 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .app[data-sidebar-collapsed="true"] .sidebar-toggle svg{transform:rotate(180deg)}
 }
 @media(prefers-reduced-motion:reduce){.sidebar-toggle svg{transition:none!important}}
+
+/* Full-screen conversation workspace (desktop): the main header is merged
+   into the conversation header, while the existing global bell stays usable. */
+@media(min-width:761px){
+ .app[data-page="團隊通訊"]:has(#eb-chat){max-width:none}
+ .app[data-page="團隊通訊"]:has(#eb-chat)>.sidebar{left:12px}
+ .app[data-page="團隊通訊"]:has(#eb-chat)>.account-popover{left:22px}
+ .app[data-page="團隊通訊"][data-sidebar-collapsed="true"]:has(#eb-chat)>.account-popover{left:91px}
+ .app[data-page="團隊通訊"]:has(#eb-chat) .page-background{left:0;right:0}
+ .app[data-page="團隊通訊"]>.main:has(#eb-chat)>.topbar{position:absolute;z-index:5;top:19px;right:24px;width:44px;height:44px;min-height:0;padding:0;justify-content:center;gap:0}
+ .app[data-page="團隊通訊"]>.main:has(#eb-chat)>.topbar #breadcrumbs{display:none}
+ .app[data-page="團隊通訊"]>.main:has(#eb-chat)>.topbar .bell{width:40px;height:40px;min-width:40px}
+ .app[data-page="團隊通訊"] .content:has(>#eb-chat){padding:12px 12px 12px 0}
+ .app[data-page="團隊通訊"] .content>#eb-chat{grid-template-columns:clamp(166px,29%,320px) minmax(0,1fr)}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-rooms{padding:22px 14px;background:var(--eb-glass-inset);border-right:1px solid #b89a8526}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-list-heading h2{font-size:23px;margin:0 0 15px;letter-spacing:-.4px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-list-search{display:flex;align-items:center;gap:8px;min-width:0;padding:0 10px;margin-bottom:14px;border:var(--eb-glass-edge);border-radius:14px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow);color:#8b7168}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-list-search svg{flex:none}
+ .app[data-page="團隊通訊"] #eb-chat #eb-chat-room-search{width:100%;min-width:0;height:42px;padding:0;background:none;border:0;box-shadow:none;font:inherit;color:#674c47;outline:0}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-list-search:focus-within{outline:2px solid #b18479}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-entry{display:flex;align-items:center;gap:9px;min-height:66px;padding:9px 8px;border:1px solid transparent;border-radius:14px;white-space:normal}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-entry:is(.active,:hover){background:#f7e5e8b3;border-color:#fff8}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-avatar{width:40px;height:40px;background:#f0ded8;color:#865c53;border-radius:50%;font-weight:600}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-avatar .eb-chat-room-icon{width:22px;height:22px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-info{flex:1}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-preview{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#867168}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-end{display:flex;align-items:flex-end;flex-direction:column;flex:none;gap:5px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-end time{font-size:10px;color:#867168}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-unread{background:#ab6879;color:white;font-size:11px;padding:2px 6px;border-radius:20px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header{box-sizing:border-box;flex:none;min-height:68px;padding:12px 80px 12px 22px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-compose{flex:none;padding:14px 18px;background:var(--eb-glass-inset)}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-compose textarea{background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:20px}
+}
+@media(min-width:761px) and (max-width:1050px){
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-end time{display:none}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-rooms{padding:16px 8px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-entry{padding:8px 5px;gap:6px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-room-avatar{width:32px;height:32px}
+ .app[data-page="團隊通訊"] #eb-chat .eb-chat-main>header{padding-left:12px}
+}
