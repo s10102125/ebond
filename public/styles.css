@@ -2206,3 +2206,48 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
  .app[data-page]>.sidebar .nav-icon .eb-nav-glyph{width:22px;height:22px}
  .app[data-page]>.sidebar .nav-btn.active .nav-icon{background:rgba(246,220,229,.75);box-shadow:none}
 }
+
+/* Shared E-BOND glass: review, dog profiles and observation controls. */
+.app[data-page] :is(.eb-draft-review,.eb-draft-editor,.eb-bond-ai,.eb-paired-observation,.eb-dog-profile-detail,.eb-insight),
+#task-update-form .eb-observation {
+  background:var(--eb-glass-inset);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);border-radius:16px;min-width:0
+}
+.eb-draft-review,.eb-draft-editor,.eb-bond-ai,.eb-paired-observation{padding:16px;margin:14px 0}
+.eb-draft-review>summary,.eb-dog-profile-detail>summary{cursor:pointer;font-weight:650}
+.eb-draft-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:14px}
+.eb-review-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ad8f7c24;overflow-wrap:anywhere}
+.eb-review-line strong{white-space:nowrap}
+.eb-draft-edit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.eb-draft-edit-grid .field{margin:0;min-width:0}
+.eb-draft-table{min-width:760px}
+.eb-draft-table td{vertical-align:top}
+.eb-draft-table td p{margin:4px 0;white-space:normal;max-width:300px;line-height:1.5;font-size:13px}
+.eb-draft-table td:last-child{min-width:110px}
+.eb-draft-source{font-size:12px;font-weight:650;color:#805661}
+.eb-draft-review summary:focus-visible,.eb-dog-profile-detail summary:focus-visible{outline:2px solid #a36a7a;outline-offset:4px;border-radius:8px}
+.eb-dog-profile-info{flex:1;min-width:0;overflow-wrap:anywhere}
+.eb-dog-profile-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.eb-dog-profile-title h3{margin:0}
+.eb-dog-safety{font-size:12px;padding:5px 9px;border-radius:99px;background:#f5eee6;color:#705b50;border:1px solid #fff9}
+.eb-dog-safety.held{background:#f7dfe3;color:#843e4e}
+.eb-dog-last{margin:9px 0}
+.eb-dog-profile-detail{margin:10px 0;padding:10px 12px}
+.eb-dog-profile .entity-actions,.eb-bond-quick{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.eb-bond-ai h3{margin:0 0 8px}
+#task-update-form .eb-observation{margin:12px 0;padding:10px 12px 13px}
+.eb-observation legend{font-weight:650;padding:0 6px}
+.eb-observation-choices{display:flex;flex-wrap:wrap;gap:8px}
+.eb-observation-choices label{position:relative;cursor:pointer;min-width:0}
+.eb-observation-choices input{position:absolute;width:1px;height:1px;opacity:0}
+.eb-observation-choices span{display:flex;align-items:center;justify-content:center;min-height:38px;padding:7px 12px;border-radius:12px;background:var(--eb-glass-inset);border:1px solid #fff9;transition:background .3s,border-color .3s;color:#70584f;font-size:14px}
+.eb-observation-choices input:checked+span{background:#f2dce2;border-color:#c99ba8;color:#70414f;font-weight:650}
+.eb-observation-choices input:focus-visible+span{outline:2px solid #a36a7a;outline-offset:3px}
+:is(#entity-form,#task-update-form,#eb-draft-edit-form) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),select,textarea){background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:14px;box-shadow:var(--eb-glass-small-shadow);min-width:0}
+@media(max-width:760px){
+ .eb-draft-review-grid,.eb-draft-edit-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .eb-draft-review,.eb-draft-editor,.eb-bond-ai,.eb-paired-observation{padding:12px}
+ .eb-observation-choices{gap:6px}
+ .eb-observation-choices span{min-height:44px;padding:6px 10px}
+ .eb-draft-table{min-width:720px}
+}
+@media(prefers-reduced-motion:reduce){.eb-observation-choices span{transition:none}}

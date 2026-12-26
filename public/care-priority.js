@@ -35,7 +35,7 @@
       const days=lastCare?(todayMs-day(lastCare))/dayMs:null;
       const overdue=days==null?0:Math.max(0,days-interval), r=latest.get(d.id)?.r;
       const observation=r?.attentionSignal==='watch'?r:null;
-      return {...d,lastCare,days,overdue,observation,highPriority:!!observation&&overdue>0,needsSchedule:!upcoming.has(d.id)&&(days==null||days>=interval)};
+      return {...d,lastCare,days,overdue,observation,highPriority:!!observation&&overdue>0,needsSchedule:!['paused','review'].includes(d.careConstraint)&&!upcoming.has(d.id)&&(days==null||days>=interval)};
     }).sort((a,b)=>Number(b.highPriority)-Number(a.highPriority)||Number(!!b.observation)-Number(!!a.observation)||b.overdue-a.overdue);
   }
   const api={review,isCompanionship,validCareDate,completionDate};

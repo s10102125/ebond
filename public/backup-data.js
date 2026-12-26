@@ -2,10 +2,10 @@
 'use strict';
 const fields={
  user:['name','role','email','phone','organization','joined','photo'],
- dogs:['id','name','age','habit','daysInterval','lastActivity','lastCompanionship','sensitivity','calming','photo','size'],
+ dogs:['id','name','age','habit','daysInterval','lastActivity','lastCompanionship','sensitivity','calming','photo','size','careConstraint'],
  staff:['id','name','ability','shifts','photo','status','joined','phone','email','emergency','availability','sizes','restrictions','experience','notes'],
- tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','recommendationSource','handoffNote','handoffBy','handoffAt','actualCareDate','actualMinutes','companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate'],
- records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged','attentionSignal','actualCareDate','actualMinutes','plannedMinutes','companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate']
+ tasks:['id','dogId','staffId','date','time','shift','minutes','activity','status','note','reason','recommendationSource','handoffNote','handoffBy','handoffAt','actualCareDate','actualMinutes','companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate','preCareSignal'],
+ records:['id','dogId','staffId','activity','date','note','status','taskId','taskDate','assigneeName','author','savedAt','handoffNote','handoffChanged','attentionSignal','actualCareDate','actualMinutes','plannedMinutes','companionPlan','companionPlanDate','companionPlanSource','companionPlanBaseline','companionPlanOutcome','companionPlanResultDate','preCareSignal']
 };
 function pick(item,keys){const out={};for(const key of keys)if(item[key]!==undefined)out[key]=item[key];return out;}
 function realDay(value){
@@ -25,6 +25,8 @@ function clean(input){
    ids.add(item.id);const out=pick(item,fields[type]);
    if(['dogs','staff'].includes(type)&&typeof out.name!=='string')throw Error('備份缺少名字');
    if(type==='dogs'&&(!Number.isFinite(out.age)||!Number.isFinite(out.daysInterval)||out.daysInterval<1||typeof out.lastActivity!=='string'||typeof out.habit!=='string'))throw Error('狗狗資料格式不正確');
+   if(type==='dogs'&&out.careConstraint!==undefined&&!['normal','experienced','quiet','paused','review'].includes(out.careConstraint))throw Error('犬隻陪伴限制格式不正確');
+   if(out.preCareSignal!==undefined&&!['主動靠近','安靜休息','保持距離','主動退開','其他'].includes(out.preCareSignal))throw Error('陪伴前觀察格式不正確');
    if(type==='staff'&&(!Array.isArray(out.shifts)||!out.shifts.every(x=>Number.isInteger(x)&&x>=0&&x<=6)||typeof out.ability!=='string'))throw Error('志工班表格式不正確');
    if(type==='staff'){
     for(const key of ['sizes','restrictions'])if(out[key]!==undefined&&(!Array.isArray(out[key])||!out[key].every(x=>typeof x==='string')))throw Error('志工能力格式不正確');
