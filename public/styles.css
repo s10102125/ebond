@@ -2876,3 +2876,24 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
  .app[data-page="首頁"] #home-task-list .task-table .small-btn{min-width:68px;padding-inline:6px}
  .app[data-page="首頁"] #home-task-list .task-table td:nth-child(4){gap:3px}
 }
+
+/* Historical schedule month navigation uses the existing glass controls. */
+.eb-month-navigation{display:flex;align-items:flex-start;gap:7px;min-width:0}
+.eb-month-navigation>.icon-button{width:40px;height:40px;min-width:40px;display:grid;place-items:center;padding:0;border:var(--eb-glass-edge);border-radius:12px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow);font-size:22px;color:#795c50}
+.eb-month-navigation>.eb-calendar-picker{flex:1}
+.eb-month-navigation>.eb-month-today{min-height:40px;padding:7px 11px;white-space:nowrap}
+@media(max-width:760px){.eb-month-navigation{gap:5px}.eb-month-navigation>.icon-button{min-width:34px;width:34px;height:44px}.eb-month-navigation>.eb-month-today{min-height:44px;padding:6px}.eb-month-navigation .eb-picker-popup{width:min(268px,calc(100vw - 48px));margin-left:calc(-39px);max-width:none}.eb-month-navigation .eb-picker-trigger{padding:7px;gap:5px}}
+.eb-schedule-segment .tab{min-width:48px;padding:7px 15px}
+.eb-attendance-week-nav{display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin:8px 0 16px;padding:5px;border:var(--eb-glass-edge);border-radius:16px;background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow)}
+.eb-attendance-week-nav>div{display:grid;text-align:center;gap:3px;min-width:0;padding:0 4px}
+.eb-attendance-week-nav strong{font-size:14px;font-variant-numeric:tabular-nums}
+.eb-attendance-week-nav small{font-size:11px;color:#846f64}
+.eb-attendance-week-nav .icon-button{display:grid;place-items:center;width:40px;height:40px;min-width:40px;border:var(--eb-glass-edge);border-radius:11px;background:#fff9;color:#795c50;font-size:23px;padding:0}
+.eb-attendance-week-nav button:disabled{opacity:.35;cursor:not-allowed}
+#weekly-settings-form .care-select{position:relative;min-width:0}
+#weekly-settings-form .care-select summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;min-height:44px;padding:10px 14px;border:var(--eb-glass-edge);border-radius:13px;background:var(--eb-glass-inset);color:var(--ink);font-weight:500;cursor:pointer;box-shadow:var(--eb-glass-small-shadow)}
+#weekly-settings-form .care-select summary::-webkit-details-marker{display:none}
+#weekly-settings-form .care-select summary:focus-visible{outline:2px solid #ae7886;outline-offset:2px}
+#weekly-settings-form .care-select[open] summary{background:var(--eb-glass-overlay)}
+#weekly-settings-form .care-select:not([open])>.care-select-options{display:none}
+@media(max-width:520px){.eb-attendance-week-nav{gap:5px}.eb-attendance-week-nav strong{font-size:12px}.eb-attendance-week-nav .icon-button{width:35px;min-width:35px;height:44px}}

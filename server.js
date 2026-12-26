@@ -220,7 +220,7 @@ async function scheduleMonth(data,model=gemini,today=new Date(Date.now()+8*36000
 async function schedule(data,model=gemini,today=new Date(Date.now()+8*3600000).toISOString().slice(0,10)) {
   const hours=shiftHours(data.hours);if(!hours)throw Object.assign(new Error('班別時間設定錯誤'),{status:400});data={...data,hours};
   const validEntities = (a, max) => Array.isArray(a) && a.length <= max && a.every(x => x && typeof x === 'object' && typeof x.id === 'string' && typeof x.name === 'string');
-  if (!validEntities(data.dogs, 150) || !validEntities(data.staff, 100) || !Array.isArray(data.tasks) || data.tasks.length > (data.period==='month'?10000:2000) || !/^\d{4}-\d{2}-\d{2}$/.test(data.startDate || '')) throw Object.assign(new Error('照護資料或排程日期格式不正確'), { status: 400 });
+  if (!validEntities(data.dogs, 250) || !validEntities(data.staff, 100) || !Array.isArray(data.tasks) || data.tasks.length > (data.period==='month'?10000:2000) || !/^\d{4}-\d{2}-\d{2}$/.test(data.startDate || '')) throw Object.assign(new Error('照護資料或排程日期格式不正確'), { status: 400 });
   if (!data.dogs.length || (data.period!=='month'&&!data.staff.length)) throw Object.assign(new Error(data.period==='month'?'請先新增狗狗':'請先新增狗狗與照護人員'), { status: 400 });
   if(data.period==='month')return scheduleMonth(data,model,today);
   const endDate = new Date(data.startDate + 'T12:00:00Z');

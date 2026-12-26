@@ -14,9 +14,9 @@ test('calendar pickers handle year boundaries and week jumps',()=>{
  assert.equal(context.pickerWeeks('2027-01').at(-1).end,'2027-01-31');
  assert.equal(context.selectScheduleWeek('2026-12-28'),1);assert.equal(context.selectScheduleWeek('2026-12-14'),-1);
 });
-test('month selection disables past months and selected month is accessible; week popup offers current week and marked choice',()=>{
+test('month selection permits past months and selected month is accessible; week popup offers current week and marked choice',()=>{
  const html=context.schedulePickerContent('month','2026-12','2026-12');
- assert.match(html,/data-picker-value="2026-11"[^>]*disabled/);assert.match(html,/data-picker-value="2026-12"[^>]*aria-pressed="true"/);
+ assert.doesNotMatch(html,/data-picker-value="2026-11"[^>]*disabled/);assert.doesNotMatch(html,/aria-label="上一年"[^>]*disabled/);assert.match(html,/data-picker-value="2026-12"[^>]*aria-pressed="true"/);
  assert.match(context.schedulePickerContent('week','2026-12','2026-12-21'),/data-picker-value="2026-12-21"[^>]*aria-pressed="true"/);
  assert.match(context.schedulePeriodPicker('month','2027-01',true),/aria-disabled="true"/);
  assert.doesNotMatch(source,/<input type="month" id="eb-plan-month"/);

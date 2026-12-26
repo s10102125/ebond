@@ -69,3 +69,10 @@ test('synthetic monthly source describes adopted activity, not simple model rece
  const calm=await schedule({...data,dogs:[{...dog,habit:'喜歡嗅聞'}]},model,today);
  assert.equal(calm.source,'hybrid');assert.equal(calm.tasks[0].activity,'嗅聞遊戲');assert.equal(calm.tasks[0].recommendationSource,'gemini');assert.doesNotMatch(calm.tasks[0].reason,/強迫接觸/);
 });
+test('monthly planner accepts 200 dogs and returns explicit gaps even without available staff',async()=>{
+ const {schedule}=require('../server');
+ const dogs=Array.from({length:200},(_,i)=>({id:'d'+i,name:'犬'+i,daysInterval:3,habit:'安靜陪伴'}));
+ const data={period:'month',startDate:'2027-01-01',endDate:'2027-01-31',dogs,staff:[],tasks:[]};
+ const r=await schedule(data,async()=>JSON.stringify({preferences:[]}), '2026-12-26');
+ assert.equal(r.tasks.length,0);assert.equal(r.gaps.length,200);assert.equal(r.source,'local');
+});

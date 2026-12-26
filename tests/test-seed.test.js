@@ -61,3 +61,14 @@ test('supplemental four-month history adds missing dog-days, confirmed historica
  assert.ok(seed.hasHistoryTest({...db,...r}));
  assert.throws(()=>seed.extendHistory({...db,...r},today),/已補入/);
 });
+test('200-dog shelter expansion preserves existing profiles, uses distinct ordinary names and obeys capacity and confirmed attendance',()=>{
+ const base=fixture(),first=seed.build(base,today),old={...base,...first},history=seed.extendHistory(old,today),db={...old,...history},original=JSON.stringify(db);
+ const r=seed.expandShelter(db,today);
+ assert.equal(r.dogs.length,200);assert.equal(r.summary.added,192);assert.equal(JSON.stringify(db),original);
+ assert.deepEqual(r.dogs.slice(0,8),db.dogs);assert.equal(new Set(r.dogs.map(d=>d.id)).size,200);
+ assert.equal(new Set(r.dogs.map(d=>d.name)).size,200);assert.ok(r.dogs.slice(8).every(d=>!d.name.includes('測試')&&seed.testId(d.id)));
+ assert.deepEqual(r.tasks.slice(0,db.tasks.length),db.tasks);assert.deepEqual(r.records.slice(0,db.records.length),db.records);
+ assert.ok(r.summary.count>0);assert.ok(r.tasks.slice(db.tasks.length).every(t=>t.date<today&&t.note.includes('測試資料')));
+ assert.equal(seed.expandShelter({...db,...r},today).summary.added,0);
+ assert.throws(()=>seed.expandShelter({...db,history:['x'.repeat(650000)]},today),/安全容量/);
+});

@@ -44,7 +44,7 @@ function fillAttendance(data,today,{replaceEmpty=false}={}){
  return {staff,count,people:people.length,changed:changed.size,paused,month,next};
 }
 function contains(data){
- return (data.tasks||[]).some(t=>testId(t.id))||(data.records||[]).some(t=>testId(t.id)||testId(t.taskId))||(data.staff||[]).some(s=>[s.weeklyAvailability,s.monthlyAvailability].some(v=>Object.values(v||{}).some(r=>r?.testSeed===true)));
+ return (data.dogs||[]).some(d=>testId(d.id))||(data.tasks||[]).some(t=>testId(t.id))||(data.records||[]).some(t=>testId(t.id)||testId(t.taskId))||(data.staff||[]).some(s=>[s.weeklyAvailability,s.monthlyAvailability].some(v=>Object.values(v||{}).some(r=>r?.testSeed===true)));
 }
 function build(data,today,settings={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(today)||!Number.isFinite(Date.parse(today)))throw Error('日期無效');
@@ -209,5 +209,55 @@ function extendHistory(data,today,settings={}){
  return {staff,tasks,records,summary:{availability,people:people.length,dogs:eligible.length,count,completed,plans,reviewed,skipped,records:count,start,end}};
 }
 
-const api={build,contains,testId,fillAttendance,hasCareTest,extendHistory,hasHistoryTest};if(typeof module!=='undefined')module.exports=api;else root.EbondTestSeed=api;
+// Add only the missing profiles, keeping their provenance in stable IDs, not display names.
+function expandShelter(data,today,settings={},target=200){
+ const dogs=structuredClone(data.dogs||[]),staff=structuredClone(data.staff||[]),tasks=structuredClone(data.tasks||[]),records=structuredClone(data.records||[]);
+ const names=new Set(dogs.map(d=>d.name)),ids=new Set(dogs.map(d=>d.id)),added=[];
+ const first=['小','阿','奶','米','豆','花','糖','布','栗','可','雪','橘','黑','白','灰','金','茶','桃','柚','橙','柑','麥','芝','松','莓','蜜','果','丸','糰','麻','胡','芋'];
+ const second=['寶','球','樂','圓','米','豆','比','福','糖','布','茶','丁','花','果','點','包','仔','朵','子','酥','餅','栗','桃','捲','星','光'];
+ const habits=['喜歡安靜陪伴','喜歡嗅聞探索','喜歡室內遊戲','喜歡散步','初見時保持距離','喜歡熟悉的人陪伴'];
+ const activities=['陪伴互動','嗅聞遊戲','室內遊戲','戶外散步','陪伴互動','陪伴互動'];
+ for(let k=0;dogs.length<target;k++){
+  const name=first[k%first.length]+second[Math.floor(k/first.length)%second.length];
+  const id=prefix+'dog-'+String(k+1).padStart(3,'0');
+  if(names.has(name)||ids.has(id))continue;
+  const i=added.length,d={id,name,age:1+(k*7)%12,size:['小型犬','中型犬','大型犬','中型犬'][k%4],daysInterval:2+k%4,habit:habits[k%6],lastActivity:'',careConstraint:k%29===0?'review':k%17===0?'paused':k%6===4?'quiet':'normal',favoriteActivities:[activities[k%6]],photo:''};
+  dogs.push(d);added.push(d);names.add(name);ids.add(id);
+ }
+ const byteLength=value=>new TextEncoder().encode(JSON.stringify(value)).length;
+ const snapshot={dogs,staff,tasks,records,history:data.history||[],tagCatalog:data.tagCatalog||[],attendanceSettings:data.attendanceSettings||null};
+ let bytes=byteLength(snapshot),completed=0,count=0;
+ if(bytes>650000)throw Error('犬隻資料將超過雲端安全容量，未寫入任何資料。');
+ // A sparse but varied sample of actual dated synthetic activities, leaving realistic gaps.
+ // Never invent staff availability or bypass the planner's capacity and safety gate.
+ const mode=settings.mode||'hybrid',people=staff.filter(p=>p.id&&p.status!=='暫停服務');
+ for(const [i,d] of added.entries()){
+  if(validation.companionHold(d)||!people.length)continue;
+  const date=move(today,-1-(i*17)%119),key=planner.monday(date);
+  const available=people.map(p=>{
+   const w=p.weeklyAvailability?.[key],m=p.monthlyAvailability?.[date.slice(0,7)+'-01'],r=mode!=='monthly'&&w?w:mode!=='weekly'?m:null;
+   const slots=r?.slots?['am','pm'].filter(x=>r.slots[date]?.includes(x)):r?.dates?.includes(date)?['am','pm']:[];
+   return {...p,weeklyAvailability:{[key]:{dates:slots.length?[date]:[],slots:{[date]:slots}}}};
+  });
+  let task=null;
+  for(let j=0;j<available.length&&!task;j++){
+   const person=available[(i+j)%available.length];
+   for(const sh of ['am','pm']){
+    const t={id:prefix+'scale-'+d.id.split('-').at(-1),dogId:d.id,staffId:person.id,date,shift:sh,minutes:20,activity:'陪伴互動',status:'待開始'};
+    if(!planner.validateSuggestion(t,tasks,available,dogs,settings.hours,date,date,date)){task=t;break;}
+   }
+  }
+  if(!task)continue;
+  task.status=i%13===0?'延期':i%17===0?'已取消':'已完成';
+  task.note=task.status==='已完成'?'【反應：安靜休息】【測試資料】短時間安靜陪伴。':'【測試資料】當班未執行。';
+  if(task.status==='已完成'){task.actualCareDate=date;task.actualMinutes=20;}
+  const record={...task,id:task.id+'-record',taskId:task.id,taskDate:date,savedAt:date+'T08:00:00.000Z',author:'測試資料（非真人回報）',plannedMinutes:20};
+  const extra=byteLength(task)+byteLength(record)+2;
+  if(bytes+extra>645000)break;
+  tasks.push(task);records.push(record);bytes+=extra;count++;if(task.status==='已完成')completed++;
+ }
+ return {dogs,staff,tasks,records,summary:{added:added.length,total:dogs.length,count,completed,records:count}};
+}
+
+const api={build,contains,testId,fillAttendance,hasCareTest,extendHistory,hasHistoryTest,expandShelter};if(typeof module!=='undefined')module.exports=api;else root.EbondTestSeed=api;
 })(globalThis);
