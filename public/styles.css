@@ -2255,7 +2255,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
 .eb-picker-trigger>span{display:flex;align-items:center;flex-direction:column;gap:2px}
 .eb-month-picker .eb-picker-trigger strong{font-size:13px;font-weight:650}
 .eb-period-nav .eb-picker-trigger{padding:6px 10px}
-.eb-picker-popup{position:absolute;top:calc(100% + 8px);left:0;width:268px;max-width:calc(100vw - 36px);z-index:8;padding:12px;background:var(--eb-glass-overlay);border:var(--eb-glass-edge);border-radius:18px;box-shadow:var(--eb-glass-shadow);-webkit-backdrop-filter:var(--eb-glass-filter);backdrop-filter:var(--eb-glass-filter);animation:eb-picker-enter .22s ease-out}
+.eb-picker-popup{position:absolute;top:calc(100% + 8px);left:0;width:268px;max-width:calc(100vw - 36px);z-index:8;padding:12px;background:linear-gradient(145deg,#fffaf4bd,#fffaf4bd),var(--eb-glass-overlay);border:var(--eb-glass-edge);border-radius:18px;box-shadow:var(--eb-glass-shadow);-webkit-backdrop-filter:var(--eb-glass-filter);backdrop-filter:var(--eb-glass-filter);animation:eb-picker-enter .22s ease-out}
 @keyframes eb-picker-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 .eb-picker-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #98745f20}
 .eb-picker-nav strong{font-size:14px;font-weight:650}
