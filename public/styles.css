@@ -2036,3 +2036,23 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
   .app[data-page="首頁"] .home-clock-label{font-size:10px}
   .app[data-page="首頁"] .content .grid-summary>.metric{padding:12px 10px}
 }
+
+/* One traveling selection pill for tab groups, preserving the existing colors.
+   The moving layer exists only during the transition; ordinary buttons remain
+   the accessible controls and the source of selected-state styling. */
+[data-slide-tabs]{position:relative;isolation:isolate}
+[data-slide-tabs]>button{position:relative;z-index:1}
+[data-slide-tabs]>button.tab.active{animation:none}
+[data-slide-tabs]>button:hover,[data-slide-tabs]>button:active{transform:none!important}
+[data-slide-tabs].eb-slide-running>button{background:transparent!important;box-shadow:none!important}
+[data-slide-tabs]>.eb-slide-pill{position:absolute;z-index:0;pointer-events:none;display:block}
+@media(prefers-reduced-motion:reduce){[data-slide-tabs]>.eb-slide-pill{display:none}}
+
+/* A composed search field has exactly one glass surface, on its outer wrapper. */
+.app[data-page] .content .glass .volunteer-search-box .search{
+  background:transparent;border:0;box-shadow:none;border-radius:0;outline:none;
+}
+.app[data-page] .content .glass .volunteer-search-box:focus-within{
+  border-color:#b98b77;box-shadow:0 0 0 3px rgba(185,139,119,.22);
+}
+@media(max-width:760px){.app[data-page] .content .glass .volunteer-search-box .search{font-size:16px}}
