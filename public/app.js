@@ -1958,6 +1958,15 @@ document.addEventListener('click',e=>{
  const trigger=e.target.closest('[data-trend-index]');if(!trigger)return;
  const root=trigger.closest('.eb-trend-interaction');if(root)selectTrendBucket(root,trigger.dataset.trendIndex);
 });
+function planMetricsMarkup(loop){
+ const stages=[['已採用',loop.total,'已加入陪伴任務'],['實際完成',loop.completed,'有實際陪伴日期'],['有效回報',loop.reviewed,'可核對執行結果']];
+ const outcomes=[['依計畫執行',loop.followed,'followed'],['依現場調整',loop.adjusted,'adjusted'],['未依計畫執行',loop.notUsed,'not-used']];
+ const pct=n=>loop.total?Math.round(n/loop.total*100):0;
+ return `<section class="glass panel eb-chart-ai"><div class="panel-heading"><div><h2>陪伴計畫採用與回報</h2><p>累計已採用的計畫；不受期間篩選影響。</p></div></div>
+ <div class="eb-plan-stages">${stages.map(([label,n,desc],i)=>`<div class="eb-plan-stage"><span class="eb-plan-stage-label">${label}</span><div class="eb-plan-stage-value"><strong>${n}</strong><span>項</span>${i>0&&loop.total?`<small>${pct(n)}%</small>`:''}</div><span class="eb-chart-track" aria-hidden="true"><i class="eb-chart-done" style="width:${pct(n)}%"></i></span><small>${desc}</small></div>`).join('')}</div>
+ ${!loop.total?`<div class="eb-plan-empty"><strong>尚無已採用的陪伴計畫</strong><span>確認採用陪伴建議後，這裡會追蹤實際完成及照護回報。</span></div>`:`<div class="eb-plan-breakdown"><div class="eb-plan-pending"><h3>待追蹤</h3><div><span>待執行</span><b>${loop.active} 項</b></div><div><span>完成待補回報</span><b>${loop.unreviewed} 項</b></div></div><div class="eb-plan-outcomes"><h3>回報結果 <small>共 ${loop.reviewed} 項</small></h3>${loop.reviewed?`<div class="eb-plan-outcome-track" aria-hidden="true">${outcomes.map(([label,n,key])=>`<i class="${key}" style="flex:${n}"></i>`).join('')}</div>`:'<p class="eb-plan-no-report">尚無可核對的回報</p>'}<div class="eb-plan-outcome-labels">${outcomes.map(([label,n,key])=>`<div><i class="${key}"></i><span>${label}</span><b>${n}</b></div>`).join('')}</div></div></div>`}
+ <p class="eb-plan-footnote">執行與回報紀錄不代表情緒改善或 AI 因果效果。</p></section>`;
+}
 function statistics(){
  const start=shift(today,1-statsRange), data=window.EbondCareStats.dashboard(db.dogs,db.tasks,db.records,start,today);
  const welfare=bondWelfare(),review=new Map(welfare.rows.map(d=>[d.id,d])),loop=bondPlanMetrics(db.tasks,today);
@@ -1981,7 +1990,7 @@ function statistics(){
  <section class="glass panel eb-chart-priority"><div class="panel-heading"><div><h2>優先關注</h2><p>依近期照護觀察、陪伴間隔及日期缺漏，不是情緒診斷。</p></div><span class="date-chip">${urgent.length} 隻</span></div>${urgent.length?`<ul>${urgent.map(f=>`<li><div><strong>${dogName(f.dogId)}</strong><small>${safe(reason(f))}</small></div><button class="small-btn" type="button" data-stats-insight="${safe(f.dogId)}">查看洞察</button></li>`).join('')}</ul>`:'<p class="empty">目前沒有依現有資料需要優先關注的犬隻。</p>'}</section>
  <div class="page-grid eb-chart-grid"><section class="glass panel"><h2>期間陪伴趨勢</h2><p class="description">每個區間的確認陪伴犬日（同犬同日計一次）；點開看活動細項。</p>${trendChartMarkup(data.trend,trendMax,entries)}<p class="description">「—」無排定及確認紀錄；0 表示有排定但沒有確認完成，非證明犬隻完全未陪伴。</p></section>
  <section class="glass panel"><h2>陪伴活動分布</h2><p class="description">已確認完成活動次數，非規劃次數。</p><div class="eb-chart-activities">${data.types.map(t=>`<details><summary><span>${safe(tagName('activity',t.name))}</span><span class="eb-chart-track"><i class="eb-chart-done" style="width:${data.actual.length?100*t.rows.length/data.actual.length:0}%"></i></span><b>${t.rows.length}</b></summary><div class="eb-chart-pop-detail">${entries(t.rows)}</div></details>`).join('')}</div>${data.actual.length?'':'<p class="empty">沒有確認完成的活動可供分布統計。</p>'}</section></div>
- <section class="glass panel eb-chart-ai"><div class="panel-heading"><div><h2>陪伴計畫採用與回報</h2><p>累計已採用的計畫；獨立於期間篩選。</p></div></div><div class="eb-chart-ai-flow">${[['已採用',loop.total],['實際完成',loop.completed],['有可核對回報',loop.reviewed]].map(([l,n])=>`<div><span>${l}</span><strong>${n}</strong><span class="eb-chart-track"><i class="eb-chart-done" style="width:${loop.total?100*n/loop.total:0}%"></i></span></div>`).join('')}</div><p class="description">待執行 ${loop.active} · 完成待補回報 ${loop.unreviewed}。實際回報：依計畫 ${loop.followed}、現場調整 ${loop.adjusted}、未採用 ${loop.notUsed}。不代表情緒改善或 AI 因果效果。</p></section>`;
+ ${planMetricsMarkup(loop)}`;
 }
 function avatarCropImageRect(){
  const img=avatarEditor.img,scale=Math.max(320/img.naturalWidth,320/img.naturalHeight)*avatarEditor.zoom;
