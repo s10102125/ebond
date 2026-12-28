@@ -33,7 +33,22 @@ test('render dashboard from task data, escape dog name, provide drilldown, disti
  const html=context.statistics();a.match(html,/示範資料/);a.match(html,/1 \/ 4 天/);a.match(html,/目標紀錄缺口/);a.match(html,/data-stats-insight="d"/);a.match(html,/&lt;犬&gt;/);a.doesNotMatch(html,/<犬>/);a.doesNotMatch(html,/情緒改善率/);a.match(html,/尚無已採用的陪伴計畫/);
  const populated=context.planMetricsMarkup({total:5,active:2,completed:3,reviewed:2,unreviewed:1,followed:1,adjusted:1,notUsed:0});a.match(populated,/60%/);a.match(populated,/40%/);a.match(populated,/完成待補回報<\/span><b>1 項/);a.match(populated,/依現場調整/);a.doesNotMatch(populated,/尚無已採用的陪伴計畫/);
  const pending=context.planMetricsMarkup({total:1,active:1,completed:0,reviewed:0,unreviewed:0,followed:0,adjusted:0,notUsed:0});a.match(pending,/尚無可核對的回報/);
- context.db.tasks=[];const empty=context.statistics();a.match(empty,/尚無陪伴任務或完成紀錄/);a.match(empty,/未有完成紀錄/);
+ context.db.tasks=[];const empty=context.statistics();a.match(empty,/尚無陪伴任務或完成紀錄/);a.match(empty,/0 \/ 4 天/);
+ // 1,000 dogs must not generate 1,000 list elements or a duplicate priority list.
+ context.db.dogs=Array.from({length:1000},(_,i)=>({id:'d'+i,name:'犬隻 '+String(i).padStart(4,'0'),daysInterval:2}));
+ context.db.tasks=context.db.dogs.map(d=>({...t(d.id,'2026-12-03','已完成','2026-12-03'),dogId:d.id}));
+ context.bondWelfare=()=>({rows:context.db.dogs.map((d,i)=>({...d,rank:i<500?1:5,attention:i<500,overdue:i<500?1:0,lastCare:'2026-12-03'}))});
+ const large=context.statistics();a.equal((large.match(/class="eb-chart-dog" name=/g)||[]).length,10);
+ a.match(large,/1000 項/);a.match(large,/1000 \/ 1000/);a.match(large,/優先關注 500 隻/);a.match(large,/1 \/ 100/);
+ a.doesNotMatch(large,/class="glass panel eb-chart-priority"/);
+ const tail=vm.runInContext('statsListState.page=99;statistics()',context);
+ a.equal((tail.match(/class="eb-chart-dog" name=/g)||[]).length,10);a.match(tail,/第 991–1000 隻，共 1000 隻/);a.match(tail,/data-dog="d999"/);
+ const filtered=vm.runInContext('statsListState.priority=true;statsListState.page=0;statistics()',context);
+ a.match(filtered,/1 \/ 50/);a.match(filtered,/1000 \/ 1000/);
+ const searched=vm.runInContext('statsListState.priority=false;statsListState.query="0999";statistics()',context);
+ a.equal((searched.match(/class="eb-chart-dog" name=/g)||[]).length,1);a.match(searched,/data-dog="d999"/);a.match(searched,/1000 \/ 1000/);
+ const absent=vm.runInContext('statsListState.query="不存在";statistics()',context);a.match(absent,/沒有符合篩選條件的犬隻/);a.doesNotMatch(absent,/NaN|Infinity/);
+
 });
 
 const {completedActivities}=require('../public/care-stats');
@@ -82,4 +97,13 @@ test('schedule evidence includes dated orphan today but not undated/revoked hist
  a.equal(e.length,3);a.equal(e[0].actualCareDate,'2026-12-02');a.equal(e[1].actualCareDate,undefined);a.equal(e[2].actualCareDate,'2026-12-07');a.equal(e[2].minutes,0);a.equal(e[2].staffId,'');a.equal(e[2].observationSignal,'主動退開');a.equal(JSON.stringify([tasks,records]),original);
  const date='2026-12-07',planner=require('../public/month-planner'),p={id:'s',ability:'陪伴',weeklyAvailability:{[planner.monday(date)]:{dates:[date],slots:{[date]:['am']}}}};
  a.match(planner.validateSuggestion({dogId:'d',staffId:'s',date,shift:'am',activity:'陪伴互動',minutes:20},[e[2]],[p],[dog],undefined,date),/當日已有/);
+});
+
+test('the original glass material is retained while adding only statistics controls',()=>{
+ const css=require('node:fs').readFileSync(require.resolve('../public/styles.css'),'utf8');
+ a.match(css,/--eb-glass-surface: linear-gradient\(135deg,rgba\(255,255,255,\.48\)/);
+ a.match(css,/--eb-glass-backdrop: radial-gradient/);
+ a.match(css,/--eb-glass-filter: blur\(18px\) saturate\(145%\)/);
+ a.match(css,/--eb-glass-radius: 20px/);
+ a.doesNotMatch(css,/Task-first product styling|Task-first interaction styling/);
 });

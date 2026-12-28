@@ -1624,15 +1624,15 @@ body:has(.eb-chat-image-viewer[open]){overflow:hidden}
 /* E-BOND shared liquid-glass system. The same warm surface, light edge and depth
    are used throughout the workbench; inset controls deliberately use a denser layer. */
 :root {
-  --eb-glass-surface: rgba(255,255,255,.91);
-  --eb-glass-inset: #fffdfb;
+  --eb-glass-surface: linear-gradient(135deg,rgba(255,255,255,.48),rgba(255,255,255,.27) 52%,rgba(255,255,255,.38));
+  --eb-glass-inset: linear-gradient(135deg,rgba(255,255,255,.48),rgba(255,255,255,.25) 68%,rgba(255,255,255,.36));
   --eb-glass-overlay: linear-gradient(140deg,rgba(255,255,255,.94),rgba(255,250,245,.82));
-  --eb-glass-edge: 1px solid rgba(103,76,71,.13);
-  --eb-glass-radius: 16px;
-  --eb-glass-shadow: 0 2px 6px rgba(112,77,69,.045);
-  --eb-glass-small-shadow: none;
+  --eb-glass-edge: 1px solid rgba(255,255,255,.94);
+  --eb-glass-radius: 20px;
+  --eb-glass-shadow: inset 0 1px 1px rgba(255,255,255,.96),inset 0 -1px 1px rgba(255,255,255,.42),0 2px 5px rgba(112,77,69,.045),0 10px 28px rgba(112,77,69,.085);
+  --eb-glass-small-shadow: inset 0 1px 1px rgba(255,255,255,.88),0 3px 10px rgba(112,77,69,.045);
   --eb-glass-filter: blur(18px) saturate(145%);
-  --eb-glass-backdrop: #fcfaf7;
+  --eb-glass-backdrop: radial-gradient(ellipse at 12% 12%,rgba(254,189,216,.52),transparent 50%),radial-gradient(ellipse at 90% 12%,rgba(245,217,128,.42),transparent 48%),radial-gradient(ellipse at 77% 92%,rgba(250,160,138,.31),transparent 51%),#fcfaf7;
 }
 .app[data-page] > .main {background:#fcfaf7}
 .app[data-page] .page-background {background:var(--eb-glass-backdrop)}
@@ -1816,6 +1816,10 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tab:not(:disabled):acti
 .app[data-page="出勤管理"] .eb-staffing-overview{background:var(--eb-glass-surface);border:var(--eb-glass-edge);border-radius:18px;box-shadow:var(--eb-glass-small-shadow)}
 .app[data-page="出勤管理"] .eb-staffing-overview .eb-month-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
 .app[data-page="出勤管理"] .eb-staffing-overview .eb-month-summary>div{background:var(--eb-glass-overlay);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);border-radius:14px}
+.eb-staffing-overview .eb-month-summary>div:nth-child(1){border-left:3px solid #82a17b!important}
+.eb-staffing-overview .eb-month-summary>div:nth-child(2){border-left:3px solid #b5a59b!important}
+.eb-staffing-overview .eb-month-summary>div:nth-child(3){border-left:3px solid #bd806d!important}
+.eb-staffing-overview .eb-month-summary>div:nth-child(4){border-left:3px solid #d3b16b!important}
 .eb-month-section.eb-staffing-overview .eb-month-stat{background:var(--eb-glass-inset);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-small-shadow);min-height:110px}
 .eb-month-section.eb-staffing-overview .eb-staffing-shift{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 3px;gap:3px;min-height:52px;border-radius:9px;border:1px solid transparent;font-size:11px;white-space:normal;text-align:center;box-shadow:none}
 .eb-month-section.eb-staffing-overview .is-enough{background:#e2eddf;color:#496847;border-color:#d3e2cf}
@@ -2895,8 +2899,8 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
 @media(max-width:520px){.eb-attendance-week-nav{gap:5px}.eb-attendance-week-nav strong{font-size:12px}.eb-attendance-week-nav .icon-button{width:35px;min-width:35px;height:44px}}
 
 /* Warm glass with intentional emphasis; neutral surfaces remain transparent. */
-:root{--eb-accent-rose:#96596b;--eb-accent-gold:#f4db96;--eb-accent-blush:#f4e4e7;--eb-accent-sage:#4e725a}
-.app[data-page] .content .btn.yellow:not(:disabled),.eb-dog-import .btn.yellow:not(:disabled){background:var(--eb-accent-gold);color:#573e26;border-color:#fff9;box-shadow:none}
+:root{--eb-accent-rose:#96596b;--eb-accent-gold:linear-gradient(145deg,#f8e4a7,#ecc65e);--eb-accent-blush:linear-gradient(145deg,#f6d4dfdb,#f9e7dfc7);--eb-accent-sage:#4e725a}
+.app[data-page] .content .btn.yellow:not(:disabled),.eb-dog-import .btn.yellow:not(:disabled){background:var(--eb-accent-gold);color:#573e26;border-color:#fff9;box-shadow:inset 0 1px 1px #fff9,0 4px 11px #a88a4130}
 .app[data-page]>.sidebar .nav-btn.active{background:var(--eb-accent-blush);color:#784253}
 /* One continuous glass surface, not a highlighted tile wedged into the overview. */
 .app[data-page="首頁"] .content .grid-summary{background:var(--eb-glass-surface)}
@@ -3038,87 +3042,22 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
   .app[data-page="出勤管理"] .eb-staffing-overview .eb-staffing-shift .eb-shift-state{font-size:11px}
 }
 
-/* Task-first product styling. Glass is reserved for the floating shell/overlays;
-   the working area uses calm, opaque surfaces, restrained brand accents and state text. */
-.app[data-page] .content .glass,
-.app[data-page] .content .glass .glass{
-  -webkit-backdrop-filter:none;backdrop-filter:none;
+/* A bounded dog-statistics list: search, filter and page without changing aggregate counts. */
+.eb-stats-dog-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 10px}
+.eb-stats-dog-filters{display:flex;gap:5px;flex-wrap:wrap}
+.eb-stats-dog-filters button{min-height:42px;white-space:nowrap}
+.eb-stats-dog-filters button[aria-pressed="true"]{background:var(--eb-accent-blush);border-color:#d1a5aa;color:#71454e;box-shadow:var(--eb-glass-small-shadow)}
+.eb-stats-dog-search{display:flex;align-items:center;gap:6px;min-width:0;flex:1;max-width:390px}
+.eb-stats-dog-search input{min-width:0;flex:1;width:100%;height:42px;padding:8px 12px;background:var(--eb-glass-inset);border:var(--eb-glass-edge);border-radius:14px;box-shadow:var(--eb-glass-small-shadow);font:inherit;color:var(--ink)}
+.eb-stats-dog-search button,.eb-stats-pagination button{min-height:42px;flex-shrink:0}
+.eb-stats-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid #795b481c}
+.eb-stats-pagination>span{font-size:13px;color:var(--muted)}
+.eb-stats-page-controls{display:flex;align-items:center;gap:8px}
+.eb-stats-page-controls button:disabled{opacity:.45;cursor:not-allowed}
+.eb-stats-page-controls span{min-width:55px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+@media(max-width:760px){
+ .eb-stats-dog-controls{align-items:stretch;gap:8px}
+ .eb-stats-dog-search{max-width:none;flex-basis:100%}
+ .eb-stats-pagination{justify-content:center}
+ .eb-stats-pagination>span{width:100%;text-align:center}
 }
-.app[data-page] .content .glass .glass{box-shadow:none}
-.app[data-page] .content :is(.small-btn,.btn:not(.primary),.tab){box-shadow:none}
-.app[data-page] .content .btn.yellow:not(:disabled){background:var(--eb-accent-gold);border-color:#d3b76b;color:#503b29}
-.app[data-page] .grid-summary .metric-title::before,.app[data-page] .schedule-metric .dot{display:none}
-.app[data-page="資料管理"] .compact-metric-top>.dot{display:none}
-.app[data-page="資料管理"] .compact-metric .progress{display:none}
-.app[data-page="資料管理"] .compact-metric-top{align-items:center}
-.app[data-page="資料管理"] .compact-metric-top p{margin:4px 0 0}
-.app[data-page="資料管理"] .compact-metric-top>strong{color:var(--ink)}
-.app[data-page="資料管理"] .volunteer-list .panel-heading h2{font-size:20px}
-.app[data-page="資料管理"] .volunteer-list .volunteer-tools{padding-bottom:16px}
-.app[data-page="資料管理"] .figma-volunteer .volunteer-layout{align-items:start}
-.app[data-page="首頁"] .grid-summary .metric-title::before{display:none}
-.app[data-page="首頁"] .home-grid{min-height:0}
-.app[data-page="首頁"] .bond-home-count[data-has-attention="false"]{background:none;border:0;box-shadow:none;padding:0;color:var(--muted)}
-.app[data-page="首頁"] .bond-list button[aria-pressed="true"]{background:#f6eeeb;border-color:#d7c5bd;color:var(--ink)}
-.app[data-page] .content .badge-status:not([data-attention="true"]),
-.modal .badge-status:not([data-attention="true"]){
-  background:transparent!important;color:#70625c!important;border:0;box-shadow:none!important;border-radius:0;
-}
-.app[data-page] .content .badge-status.已完成{color:#4c6952!important}
-.app[data-page] .content .badge-status.進行中{color:#76573f!important}
-.app[data-page] .content .badge-status.延期,
-.app[data-page] .content .badge-status.已延期,
-.app[data-page] .content .badge-status[data-attention="true"],
-.modal .badge-status[data-attention="true"]{background:#f9e3e1!important;color:#8c3d42!important;border:1px solid #e8c3bf;border-radius:8px;font-weight:650}
-.app[data-page="首頁"] #home-task-list .task-status-trigger.badge-status{
-  background:#fffdfb!important;border:1px solid #d5c5bf;border-radius:9px;box-shadow:none!important;
-}
-.app[data-page="首頁"] #home-task-list .task-status-trigger.badge-status.延期{
-  background:#f9e3e1!important;border-color:#e8c3bf;color:#8c3d42!important;
-}
-.app[data-page] .content .eb-dog-safety:not(.held){background:none;border:0;color:var(--muted);padding:2px 0}
-.app[data-page] .content .eb-dog-safety.held{background:#f9e3e1;color:#8c3d42;border-color:#e8c3bf}
-.app[data-page="一週照護排程"] .calendar-task .activity-tag{
-  background:transparent!important;border:0!important;border-radius:0;padding:0;color:#6a564d;align-self:flex-start;
-}
-.app[data-page="一週照護排程"] .calendar-task{box-shadow:none}
-.app[data-page="一週照護排程"] .calendar-task .activity-tag{display:inline-flex;gap:5px;align-items:center}
-.app[data-page="一週照護排程"] .calendar-task .activity-tag::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--activity-dot,#c6a17c)}
-.app[data-page="一週照護排程"] .calendar-task .type-0{--activity-dot:#faa08a}
-.app[data-page="一週照護排程"] .calendar-task .type-1{--activity-dot:#febdd8}
-.app[data-page="一週照護排程"] .calendar-task .type-2{--activity-dot:#f5d980}
-.app[data-page="資料管理"] .volunteer-layout:not(:has(>.side-stack)){grid-template-columns:minmax(0,1fr)}
-.app[data-page="一週照護排程"] .attention-card{
-  border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:13px 0;margin-top:0;
-}
-.app[data-page="出勤管理"] .eb-staffing-overview .eb-month-summary>div{border-left:var(--eb-glass-edge)}
-/* Single-action lists retain their native action as a keyboard target. */
-[data-eb-row-action]{cursor:pointer}
-@media(hover:hover){
- [data-eb-row-action]:hover{background:#f6f0eb!important}
- .volunteer-table [data-eb-row-action]:hover>td,.schedule-table [data-eb-row-action]:hover>td{background:#f6f0eb}
-}
-[data-eb-row-action]:focus-within{outline:2px solid #ae7886;outline-offset:-2px}
-.dog-avatar,.person-avatar,.avatar{flex-shrink:0;overflow:hidden;background:#f2e6de}
-.dog-avatar img,.person-avatar img,.avatar img{display:block;width:100%;height:100%;object-fit:cover}
-.eb-inline-confirm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-#admin-attendance-dialog [data-admin-attendance-feedback]:not(:empty){padding:10px 0;color:#8b403e;min-height:42px}
-/* The thumbnail box is reserved before decoding; no crop of the source image. */
-.app[data-page="團隊通訊"] #eb-chat .eb-chat-image-open,
-.app[data-page="團隊通訊"] #eb-chat .eb-chat-photo-only>.eb-chat-image-open{
- display:block;width:min(240px,calc(100vw - 112px));max-width:100%;aspect-ratio:4/3;
- background:#eee9e5;overflow:hidden;border-radius:10px;
-}
-.app[data-page="團隊通訊"] #eb-chat .eb-chat-image-open .eb-chat-image{
- display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;border-radius:0;margin:0
-}
-.eb-chat-skeleton{display:grid;gap:18px;min-width:0;padding:4px 0;align-content:start}
-.eb-chat-skeleton .eb-chat-message{display:flex;gap:8px;align-items:flex-start}
-.eb-chat-skeleton .eb-chat-message.own{justify-content:flex-end}
-.eb-chat-skeleton .eb-chat-message-body{display:grid;gap:6px;width:min(180px,57%)}
-.eb-chat-skeleton .eb-chat-avatar,.eb-skeleton-meta,.eb-skeleton-bubble{background:#eae2dc;color:transparent;border:0;box-shadow:none}
-.eb-skeleton-meta{display:block;width:66%;height:10px;border-radius:4px}
-.eb-skeleton-bubble{display:block;width:100%;height:48px;border-radius:12px}
-.eb-chat-skeleton .own .eb-skeleton-bubble{width:75%;justify-self:end}
-@media(prefers-reduced-motion:no-preference){.eb-chat-skeleton{animation:eb-skeleton-fade 1.6s ease-in-out infinite alternate}}
-@keyframes eb-skeleton-fade{from{opacity:.65}to{opacity:1}}

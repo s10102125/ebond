@@ -131,13 +131,16 @@
     const scheduled=relevant.filter(t=>inRange(dayNumber(t.date)));
     const visits=completedActivities(tasks,records).filter(v=>ids.has(v.dogId)&&companionship.has(v.activity)&&
       (v.verified?inRange(v.day):!v.plannedDate||inRange(dayNumber(v.plannedDate))));
+    // Index once rather than scan all records once for every dog.
+    const groupByDog=items=>{const map=new Map();for(const item of items){let list=map.get(item.dogId);if(!list)map.set(item.dogId,list=[]);list.push(item);}return map;};
+    const visitsByDog=groupByDog(visits),scheduledByDog=groupByDog(scheduled);
     const frequency=dogs.map(d=>{
       const interval=Math.max(1,Math.floor(Number(d.daysInterval)||2));
-      const expected=Math.ceil(days/interval),rows=visits.filter(v=>v.dogId===d.id);
+      const expected=Math.ceil(days/interval),rows=visitsByDog.get(d.id)||[];
       const confirmed=[...new Set(rows.filter(v=>v.verified).map(v=>v.day))].sort((a,b)=>a-b);
       const legacy=[...new Set(rows.filter(v=>!v.verified&&v.plannedDate&&!confirmed.includes(dayNumber(v.plannedDate))).map(v=>v.plannedDate))];
       const undated=rows.filter(v=>!v.verified&&!v.plannedDate).length;
-      const count=confirmed.length, planned=scheduled.filter(t=>t.dogId===d.id);
+      const count=confirmed.length, planned=scheduledByDog.get(d.id)||[];
       const explicitlyMissed=planned.filter(t=>canceledStatuses.has(t.status)||postponedStatuses.has(t.status)).length;
       const met=count>=expected&&confirmed[0]-first<interval&&last-confirmed.at(-1)<interval&&confirmed.every((n,i)=>!i||n-confirmed[i-1]<=interval);
       return {dogId:d.id,interval,expected,count,legacy:legacy.length,undated,missing:Math.max(0,expected-count),met,planned:planned.length,explicitlyMissed,rows};
@@ -155,7 +158,18 @@
     return {frequency,types,trend,actual,legacy:visits.filter(v=>!v.verified),scheduled:scheduled.length,covered:frequency.filter(f=>f.count>0).length,met:frequency.filter(f=>f.met).length,missing:frequency.reduce((n,f)=>n+f.missing,0),minutes:actual.reduce((n,v)=>n+(v.minutes??0),0),minutesRecorded:actual.filter(v=>v.minutes!==null).length};
   }
 
-  const api = { summarize, trendSegments, dashboard, completedActivities };
+  // Paginate only the displayed dogs; all dashboard calculations still use all dogs.
+  function dogListPage(ordered, review, names, {page=0,query='',priority=false}={}) {
+    const term=String(query).trim().toLocaleLowerCase(),size=10;
+    const filtered=ordered.filter(f=>(!priority||review.get(f.dogId)?.attention)&&
+      (!term||String(names.get(f.dogId)||'').toLocaleLowerCase().includes(term)));
+    const total=filtered.length,pages=Math.max(1,Math.ceil(total/size));
+    page=Math.min(pages-1,Math.max(0,Math.floor(Number(page)||0)));
+    const start=page*size;
+    return {page,pages,start,total,rows:filtered.slice(start,start+size)};
+  }
+
+  const api = { summarize, trendSegments, dashboard, completedActivities, dogListPage };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.EbondCareStats = api;
 })(globalThis);
