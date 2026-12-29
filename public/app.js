@@ -2093,6 +2093,22 @@ function recordingDisplay(value,row){
 }
 function testSeedPresent(){return !guestMode&&!!window.EbondTestSeed?.contains(db);}
 function testToolsVisible(){return !guestMode&&cloudAdmin&&cloudReady&&new URLSearchParams(location.search).get('tools')==='1';}
+// Explicit, authenticated recording-only action, never changes safety overrides other than review.
+async function recordingSafetyFromUrl(){
+ const u=new URL(location.href);
+ if(u.searchParams.get('recordingSafety')!=='1'||!testToolsVisible()||cloudDirty||cloudConflict||cloudBusy)return;
+ u.searchParams.delete('recordingSafety');u.searchParams.delete('tools');history.replaceState(null,'',u);
+ const held=db.dogs.filter(d=>d.careConstraint==='review'),marked=d=>String(d.id||'').startsWith('testseed-v1-dog-');
+ const ordered=[...held].sort((a,b)=>Number(marked(b))-Number(marked(a))||String(a.id).localeCompare(String(b.id)));
+ const ids=new Set(ordered.slice(2).map(d=>d.id)),unmarked=ordered.slice(2).filter(d=>!marked(d)).length;
+ if(!ids.size){notify('待確認案例已少於或等於 2 隻，不需要整理');return;}
+ const session=cloudSession;
+ if(!confirm('錄影專用：確認目前團隊犬隻均為合成示範資料。\n將 '+ids.size+' 隻待確認犬隻改為正常陪伴'+(unmarked?'（其中 '+unmarked+' 隻沒有合成標記，請再次確認資料確實為虛構）':'')+'，保留 2 隻待確認，其餘暫停及特殊限制完全不動。\n僅示範資料適用，確定儲存至目前團隊？'))return;
+ if(session!==cloudSession||guestMode||!cloudAdmin||!cloudReady||cloudDirty||cloudConflict||cloudBusy){notify('同步狀態已改變，未修改任何資料');return;}
+ cloudBusy=true;db.dogs=db.dogs.map(d=>ids.has(d.id)&&d.careConstraint==='review'?{...d,careConstraint:'normal'}:d);aiDraft=null;save();await cloudPending;cloudBusy=false;
+ if(session!==cloudSession)return;
+ render();notify(cloudConflict||cloudDirty?'未確認雲端儲存，請重新整理並檢查':'已同步 '+ids.size+' 隻示範犬隻的安全狀態，保留 2 隻待確認');
+}
 function testSeedPanel(){
  if(!testToolsVisible())return '';
  const present=window.EbondTestSeed?.hasCareTest(db),extended=window.EbondTestSeed?.hasHistoryTest(db);
@@ -2730,6 +2746,7 @@ function renderNow(){
  } else {shell.inert=false;document.body.classList.remove('modal-open');}
  document.title=(view==='staff-form'?'新增照護人員':pageLabel(page))+'｜一伴一伴';
  if(page==='首頁'&&!view){paintHomeClock();paintHomeWeather();void refreshHomeWeather();}
+ if(!guestMode&&cloudReady&&cloudAdmin&&new URLSearchParams(location.search).get('recordingSafety')==='1')queueMicrotask(recordingSafetyFromUrl);
 }
 async function api(url,method='GET',payload){
  if(guestMode)throw Error('訪客工作台不連線正式服務');
