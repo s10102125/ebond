@@ -2722,10 +2722,10 @@ function renderNow(){
    if(old){window.ebCloseCareSelect?.();old.remove();}
    document.querySelector('#app').insertAdjacentHTML('beforeend',modalMarkup());
    const overlay=document.querySelector('.modal-overlay');
-   if(overlay){shell.inert=true;document.body.classList.add('modal-open');overlay.querySelector('input,select,textarea,button')?.focus();if(!old&&!keyboardInput){overlay.animate([{opacity:0},{opacity:1}],{duration:200});overlay.querySelector('.modal').animate(reduceMotion.matches?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:250,easing:'cubic-bezier(0.23,1,0.32,1)'});}}
+   if(overlay){shell.inert=true;document.body.classList.add('modal-open');overlay.querySelector('input,select,textarea,button')?.focus({preventScroll:true});if(!old&&!keyboardInput&&!reduceMotion.matches){overlay.animate([{opacity:.9},{opacity:1}],{duration:140});}}
  } else if(old){
    window.ebCloseCareSelect?.();
-   const finish=()=>{old.remove();shell.inert=false;document.body.classList.remove('modal-open');if(modalTrigger?.isConnected)modalTrigger.focus();};
+   const finish=()=>{old.remove();if(document.querySelector('.modal-overlay'))return;shell.inert=false;document.body.classList.remove('modal-open');if(modalTrigger?.isConnected)modalTrigger.focus({preventScroll:true});};
    if(keyboardInput||reduceMotion.matches)finish();else {old.style.pointerEvents='none';old.animate([{opacity:1},{opacity:0}],{duration:150}).finished.then(finish).catch(finish);}
  } else {shell.inert=false;document.body.classList.remove('modal-open');}
  document.title=(view==='staff-form'?'新增照護人員':pageLabel(page))+'｜一伴一伴';
