@@ -44,3 +44,15 @@ test('care ability picker retains selection and uses explicit accessible check s
  assert.match(html,/type="checkbox" name="ability" value="戶外散步" >/);
  assert.match(html,/aria-hidden="true"/);assert.doesNotMatch(html,/color-\d|border-bottom/);
 });
+test('attendance views default to team for admins without exposing team controls to members',()=>{
+ assert.match(source,/let attendanceWeekChoice=0, attendanceScope='team'/);
+ assert.match(source,/const scope=cloudAdmin\?attendanceScope:'personal'/);
+ assert.match(source,/const tabs=cloudAdmin\?/);
+ assert.match(source,/!cloudAdmin\|\|!cloudReady\|\|guestMode\|\|!\['team','personal'\]/);
+ assert.match(source,/data-attendance-part="personal" id="monthly-attendance-form"/);
+ assert.match(source,/data-attendance-part="personal" id="weekly-attendance-form"/);
+ // Tab switch keeps DOM/forms and the values entered by the user.
+ const switchCode=extract(" const button=e.target.closest('[data-attendance-scope]')","},true);");
+ assert.doesNotMatch(switchCode,/render\(/);
+ assert.match(switchCode,/panel.dataset.scope=attendanceScope/);
+});
