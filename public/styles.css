@@ -3114,3 +3114,14 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
 #app>.modal-overlay>.modal>.toolbar h2{min-width:0;color:var(--ink);overflow-wrap:anywhere;margin:0}
 #app>.modal-overlay>.modal>.toolbar [data-action="close"]{flex:0 0 40px;min-height:40px;display:grid;place-items:center;line-height:1;border-radius:12px;white-space:nowrap}
 @media(max-width:760px){#app>.modal-overlay{padding:10px;align-items:end}#app>.modal-overlay>.modal{width:100%;max-height:calc(100dvh - 20px)}}
+
+/* Compact concern pagination: one quiet control, not two oversized action cards. */
+.eb-attention-pagination.eb-stats-pagination{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px 10px;border:0;margin-top:8px;padding:0;color:var(--muted);font-size:12px}
+.eb-attention-pagination.eb-stats-pagination>span{margin:0;width:auto;flex:1 1 auto;min-width:0;font-size:12px;text-align:left;white-space:nowrap}
+.eb-attention-pagination .eb-stats-page-controls{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;gap:2px;border:1px solid rgba(255,255,255,.8);border-radius:999px;background:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);padding:2px}
+.eb-attention-pagination .eb-stats-page-controls>span{min-width:42px;padding:0 3px;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.app .eb-attention-pagination .eb-stats-page-controls>button.btn{display:grid;place-items:center;flex:none;width:33px;min-width:33px;min-height:33px;height:33px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--ink);font-size:21px;line-height:1;transition:background-color .15s ease,color .15s ease}
+.app .eb-attention-pagination .eb-stats-page-controls>button.btn:not(:disabled):hover{background:rgba(255,255,255,.6)}
+.app .eb-attention-pagination .eb-stats-page-controls>button.btn:disabled{opacity:.28;cursor:default}
+.app .eb-attention-pagination .eb-stats-page-controls>button.btn:focus-visible{outline:2px solid #a86b80;outline-offset:1px}
+@media(max-width:760px){.app .eb-attention-pagination .eb-stats-page-controls>button.btn{width:44px;min-width:44px;height:44px;min-height:44px}.eb-attention-pagination.eb-stats-pagination>span{font-size:12px}}
