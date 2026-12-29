@@ -3117,3 +3117,10 @@ body{background:#fcfbfa}
  .app[data-page]>.sidebar :is(.user-mini[data-mobile-active="true"],.user-mini[aria-expanded="true"]){background:rgba(254,189,216,.50);color:#784253}
  .app[data-page] .eb-mobile-more-links button[aria-current="page"]{background:rgba(254,189,216,.50);color:#784253;font-weight:700}
 }
+
+/* Attention card follows its own content instead of stretching to the adjacent task table. */
+.app[data-page="首頁"] .home-grid>.side-stack>.bond-side{flex:0 0 auto;align-self:stretch}
+.app[data-page="首頁"] .home-grid .bond-side .eb-bond-quick{margin-top:8px}
+.app[data-page="首頁"] .bond-side .bond-list{margin-top:10px;gap:4px}
+.app[data-page="首頁"] .bond-side .bond-list button{padding-block:7px}
+.app[data-page="首頁"] .bond-side .dog-avatar{width:36px!important;height:36px!important}
