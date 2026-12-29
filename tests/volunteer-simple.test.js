@@ -46,13 +46,24 @@ test('care ability picker retains selection and uses explicit accessible check s
 });
 test('attendance views default to team for admins without exposing team controls to members',()=>{
  assert.match(source,/let attendanceWeekChoice=0, attendanceScope='team'/);
- assert.match(source,/const scope=cloudAdmin\?attendanceScope:'personal'/);
- assert.match(source,/const tabs=cloudAdmin\?/);
- assert.match(source,/!cloudAdmin\|\|!cloudReady\|\|guestMode\|\|!\['team','personal'\]/);
+ assert.match(source,/const scope=\(cloudAdmin\|\|guestMode\)\?attendanceScope:'personal'/);
+ assert.match(source,/const tabs=\(cloudAdmin\|\|guestMode\)\?/);
+ assert.match(source,/!guestMode&&\(!cloudAdmin\|\|!cloudReady\)\)\|\|!\['team','personal'\]/);
  assert.match(source,/data-attendance-part="personal" id="monthly-attendance-form"/);
  assert.match(source,/data-attendance-part="personal" id="weekly-attendance-form"/);
  // Tab switch keeps DOM/forms and the values entered by the user.
  const switchCode=extract(" const button=e.target.closest('[data-attendance-scope]')","},true);");
  assert.doesNotMatch(switchCode,/render\(/);
  assert.match(switchCode,/panel.dataset.scope=attendanceScope/);
+});
+
+test('public guest administrator stays isolated while all major pages have a preview',()=>{
+ assert.match(source,/data-action="public-workbench">訪客登入（管理員）/);
+ assert.match(source,/cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null/);
+ assert.match(source,/const save=\(\)=>\{\s*if\(guestMode\)return;/);
+ assert.match(source,/async function api\(url,method='GET',payload\)\{\s*if\(guestMode\)throw Error/);
+ assert.match(source,/guestMode\?attendancePanel\(\):cloudReady/);
+ assert.match(source,/if\(guestMode\)return guestChatPage\(\)/);
+ assert.match(source,/if\(guestMode&&profileTab==='資料備份'\)/);
+ assert.match(source,/guestMode\?db\.staff\.find\(s=>s\.id==='guest-admin-staff'\)/);
 });
