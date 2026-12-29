@@ -1017,7 +1017,7 @@ function demoCareContinuation(){
 }
 let careView={tab:'today',mine:false,kind:'notes',date:'',dogId:'',limit:20};
 function careTaskNote(t){
- const note=String(t.note||'').trim();
+ const note=recordingDisplay(t.note,t).trim();
  if(!note)return '<span class="cr-note-empty">—</span>';
  const match=note.match(/^(規則式建議|Gemini 建議|人工調整)：/);
  if(!match||t.status==='已完成')return safe(note);
@@ -1040,7 +1040,7 @@ function records(){
  const row=(t,mode)=>`<article class="cr-row cr-task-row" data-care-mode="${safe(mode)}">
  <div class="dog-info">${iconDog(dog(t.dogId))}<div><strong>${safe(dog(t.dogId).name)}</strong><div class="subtext">${safe(tagName('activity',t.activity))} · ${Number(t.minutes)||30} 分鐘</div></div></div>
  <div class="cr-owner">${mode==='today'?'':safe(t.date)+' · '}${safe(staff(t.staffId).name)}<div class="subtext">${safe(t.time||(t.shift?slotLabel(t.shift):''))}</div></div>
- <div class="cr-note">${mode==='handoff'?safe(t.handoffNote)+'<div class="subtext">'+safe(t.handoffBy||'')+'</div>':careTaskNote(t)}</div>
+ <div class="cr-note">${mode==='handoff'?safe(recordingDisplay(t.handoffNote,t))+'<div class="subtext">'+safe(recordingDisplay(t.handoffBy,t))+'</div>':careTaskNote(t)}</div>
  <span class="badge-status cr-task-status ${safe(t.status)}">${safe(t.status)}</span>
  <div class="cr-actions"><button class="small-btn" data-action="task" data-id="${safe(t.id)}">${mode==='handoff'?'處理交班':t.status==='已完成'?'查看紀錄':'填寫紀錄'}</button>
  ${mode!=='handoff'&&!['已完成','已取消'].includes(t.status)?'<button class="link-btn" data-action="delay" data-id="'+safe(t.id)+'">延期</button>':''}</div></article>`;
@@ -1060,7 +1060,7 @@ function records(){
  <select aria-label="篩選狗狗" data-care-filter="dogId"><option value="">全部狗狗</option>${[...new Set(db.records.map(r=>r.dogId).filter(Boolean))].map(id=>'<option value="'+safe(id)+'" '+(String(id)===v.dogId?'selected':'')+'>'+safe(dog(id).name)+'</option>').join('')}</select>
  <label>照護日期 <input type="date" data-care-filter="date" value="${safe(v.date)}"></label><button class="link-btn" data-care-key="reset">清除篩選</button></div>
  <p class="subtext">共 ${history.length} 筆 · 依回報順序由新到舊</p>
- ${history.slice(0,v.limit).map(r=>`<article class="cr-row"><div><strong>${safe(dog(r.dogId).name)}</strong><div class="subtext">${safe(tagName('activity',r.activity))}</div></div><div>${safe(day(r))}<div class="subtext">回報 ${safe(r.date)}</div></div><div class="cr-note">${safe(r.note||'')}${r.handoffChanged?'<div>交班：'+safe(r.handoffNote||'已處理')+'</div>':''}</div><span>${safe(r.status)}</span><span class="subtext">${safe(r.author||'未記錄回報人')}</span></article>`).join('')||empty('沒有符合條件的紀錄。')}
+ ${history.slice(0,v.limit).map(r=>`<article class="cr-row"><div><strong>${safe(dog(r.dogId).name)}</strong><div class="subtext">${safe(tagName('activity',r.activity))}</div></div><div>${safe(day(r))}<div class="subtext">回報 ${safe(r.date)}</div></div><div class="cr-note">${safe(recordingDisplay(r.note,r))}${r.handoffChanged?'<div>交班：'+safe(recordingDisplay(r.handoffNote||'已處理',r))+'</div>':''}</div><span>${safe(r.status)}</span><span class="subtext">${safe(recordingDisplay(r.author||'未記錄回報人',r))}</span></article>`).join('')||empty('沒有符合條件的紀錄。')}
  ${history.length>v.limit?'<button class="small-btn" data-care-key="more">載入更多</button>':''}`;
  }
  return `${title('照護紀錄','查看今天的任務、接手交班事項，或查詢過去的照護回報。')}${demoCareContinuation()}
@@ -1976,23 +1976,79 @@ document.addEventListener('submit',e=>{
 function guestTeamMarkup(){return invitationMarkup()+`<div class="glass panel"><h2>團隊管理</h2><p class="description">開發者測試模式 · 變更僅限本次體驗。</p><h3>加入團隊申請</h3>${guestRequests.map(p=>`<div class="settings-actions"><span>${safe(p.name)}</span><select data-guest-review-role="${safe(p.id)}"><option value="member" ${p.role!=='admin'?'selected':''}>一般成員</option><option value="admin" ${p.role==='admin'?'selected':''}>管理員</option></select><button class="btn yellow" data-guest-approve="${safe(p.id)}">核准加入</button><button class="link-btn danger" data-guest-reject="${safe(p.id)}">拒絕</button></div>`).join('')||'<p>目前沒有待審核申請</p>'}<button class="btn" data-guest-request>新增示範申請</button><h3>團隊成員</h3><p>開發者 · 測試管理員</p>${db.staff.map(p=>`<div class="settings-actions"><span>${safe(p.name)}</span><select data-guest-role="${safe(p.id)}"><option value="member" ${guestRoles[p.id]!=='admin'?'selected':''}>一般成員</option><option value="admin" ${guestRoles[p.id]==='admin'?'selected':''}>管理員</option></select><button class="btn" data-guest-save-role="${safe(p.id)}">儲存</button></div>`).join('')}</div>`;}
 document.addEventListener('submit',e=>{const f=e.target;if(!guestMode||!f.matches('[data-guest-api]'))return;e.preventDefault();e.stopImmediatePropagation();const i=f.dataset.guestApi,d=new FormData(f);guestKeys[i]={configured:!!String(d.get('key')||'').trim()||!!guestKeys[i]?.configured,model:String(d.get('model')||'')};render();notify('示範設定已儲存');},true);
 document.addEventListener('click',e=>{if(!guestMode)return;const el=e.target.closest('[data-guest-test],[data-guest-clear],[data-guest-save-role],[data-guest-request],[data-guest-approve],[data-guest-reject]');if(!el)return;e.preventDefault();e.stopImmediatePropagation();const d=el.dataset;if(d.guestTest!==undefined){notify(guestKeys[d.guestTest]?.configured?'模擬測試成功（未呼叫外部 API）':'請先儲存示範金鑰');return;}if(d.guestClear!==undefined){delete guestKeys[d.guestClear];}if(d.guestSaveRole!==undefined){const field=document.querySelector('[data-guest-role="'+CSS.escape(d.guestSaveRole)+'"]');if(field)guestRoles[d.guestSaveRole]=field.value;}if(d.guestRequest!==undefined)guestRequests.push({id:id(),name:'示範志工 '+(guestRequests.length+1)});if(d.guestApprove!==undefined){const p=guestRequests.find(x=>x.id===d.guestApprove);if(p){const role=document.querySelector('[data-guest-review-role="'+CSS.escape(p.id)+'"]')?.value;db.staff.push({id:p.id,name:p.name,ability:'',shifts:[],availableDates:[]});guestRoles[p.id]=role==='admin'?'admin':'member';guestRequests=guestRequests.filter(x=>x!==p);}}if(d.guestReject!==undefined)guestRequests=guestRequests.filter(x=>x.id!==d.guestReject);render();notify('示範資料已更新');},true);
+// Append a bounded synthetic recording batch; never replace existing entries.
+function buildRecordingExamples(data,day,settings={}){
+ const seed=window.EbondTestSeed,planner=window.EbondMonthPlanner;
+ if(!seed.contains(data))throw Error('請先確認目前團隊為展示用資料。');
+ const dogs=structuredClone(data.dogs||[]),tasks=structuredClone(data.tasks||[]),records=structuredClone(data.records||[]);
+ let staff=structuredClone(data.staff||[]),availability=0;
+ try{const fill=seed.fillAttendance(data,day);staff=fill.staff;availability=fill.count;}catch{}
+ const people=staff.filter(p=>p.id&&p.status!=='暫停服務'),eligible=dogs.filter(d=>d.id&&!CareValidation.companionHold(d));
+ if(!people.length||!eligible.length)throw Error('目前無可安排的犬隻或照護人員。');
+ const encoder=new TextEncoder(),bytes=x=>encoder.encode(JSON.stringify(x)).length,limit=645000;
+ let size=bytes({dogs,staff,tasks,records,history:data.history||[],tagCatalog:data.tagCatalog||[],attendanceSettings:data.attendanceSettings||null});
+ if(size>=limit)throw Error('現有資料已接近雲端安全容量，未新增資料。');
+ const occupied=new Set(tasks.flatMap(t=>[t.dogId+'|'+t.date,...(t.actualCareDate?[t.dogId+'|'+t.actualCareDate]:[])]));
+ for(const r of records)for(const d of [r.actualCareDate,r.taskDate])if(d)occupied.add(r.dogId+'|'+d);
+ const ids=new Set(tasks.map(t=>t.id)),recordIds=new Set(records.map(r=>r.id)),prefix='testseed-v1-recording-',mode=settings.mode||'hybrid';
+ const slots=(r,date)=>r?.slots?['am','pm'].filter(x=>r.slots[date]?.includes(x)):r?.dates?.includes(date)?['am','pm']:[];
+ const availableFor=date=>people.map(p=>{const key=planner.monday(date),w=p.weeklyAvailability?.[key],m=p.monthlyAvailability?.[date.slice(0,7)+'-01'],r=mode!=='monthly'&&w?w:mode!=='weekly'?m:null;const ss=slots(r,date);return {...p,weeklyAvailability:{[key]:{dates:ss.length?[date]:[],slots:{[date]:ss}}}};});
+ const observations=[['主動靠近','先等牠主動靠近，再進行短暫互動；結束後回到休息區。'],['安靜休息','在熟悉的環境陪伴，過程中能安靜休息，已留出足夠空間。'],['保持距離','保持距離讓牠自行選擇，改為安靜陪伴，未強迫接觸。'],['主動退開','觀察到退開反應，立即停止互動並讓牠休息。'],['主動靠近','嗅聞探索後主動靠近照護員，依牠的步調結束活動。'],['安靜休息','活動前後確認飲水及休息狀況，過程平穩。']];
+ const summary={people:people.length,availability,count:0,records:0,completed:0,plans:0,reviewed:0,skipped:0,today:0,future:0},addTasks=[],addRecords=[];
+ for(const off of [0,1,2,3,4,5,6,7,...Array.from({length:28},(_,i)=>-1-i)]){
+  const date=shift(day,off),historic=off<0,target=off===0?8:off>0?2:3;
+  const already=tasks.filter(t=>String(t.id||'').startsWith(prefix)&&t.date===date).length;
+  let added=0;const available=availableFor(date),pool=eligible.slice(0,42);
+  for(let i=0;i<pool.length&&added+already<target;i++){
+   const d=pool[(Math.abs(off)*3+i)%pool.length];if(occupied.has(d.id+'|'+date))continue;
+   const id=prefix+encodeURIComponent(d.id)+'-'+date;if(ids.has(id)||recordIds.has(id+'-record'))continue;
+   const k=Math.abs(off)*7+i,choices=[...(d.favoriteActivities||[]),'陪伴互動','嗅聞遊戲','戶外散步','室內遊戲'].filter(window.EbondCarePriority.isCompanionship);
+   let t=null;
+   for(const activity of [...new Set(choices)]){for(let a=0;a<available.length&&!t;a++){const p=available[(k+a)%available.length];for(const sh of (k%2?['pm','am']:['am','pm'])){
+    const candidate={id,dogId:d.id,staffId:p.id,date,shift:sh,activity,minutes:20+(k%3)*5,status:'待開始',note:'',testSeed:true};
+    if(!planner.validateSuggestion(candidate,tasks,available,dogs,settings.hours,date,date,date)){t=candidate;break;}
+   }}if(t)break;}
+   if(!t){summary.skipped++;continue;}
+   let r=null,done=false,plan=false,reviewed=false;
+   if(historic||(off===0&&added%4===0)){
+    t.status=historic&&k%17===0?'延期':historic&&k%23===0?'已取消':'已完成';
+    if(t.status==='已完成'){done=true;t.actualCareDate=date;t.actualMinutes=t.minutes;const [signal,note]=observations[k%observations.length];t.note='【反應：'+signal+'】'+note;
+     if(k%4===0){plan=true;t.companionPlan='先確認犬隻的意願，依當下反應調整陪伴方式。';t.companionPlanSource='local';t.companionPlanDate=shift(date,-1);t.companionPlanBaseline='展示情境中的前次觀察。';if(k%7!==0){reviewed=true;t.companionPlanOutcome=['followed','adjusted','not_used'][Math.floor(k/4)%3];t.companionPlanResultDate=date;}}
+    }else t.note=t.status==='延期'?'人力調整，本次活動延期。':'當班取消，未執行活動。';
+    r={...t,id:id+'-record',taskId:id,taskDate:date,date,savedAt:date+(t.shift==='am'?'T04:00:00.000Z':'T08:00:00.000Z'),author:'展示回報',assigneeName:'展示排班',plannedMinutes:t.minutes};
+   }else if(off===0&&added%4===1){t.status='進行中';t.handoffNote='下一班先觀察犬隻是否願意互動，確認飲水。';t.handoffBy='展示回報';t.handoffAt=date+'T08:00:00.000Z';}
+   else if(added%3===0){t.companionPlan='先以平靜陪伴開始，依犬隻反應調整。';t.companionPlanDate=day;t.companionPlanSource='local';t.companionPlanBaseline='展示情境。';plan=true;}
+   const extra=bytes(t)+(r?bytes(r)+1:0)+1;if(size+extra>limit){summary.skipped++;continue;}
+   size+=extra;tasks.push(t);addTasks.push(t);ids.add(t.id);occupied.add(d.id+'|'+date);if(r){addRecords.push(r);recordIds.add(r.id);summary.records++;}if(done)summary.completed++;if(plan)summary.plans++;if(reviewed)summary.reviewed++;
+   summary.count++;added++;if(off===0)summary.today++;if(off>0)summary.future++;
+  }
+ }
+ addTasks.sort((a,b)=>a.date.localeCompare(b.date));addRecords.sort((a,b)=>a.savedAt.localeCompare(b.savedAt));
+ return {staff,tasks:[...(data.tasks||[]),...addTasks],records:[...(data.records||[]),...addRecords],summary};
+}
+function recordingDisplay(value,row){
+ const s=String(value??'');
+ if(!row||!(row.testSeed||window.EbondTestSeed?.testId(row.id)||window.EbondTestSeed?.testId(row.taskId)))return s;
+ return s.replace(/【測試資料】/g,'').replace(/測試資料（非真人回報）/g,'展示回報').replace(/測試排班/g,'展示排班').replace(/^測試資料$/,'展示回報');
+}
 function testSeedPresent(){return !guestMode&&!!window.EbondTestSeed?.contains(db);}
 function testSeedPanel(){
  if(guestMode||!cloudAdmin||!cloudReady)return '';
  const present=window.EbondTestSeed?.hasCareTest(db),extended=window.EbondTestSeed?.hasHistoryTest(db);
- return `<section class="glass panel"><h2>正式團隊測試資料</h2><p class="description">${present?'已包含明確標記的合成測試資料，請勿作為真實照護成果。':'補入近 90 天虛構照護回報、今日與未來 7 天任務、今／下月的未填寫出勤及陪伴計畫；沿用現有犬隻與照護人員。既有資料不會覆蓋。'}</p>${present?(extended?'<p class="subtext">已補入約四個月的歷史測試資料。</p>':'<button type="button" class="btn yellow" data-test-seed="history">預覽並補足歷史營運資料</button>'):'<button type="button" class="btn yellow" data-test-seed>預覽並填入測試資料</button>'}${db.dogs.length<200?`<div class="toolbar"><button type="button" class="btn" data-test-seed="scale">補足至 200 隻犬隻</button></div>`:'<p class="subtext">目前已有 '+db.dogs.length+' 隻犬隻。</p>'}</section>`;
+ return `<section class="glass panel"><h2>正式團隊測試資料</h2><p class="description">${present?'已包含明確標記的合成測試資料，請勿作為真實照護成果。':'補入近 90 天虛構照護回報、今日與未來 7 天任務、今／下月的未填寫出勤及陪伴計畫；沿用現有犬隻與照護人員。既有資料不會覆蓋。'}</p>${present?(extended?'<p class="subtext">已補入約四個月的歷史測試資料。</p>':'<button type="button" class="btn yellow" data-test-seed="history">預覽並補足歷史營運資料</button>'):'<button type="button" class="btn yellow" data-test-seed>預覽並填入測試資料</button>'}${db.dogs.length<200?`<div class="toolbar"><button type="button" class="btn" data-test-seed="scale">補足至 200 隻犬隻</button></div>`:'<p class="subtext">目前已有 '+db.dogs.length+' 隻犬隻。</p>'}${present?'<div class="toolbar"><button type="button" class="btn yellow" data-test-seed="recording">補充錄影展示紀錄</button></div>':''}</section>`;
 }
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-test-seed]');if(!el)return;
  e.preventDefault();e.stopImmediatePropagation();
  if(guestMode||!cloudAdmin||!cloudReady||cloudConflict||cloudDirty||cloudBusy){notify('請先確認管理員權限及同步完成');return;}
  try{
-  const scale=el.dataset.testSeed==='scale',extended=el.dataset.testSeed==='history',seed=window.EbondTestSeed;
-  const draft=scale?seed.expandShelter(db,today,surveySettings()):extended?seed.extendHistory(db,today,surveySettings()):seed.build(db,today,surveySettings()),n=draft.summary;
-  if(!confirm(scale?'將補入 '+n.added+' 隻犬隻及 '+n.count+' 筆歷史照護回報，合計 '+n.total+' 隻。直接寫入現有團隊且保留原有資料。確定繼續？':'將直接寫入現有團隊 Firestore，而非獨立資料庫。\n照護人員 '+n.people+' 位、出勤 '+n.availability+' 份、任務 '+n.count+' 項、完成 '+n.completed+' 項、回報 '+n.records+' 筆、採用計畫 '+n.plans+' 項（'+n.reviewed+' 筆有效回報）。\n建議先匯出 JSON 備份。確定寫入帶有測試標記的虛構資料？'))return;
-  if(!cloudAdmin||!cloudReady||cloudDirty||cloudConflict||cloudBusy||(scale?db.dogs.length>=200:extended?seed.hasHistoryTest(db):seed.hasCareTest(db)))return notify('資料或權限已更新，請重新預覽');
+  const scale=el.dataset.testSeed==='scale',extended=el.dataset.testSeed==='history',recording=el.dataset.testSeed==='recording',seed=window.EbondTestSeed;
+  const draft=recording?buildRecordingExamples(db,today,surveySettings()):scale?seed.expandShelter(db,today,surveySettings()):extended?seed.extendHistory(db,today,surveySettings()):seed.build(db,today,surveySettings()),n=draft.summary;
+  if(recording&&!n.count&&!n.availability){notify('目前沒有可新增的展示紀錄（可能已補足或接近容量）');return;}
+  if(!confirm(recording?'將新增 '+n.count+' 項展示活動（今日 '+n.today+' 項、未來 '+n.future+' 項）、'+n.records+' 筆回報及 '+n.availability+' 份出勤資料；保留原有資料。確定新增到目前團隊？':scale?'將補入 '+n.added+' 隻犬隻及 '+n.count+' 筆歷史照護回報，合計 '+n.total+' 隻。直接寫入現有團隊且保留原有資料。確定繼續？':'將直接寫入現有團隊 Firestore，而非獨立資料庫。\n照護人員 '+n.people+' 位、出勤 '+n.availability+' 份、任務 '+n.count+' 項、完成 '+n.completed+' 項、回報 '+n.records+' 筆、採用計畫 '+n.plans+' 項（'+n.reviewed+' 筆有效回報）。\n建議先匯出 JSON 備份。確定寫入帶有測試標記的虛構資料？'))return;
+  if(!cloudAdmin||!cloudReady||cloudDirty||cloudConflict||cloudBusy||(recording?!seed.contains(db):scale?db.dogs.length>=200:extended?seed.hasHistoryTest(db):seed.hasCareTest(db)))return notify('資料或權限已更新，請重新預覽');
   cloudBusy=true;el.disabled=true;if(scale)db.dogs=draft.dogs;db.staff=draft.staff;db.tasks=draft.tasks;db.records=draft.records;aiDraft=null;save();await cloudPending;
-  cloudBusy=false;render();notify(cloudConflict?'測試資料未同步，請重新整理取得伺服器資料。':'測試資料已同步至現有團隊，可開始測試。');
+  cloudBusy=false;render();notify(cloudConflict?'資料未同步，請重新整理取得伺服器資料。':recording?'已同步 '+n.count+' 項展示活動及 '+n.records+' 筆回報。':'展示資料已同步至現有團隊。');
  }catch(err){cloudBusy=false;notify(err.message||'無法產生測試資料');}
 },true);
 function profile(){
@@ -2173,7 +2229,7 @@ function statistics(){
  const status=f=>review.get(f.dogId)?.attention?'urgent':f.met?'met':'pending';
  const reason=f=>{const d=review.get(f.dogId);return d.held?'安全資料待確認':d.unknown?'尚無可核對的最近陪伴日':d.overdue?'依現有日期超過間隔 '+d.overdue+' 天':d.observed?'近期觀察需留意':d.due?'今天達陪伴間隔':'需確認紀錄';};
  return `${title('統計資料','',`<div class="eb-stats-period"><span class="date-chip">${safe(start)} – ${safe(today)}</span><div class="eb-stats-switch" data-slide-tabs="stats-period" role="group" aria-label="統計期間">${[7,30,90].map(n=>`<button type="button" aria-pressed="${n===statsRange}" class="tab ${n===statsRange?'active':''}" data-stats-range="${n}">${n} 天</button>`).join('')}</div></div>`)}
- <div class="eb-stats-source" role="status"><strong>${guestMode||db.demo?'示範資料 · 非真實場域成果':window.EbondTestSeed?.contains(db)?'含合成測試資料 · 非真實場域成果':cloudReady?'團隊照護紀錄':'本機紀錄 · 尚未確認雲端同步'}</strong><span>${noData?'所選期間尚無陪伴任務或完成紀錄。':data.legacy.length?'另有 '+data.legacy.length+' 筆舊完成紀錄無有效實際日期，單獨標示；無原排日期者不歸入任何期間。':'以有實際日期的完成紀錄為準。'}</span></div>
+ <div class="eb-stats-source" role="status"><strong>${guestMode||db.demo?'示範資料 · 非真實場域成果':window.EbondTestSeed?.contains(db)?'展示紀錄 · 非實地成果':cloudReady?'團隊照護紀錄':'本機紀錄 · 尚未確認雲端同步'}</strong><span>${noData?'所選期間尚無陪伴任務或完成紀錄。':data.legacy.length?'另有 '+data.legacy.length+' 筆舊完成紀錄無有效實際日期，單獨標示；無原排日期者不歸入任何期間。':'以有實際日期的完成紀錄為準。'}</span></div>
  <div class="eb-stats-kpi-grid">${kpi('實際陪伴活動',noData?'—':data.actual.length+' 項','有確認完成日期')}${kpi('陪伴觸及',db.dogs.length?data.covered+' / '+db.dogs.length:'—','隻犬有確認紀錄')}${kpi('個別頻率達標',db.dogs.length?data.met+' / '+db.dogs.length:'—','次數及間隔均符合')}${kpi('目標紀錄缺口',db.dogs.length?data.missing+' 日':'—','依目前個別頻率推算')}</div>
  <div class="page-grid eb-chart-grid"><section class="glass panel"><h2>期間陪伴趨勢</h2><p class="description">每個區間的確認陪伴犬日（同犬同日計一次）；點開看活動細項。</p>${trendChartMarkup(data.trend,trendMax,entries)}<p class="description">「—」無排定及確認紀錄；0 表示有排定但沒有確認完成，非證明犬隻完全未陪伴。</p></section>
  <section class="glass panel"><h2>陪伴活動分布</h2><p class="description">已確認完成活動次數，非規劃次數。</p><div class="eb-chart-activities">${data.types.map(t=>`<details><summary><span>${safe(tagName('activity',t.name))}</span><span class="eb-chart-track"><i class="eb-chart-done" style="width:${data.actual.length?100*t.rows.length/data.actual.length:0}%"></i></span><b>${t.rows.length}</b></summary><div class="eb-chart-pop-detail">${entries(t.rows)}</div></details>`).join('')}</div>${data.actual.length?'':'<p class="empty">沒有確認完成的活動可供分布統計。</p>'}</section></div>
@@ -2555,7 +2611,7 @@ function renderNow(){
  initSidebarMode(shell);
  shell.dataset.page=page; shell.dataset.view=view;
  const nav=document.querySelectorAll('.nav-btn');nav.forEach(b=>{b.classList.toggle('active',b.dataset.value===page);b.setAttribute('aria-current',b.dataset.value===page?'page':'false');});
- document.querySelector('#breadcrumbs').textContent=(testSeedPresent()?'測試資料・':'')+'工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':pageLabel(page))+(view==='staff-form'?' / 新增照護人員':view==='staff-detail'?' / 照護人員資料 / '+staff(selectedStaff).name:'');
+ document.querySelector('#breadcrumbs').textContent=(testSeedPresent()?'展示模式・':'')+'工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':pageLabel(page))+(view==='staff-form'?' / 新增照護人員':view==='staff-detail'?' / 照護人員資料 / '+staff(selectedStaff).name:'');
  const accountMenu=document.querySelector('#account-options');
  if(accountMenu){
   accountMenu.innerHTML=`<div class="eb-mobile-more-links">${mobileMorePages.map(name=>`<button type="button" data-action="goto" data-value="${name}" aria-current="${page===name?'page':'false'}">${sidebarNavIcon(name)}<span>${pageLabel(name)}</span></button>`).join('')}</div><button type="button" data-action="account-open" data-value="個人資料">帳號管理</button><button type="button" data-action="account-switch">切換帳號</button><button type="button" data-action="account-logout">登出</button>`;
