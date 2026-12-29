@@ -869,7 +869,7 @@ function bondPanel(taskHtml=""){
  const listing=attentionPage(dogs,'home',bondSelection);
  const selected=listing.rows.find(d=>String(d.id)===bondSelection)||listing.rows[0];
  bondSelection=String(selected.id);
- const reason=d=>d.careConstraint==='paused'?'暫停陪伴':CareValidation.companionConstraint(d)==='review'?'安全資料待確認':d.observation?'志工標記關注':d.change?'反應有變化':d.overdue?'超過陪伴間隔 '+d.overdue+' 天':d.due?'今天達陪伴間隔':d.unknown?'尚無陪伴日期':d.needsSchedule?'待安排':d.days===0?'今天已陪伴':d.days+' 天前陪伴';
+ const reason=d=>d.careConstraint==='paused'?'暫停陪伴':d.held?'安全資料待確認':d.observation?'志工標記關注':d.change?'反應有變化':d.overdue?'超過陪伴間隔 '+d.overdue+' 天':d.due?'今天達陪伴間隔':d.unknown?'尚無陪伴日期':d.needsSchedule?'待安排':d.days===0?'今天已陪伴':d.days+' 天前陪伴';
  const row=d=>`<button type="button" data-bond-select="${safe(d.id)}" data-attention="${d.attention}" aria-pressed="${d.id===selected.id}">${iconDog(d,true)}<span><strong>${safe(d.name)}</strong><small>${reason(d)}</small></span></button>`;
  return `<div class="bond"><style>
  .bond-home-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -2305,7 +2305,7 @@ function statistics(){
  const entries=rows=>rows.length?`<ul class="eb-chart-records">${rows.slice(0,30).map(v=>`<li><span>${safe(v.verified?v.date:v.plannedDate?"原排 "+v.plannedDate:"實際日期未記錄（期間不明）")} · ${dogName(v.dogId)} · ${safe(tagName('activity',v.activity))}${v.verified?'':'（舊紀錄日期待核對）'}</span><span>${v.minutes===null?'耗時未回報':v.minutes+' 分'}</span></li>`).join('')}</ul>${rows.length>30?`<small>顯示前 30 / ${rows.length} 筆；完整資料請至照護紀錄查看。</small>`:''}`:'<p class="description">本區間無已確認完成紀錄。</p>';
  const label=f=>{const d=review.get(f.dogId);return d?.held?'安全待確認':d?.unknown?'近期日期待確認':(d?.attention||d?.highPriority)?'優先關注':f.met?'頻率達標':f.count===0&&(f.legacy||f.undated)?'舊紀錄待核對':f.count===0&&f.explicitlyMissed?'有取消／延期紀錄':f.count===0?'未有完成紀錄':f.missing?'尚差 '+f.missing+' 日':'次數足夠、間隔不均';};
  const status=f=>review.get(f.dogId)?.attention?'urgent':f.met?'met':'pending';
- const reason=f=>{const d=review.get(f.dogId);return d.careConstraint==='paused'?'暫停陪伴':CareValidation.companionConstraint(d)==='review'?'安全資料待確認':d.unknown?'尚無可核對的最近陪伴日':d.overdue?'依現有日期超過間隔 '+d.overdue+' 天':d.observed?'近期觀察需留意':d.due?'今天達陪伴間隔':'需確認紀錄';};
+ const reason=f=>{const d=review.get(f.dogId);return d.careConstraint==='paused'?'暫停陪伴':d.held?'安全資料待確認':d.unknown?'尚無可核對的最近陪伴日':d.overdue?'依現有日期超過間隔 '+d.overdue+' 天':d.observed?'近期觀察需留意':d.due?'今天達陪伴間隔':'需確認紀錄';};
  return `${title('統計資料','',`<div class="eb-stats-period"><span class="date-chip">${safe(start)} – ${safe(today)}</span><div class="eb-stats-switch" data-slide-tabs="stats-period" role="group" aria-label="統計期間">${[7,30,90].map(n=>`<button type="button" aria-pressed="${n===statsRange}" class="tab ${n===statsRange?'active':''}" data-stats-range="${n}">${n} 天</button>`).join('')}</div></div>`)}
  ${!guestMode&&!db.demo&&!cloudReady?'<p class="subtext" role="status">本機紀錄 · 尚未確認雲端同步</p>':''}
  <div class="eb-stats-kpi-grid">${kpi('實際陪伴活動',noData?'—':data.actual.length+' 項','有確認完成日期')}${kpi('陪伴觸及',db.dogs.length?data.covered+' / '+db.dogs.length:'—','隻犬有確認紀錄')}${kpi('個別頻率達標',db.dogs.length?data.met+' / '+db.dogs.length:'—','次數及間隔均符合')}${kpi('目標紀錄缺口',db.dogs.length?data.missing+' 日':'—','依目前個別頻率推算')}</div>
