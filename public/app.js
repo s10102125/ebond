@@ -862,12 +862,14 @@ function bondWelfare(){return withCareReadScope(()=>{
  return bondTriage(list,list.filter(d=>bondShift(bondSeries(d))).map(d=>d.id));
 });}
 function bondPanel(taskHtml=""){
- const welfare=bondWelfare(),dogs=welfare.rows;
- if(!dogs.length)return `<div class="home-grid">${taskHtml}<section class="glass side-card"><h2>需要多一點關心</h2><p class="empty">先建立犬隻資料，才能追蹤個別陪伴需求。</p></section></div>`;
+ const welfare=bondWelfare(),dogs=welfare.rows.filter(d=>d.attention&&!d.held);
+ if(!welfare.rows.length)return `<div class="home-grid">${taskHtml}<section class="glass side-card"><h2>需要多一點關心</h2><p class="empty">先建立犬隻資料，才能追蹤個別陪伴需求。</p></section></div>`;
  const owner=guestMode?'guest':String(cloud?.uid||'');
  if(owner!==bondSelectionOwner){bondSelection='';bondSelectionOwner=owner;}
  const listing=attentionPage(dogs,'home',bondSelection);
- const selected=listing.rows.find(d=>String(d.id)===bondSelection)||listing.rows[0];
+ // Explicit navigation from statistics may still open any dog's insight, but safety holds are not companionship suggestions.
+ const selected=welfare.rows.find(d=>String(d.id)===bondSelection)||listing.rows[0];
+ if(!selected)return `<div class="home-grid">${taskHtml}<section class="glass side-card"><h2>需要多一點關心</h2><p class="empty">目前沒有需要優先安排陪伴的犬隻。</p><button class="link-btn mini-link" data-action="goto" data-value="一週照護排程">前往陪伴排程 →</button></section></div>`;
  bondSelection=String(selected.id);
  const reason=d=>d.careConstraint==='paused'?'暫停陪伴':d.held?'安全資料待確認':d.observation?'志工標記關注':d.change?'反應有變化':d.overdue?'超過陪伴間隔 '+d.overdue+' 天':d.due?'今天達陪伴間隔':d.unknown?'尚無陪伴日期':d.needsSchedule?'待安排':d.days===0?'今天已陪伴':d.days+' 天前陪伴';
  const row=d=>`<button type="button" data-bond-select="${safe(d.id)}" data-attention="${d.attention}" aria-pressed="${d.id===selected.id}">${iconDog(d,true)}<span><strong>${safe(d.name)}</strong><small>${reason(d)}</small></span></button>`;
@@ -906,8 +908,8 @@ function bondPanel(taskHtml=""){
  .bond-side .eb-attention-pagination{gap:5px;margin-top:8px;padding-top:8px}.bond-side .eb-attention-pagination button{min-width:42px;padding-inline:11px}.bond-side .eb-stats-page-controls{gap:5px}.bond-side .eb-stats-page-controls span{min-width:34px}
  @media(max-width:900px){.bond [data-bond-body] button{white-space:normal;height:auto;min-height:42px}.bond .home-grid .bond-side{min-height:0}.bond-selected{margin-top:0}}
  </style>
- <div class="home-grid">${taskHtml}<aside class="side-stack"><section class="glass side-card bond-side"><div class="bond-home-heading"><h2>需要多一點關心</h2><span class="bond-home-count" data-has-attention="${welfare.attention>0}">${welfare.attention?'需關注 '+welfare.attention+' 隻':'目前無關注提醒'}</span></div>
- <div class="bond-list" role="group" aria-label="全所犬隻，優先列出需關注的狗狗">${listing.rows.map(row).join('')}</div>${attentionPager(listing,'home')}
+ <div class="home-grid">${taskHtml}<aside class="side-stack"><section class="glass side-card bond-side"><div class="bond-home-heading"><h2>需要多一點關心</h2><span class="bond-home-count" data-has-attention="${dogs.length>0}">${dogs.length?'需關注 '+dogs.length+' 隻':'目前無關注提醒'}</span></div>
+ <div class="bond-list" role="group" aria-label="需要優先陪伴的犬隻">${listing.rows.length?listing.rows.map(row).join(''):'<p class="empty">目前沒有需要優先安排陪伴的犬隻。</p>'}</div>${attentionPager(listing,'home')}
  <div class="line"></div><div class="eb-bond-quick"><button type="button" class="small-btn" data-bond-open>查看 AI 陪伴洞察</button><button class="link-btn mini-link" data-action="goto" data-value="一週照護排程">前往陪伴排程 →</button></div></section></aside></div>
  <details class="glass panel bond-selected" id="home-bond-detail"><summary>陪伴洞察 <span data-bond-selected-name>${safe(selected.name)}</span></summary><div data-bond-body aria-live="polite">${bondBody(selected)}</div></details></div>`;
 }
