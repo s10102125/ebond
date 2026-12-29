@@ -2706,7 +2706,7 @@ function renderNow(){
  document.querySelector('#breadcrumbs').textContent='工作台 / '+(page==='資料管理'?'管理中心 / 資料管理':pageLabel(page))+(view==='staff-form'?' / 新增照護人員':view==='staff-detail'?' / 照護人員資料 / '+staff(selectedStaff).name:'');
  const sampleDisclosure=shell.querySelector('.eb-sample-disclosure');
  if(sampleDisclosure){
-  sampleDisclosure.textContent=guestMode||db.demo?'示範資料':testSeedPresent()?'含合成資料':'';
+  sampleDisclosure.textContent=guestMode||db.demo?'示範資料':testSeedPresent()?'示範資料':'';
   sampleDisclosure.title=guestMode||db.demo?'虛構資料，不會同步至正式團隊':testSeedPresent()?'包含合成資料，非實際場域成果':'';
   sampleDisclosure.setAttribute('aria-label',sampleDisclosure.title);
   sampleDisclosure.hidden=!sampleDisclosure.textContent;
