@@ -42,12 +42,22 @@ test('report shows actual model input, plan, and distinction between summary and
 });
 test('home remains usable for no dog and shows real aggregate, not fabricated achievement',()=>{
  const dogs=[{...d('a',3,2),name:'旺旺',lastCare:'2026-12-22'},{...d('b',null,2),name:'豆豆'}];
- const c=fixture({careReview:()=>dogs,bondShift:()=>'',bondSeries:()=>[],guestMode:true,cloud:null,db:{dogs,tasks:[]},today:'2026-12-25',shift:()=> '2026-12-19',window:{EbondCareStats:{summarize:()=>({dogsMeetingFrequency:0})}},safe:String,iconDog:()=>'',bondBody:x=>x.name});
+ const c=fixture({withCareReadScope:fn=>fn(),careReview:()=>dogs,bondShift:()=>'',bondSeries:()=>[],guestMode:true,cloud:null,db:{dogs,tasks:[]},today:'2026-12-25',shift:()=> '2026-12-19',window:{EbondCareStats:{summarize:()=>({dogsMeetingFrequency:0})}},safe:String,iconDog:()=>'',bondBody:x=>x.name});
  vm.runInContext(section('let bondSelection=','function bondHistory('),c);
  const html=c.bondPanel();
  assert.match(html,/需關注 2 隻/);assert.match(html,/<details class="glass panel bond-selected"/);assert.doesNotMatch(html,/近 7 天頻率達成|bond-welfare-grid/);assert.match(html,/尚無陪伴日期/);
  assert.match(html,/data-bond-select="a" data-attention="true" aria-pressed="true"/);
- dogs.push({...d('c',0,2),name:'三'},{...d('d',0,2),name:'四'},{...d('e',0,2),name:'五'});const more=c.bondPanel();assert.match(more,/查看其餘犬隻（2）/);assert.match(more,/data-bond-select="e"/);dogs.length=0;assert.match(c.bondPanel(),/先建立犬隻資料/);
+ dogs.push({...d('c',0,2),name:'三'},{...d('d',0,2),name:'四'},{...d('e',0,2),name:'五'});const more=c.bondPanel();
+ assert.equal((more.match(/data-bond-select="/g)||[]).length,3);assert.match(more,/1–3 隻，共 5 隻/);assert.doesNotMatch(more,/data-bond-select="e"/);
+ const next=vm.runInContext("attentionPageState.home=1;bondSelection='';bondPanel()",c);
+ assert.match(next,/4–5 隻，共 5 隻/);assert.match(next,/data-bond-select="e"/);assert.equal((next.match(/data-bond-select="/g)||[]).length,2);
+ dogs.splice(0,dogs.length,...Array.from({length:1000},(_,i)=>({...d('dog'+i,0,2),name:'犬'+i})));
+ const last=vm.runInContext("bondSelection='dog999';bondPanel()",c);
+ assert.match(last,/1000–1000 隻，共 1000 隻/);assert.match(last,/data-bond-select="dog999" data-attention="false" aria-pressed="true"/);
+ assert.equal((last.match(/data-bond-select="/g)||[]).length,1);assert.match(last,/334 \/ 334/);
+ const scheduled=c.attentionPage(dogs,'schedule');assert.equal(scheduled.page,0);assert.equal(scheduled.rows.length,3);
+ c.guestMode=false;c.cloud={uid:'other'};const newAccount=c.bondPanel();assert.match(newAccount,/1–3 隻，共 1000 隻/);
+ dogs.length=0;assert.match(c.bondPanel(),/先建立犬隻資料/);
 });
 
 test('plan outcomes only count dated completion with explicit observation, not adoption alone',()=>{

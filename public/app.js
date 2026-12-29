@@ -839,6 +839,24 @@ async function bondMedia(file){
   }
 
 let bondSelection='',bondSelectionOwner='';
+const attentionPageState={owner:null,home:0,schedule:0};
+function syncAttentionPages(){
+ const owner=guestMode?'guest':String(cloud?.uid||'');
+ if(attentionPageState.owner!==owner){attentionPageState.owner=owner;attentionPageState.home=0;attentionPageState.schedule=0;}
+}
+function attentionPage(rows,scope,selectedId=''){
+ syncAttentionPages();
+ const size=3,total=rows.length,pages=Math.max(1,Math.ceil(total/size));
+ const index=selectedId?rows.findIndex(d=>String(d.id)===selectedId):-1;
+ const page=Math.max(0,Math.min(pages-1,index>=0?Math.floor(index/size):attentionPageState[scope]));
+ attentionPageState[scope]=page;
+ const start=page*size;
+ return {rows:rows.slice(start,start+size),total,pages,page,start};
+}
+function attentionPager(list,scope){
+ if(list.pages<=1)return '';
+ return `<div class="eb-stats-pagination eb-attention-pagination" data-attention-pager="${scope}"><span role="status" aria-live="polite">第 ${list.start+1}–${list.start+list.rows.length} 隻，共 ${list.total} 隻</span><div class="eb-stats-page-controls"><button type="button" class="btn" data-attention-page="-1" aria-label="關注犬隻上一頁" ${list.page===0?'disabled':''}>‹</button><span>${list.page+1} / ${list.pages}</span><button type="button" class="btn" data-attention-page="1" aria-label="關注犬隻下一頁" ${list.page===list.pages-1?'disabled':''}>›</button></div></div>`;
+}
 function bondWelfare(){return withCareReadScope(()=>{
  const list=careReview();
  return bondTriage(list,list.filter(d=>bondShift(bondSeries(d))).map(d=>d.id));
@@ -848,10 +866,11 @@ function bondPanel(taskHtml=""){
  if(!dogs.length)return `<div class="home-grid">${taskHtml}<section class="glass side-card"><h2>需要多一點關心</h2><p class="empty">先建立犬隻資料，才能追蹤個別陪伴需求。</p></section></div>`;
  const owner=guestMode?'guest':String(cloud?.uid||'');
  if(owner!==bondSelectionOwner){bondSelection='';bondSelectionOwner=owner;}
- const selected=dogs.find(d=>String(d.id)===bondSelection)||dogs[0];
+ const listing=attentionPage(dogs,'home',bondSelection);
+ const selected=listing.rows.find(d=>String(d.id)===bondSelection)||listing.rows[0];
+ bondSelection=String(selected.id);
  const reason=d=>d.careConstraint==='paused'?'暫停陪伴':d.careConstraint==='review'?'安全資料待確認':d.observation?'志工標記關注':d.change?'反應有變化':d.overdue?'超過陪伴間隔 '+d.overdue+' 天':d.due?'今天達陪伴間隔':d.unknown?'尚無陪伴日期':d.needsSchedule?'待安排':d.days===0?'今天已陪伴':d.days+' 天前陪伴';
  const row=d=>`<button type="button" data-bond-select="${safe(d.id)}" data-attention="${d.attention}" aria-pressed="${d.id===selected.id}">${iconDog(d,true)}<span><strong>${safe(d.name)}</strong><small>${reason(d)}</small></span></button>`;
- const rest=dogs.slice(0,3).length<dogs.length?dogs.slice(3):[];
  return `<div class="bond"><style>
  .bond-home-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
  .bond-home-count{font-size:12px;color:#805359;background:#f8eeeb;padding:6px 11px;border-radius:999px}
@@ -882,13 +901,13 @@ function bondPanel(taskHtml=""){
  .bond-selected>summary:after{content:'＋';color:#9a6a65}
  .bond-selected[open]>summary:after{content:'−'}
  .bond-selected[open]>summary{padding-bottom:10px;border-bottom:1px solid #e9ddd7}
- .bond-side{min-width:0;align-self:stretch}
+ .bond-side{min-width:0;align-self:start}
  .bond-side .bond-list{margin-top:10px}
- .bond-side .bond-more-list{display:flex;flex-direction:column;gap:4px}
+ .bond-side .eb-attention-pagination{gap:5px;margin-top:8px;padding-top:8px}.bond-side .eb-attention-pagination button{min-width:42px;padding-inline:11px}.bond-side .eb-stats-page-controls{gap:5px}.bond-side .eb-stats-page-controls span{min-width:34px}
  @media(max-width:900px){.bond [data-bond-body] button{white-space:normal;height:auto;min-height:42px}.bond .home-grid .bond-side{min-height:0}.bond-selected{margin-top:0}}
  </style>
  <div class="home-grid">${taskHtml}<aside class="side-stack"><section class="glass side-card bond-side"><div class="bond-home-heading"><h2>需要多一點關心</h2><span class="bond-home-count" data-has-attention="${welfare.attention>0}">${welfare.attention?'需關注 '+welfare.attention+' 隻':'目前無關注提醒'}</span></div>
- <div class="bond-list" role="group" aria-label="全所犬隻，優先列出需關注的狗狗">${dogs.slice(0,3).map(row).join('')}${rest.length?`<details class="bond-more" ${rest.some(d=>d.id===selected.id)?'open':''}><summary>查看其餘犬隻（${rest.length}）</summary><div class="bond-more-list">${rest.map(row).join('')}</div></details>`:''}</div>
+ <div class="bond-list" role="group" aria-label="全所犬隻，優先列出需關注的狗狗">${listing.rows.map(row).join('')}</div>${attentionPager(listing,'home')}
  <div class="line"></div><div class="eb-bond-quick"><button type="button" class="small-btn" data-bond-open>查看 AI 陪伴洞察</button><button class="link-btn mini-link" data-action="goto" data-value="一週照護排程">前往陪伴排程 →</button></div></section></aside></div>
  <details class="glass panel bond-selected" id="home-bond-detail"><summary>陪伴洞察 <span data-bond-selected-name>${safe(selected.name)}</span></summary><div data-bond-body aria-live="polite">${bondBody(selected)}</div></details></div>`;
 }
@@ -928,6 +947,18 @@ function bondTools(d,draft=false){
  <div role="status" data-bond-result></div></div>`;
 }
 document.addEventListener('click',e=>{
+ const pager=e.target.closest('[data-attention-page]');
+ if(pager){
+  const scope=pager.closest('[data-attention-pager]')?.dataset.attentionPager,delta=Number(pager.dataset.attentionPage);
+  if(!['home','schedule'].includes(scope)||![-1,1].includes(delta)||pager.disabled)return;
+  syncAttentionPages();attentionPageState[scope]=Math.max(0,attentionPageState[scope]+delta);
+  if(scope==='home')bondSelection='';
+  render();
+  const controls=document.querySelector('[data-attention-pager="'+scope+'"]');
+  const target=controls?.querySelector('[data-attention-page="'+delta+'"]:not(:disabled)')||controls?.querySelector('[data-attention-page]:not(:disabled)');
+  target?.focus({preventScroll:true});
+  return;
+ }
  const quick=e.target.closest('[data-bond-open]');if(quick){const detail=quick.closest('.bond').querySelector('.bond-selected');detail.open=true;detail.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth',block:'nearest'});detail.querySelector('summary')?.focus();return;}
  const item=e.target.closest('[data-bond-select]');
  if(!item)return;
@@ -1942,8 +1973,15 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;const picker=document.querySelector('[data-calendar-picker][open]');if(!picker)return;
  e.preventDefault();picker.open=false;picker.querySelector('summary')?.focus();
 });
+function attentionObservation(observation){
+ const note=String(observation.note||'');
+ const label=`<strong>${fmt(observation.date)} 觀察：</strong>`;
+ if(note.length<=65)return `<p class="eb-care-observation">${label}${safe(note)}</p>`;
+ return `<details class="eb-care-observation"><summary>${label}${safe(note.slice(0,65))}… 查看完整觀察</summary><p>${safe(note)}</p></details>`;
+}
 function scheduling(){
  const week=currentWeek(),month=monthDays(selectedScheduleMonth()+'-01'),days=scheduleView==='month'?month:week, historical=days.at(-1)<today, inactive=t=>['已取消','取消','延期','已延期'].includes(t.status), valid=t=>window.EbondCarePriority.isCompanionship(t.activity)&&(historical||!inactive(t)),tasks=db.tasks.filter(t=>days.includes(t.date)&&valid(t)),review=careReview(),prio=review.filter(d=>d.overdue||d.needsSchedule),attention=review.filter(d=>d.observation||d.overdue||d.needsSchedule);
+ const attentionListing=attentionPage(attention,'schedule');
  const types=tagKeys('activity',tasks.map(t=>t.activity)).filter(window.EbondCarePriority.isCompanionship),isMonth=scheduleView==='month';
  const tools=`<div class="schedule-actions"><div class="eb-schedule-segment" data-slide-tabs="schedule-view" role="group" aria-label="排程檢視"><button type="button" class="tab ${!isMonth?'active':''}" aria-pressed="${!isMonth}" data-schedule-view="week" aria-label="週檢視">週</button><button type="button" class="tab ${isMonth?'active':''}" aria-pressed="${isMonth}" data-schedule-view="month" aria-label="月檢視">月</button></div></div>`;
  const locked=aiBusy||!!aiDraft;
@@ -1955,7 +1993,7 @@ function scheduling(){
  ${aiBusy?'<div class="notice ai-loading" role="status"><span class="spinner"></span> 正在依個別陪伴需求與確認出勤產生草案，請稍候…</div>':''}
  ${isMonth?monthCalendar(month,tasks):`<div class="glass calendar-panel"><div class="panel-heading"><div><h2>${fmt(week[0])} – ${fmt(week.at(-1))} · 陪伴週曆</h2><p>點選活動調整安排，或拖曳活動至其他日期</p></div><div class="calendar-legend">${types.map((t,i)=>`<span><i class="dot type-${Math.max(0,tagDefaults.activity.indexOf(t))}" style="${tagMeta('activity',t)?'background:'+tagColor('activity',t):''}"></i>${safe(tagName('activity',t))}</span>`).join('')}${(cloudAdmin||guestMode)?button('＋ 新增活動','new-task','btn yellow'):''}</div></div><div class="calendar-scroll"><div class="calendar-week">${week.map(date=>{const daily=tasks.filter(t=>t.date===date).sort((a,b)=>a.date.localeCompare(b.date));return `<section class="calendar-day ${date===today?'today':''}" data-drop-date="${date}" aria-label="${date} 活動"><header><button type="button" class="eb-week-day-link" data-action="day-tasks" data-value="${date}" aria-label="${date} 查看當日活動"><small>週${weekdays[new Date(date+'T12:00').getDay()]}</small><strong>${Number(date.slice(8))}</strong></button>${date===today?'<span class="today-badge">今天</span>':`<span class="eb-week-count">${daily.length} 項</span>`}</header><div class="day-tasks">${daily.slice(0,3).map(t=>calendarTask(t)).join('')||'<div class="calendar-empty"><span>—</span>尚無活動</div>'}</div>${daily.length>3?button('還有 '+(daily.length-3)+' 項 →','day-tasks','link-btn',`data-value="${date}"`):''}${(cloudAdmin||guestMode)?button('＋ 安排活動','add-date','link-btn',`data-value="${date}"`):''}</section>`;}).join('')}</div></div></div>`}
 ${scheduleDraftMarkup()}
-${historical?'':`<div class="schedule-bottom"><div class="glass panel"><div class="toolbar"><div><h2>未按期安排的陪伴活動</h2></div><span class="chip pink">${prio.length} 項</span></div><div class="table-scroll"><table class="schedule-table"><thead><tr><th>狗狗</th><th>活動</th><th>預設頻率</th><th>上次完成</th><th>狀態</th><th>操作</th></tr></thead><tbody>${prio.slice(0,6).map(d=>`<tr><td><div class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong></div></td><td>陪伴活動</td><td>每 ${d.daysInterval} 天</td><td>${d.lastCare?fmt(d.lastCare):'未記錄'}</td><td>${statusBadge(d.overdue?'超過計畫 '+d.overdue+' 天':'本週待安排')}</td><td>${button('立即補排','new-task','small-btn',`data-id="${safe(d.id)}"`)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">所有狗狗皆已獲得適當的照護安排</td></tr>'}</tbody></table></div><p class="tiny muted">補排後會保留原計畫與調整紀錄，完成前仍列入待完成。</p></div><div class="glass panel"><h2>需要多一點關心</h2><p class="description">先列照護員標記的近期觀察，再依陪伴缺口排序</p>${attention.slice(0,6).map(d=>`<div class="attention-card"><div class="dog-info">${iconDog(d,true)}<div><strong>${safe(d.name)}</strong><p class="tiny muted">${d.days==null?'尚無陪伴紀錄':`距上次陪伴 ${d.days} 天 · 預設每 ${d.daysInterval} 天`}</p></div></div>${d.observation?`<p class="eb-care-observation"><strong>${fmt(d.observation.date)} 觀察：</strong>${safe(d.observation.note)}</p>`:''}</div>`).join('')||'<p class="empty">目前沒有優先提醒</p>'}</div></div>`}`;
+${historical?'':`<div class="schedule-bottom"><div class="glass panel"><div class="toolbar"><div><h2>未按期安排的陪伴活動</h2></div><span class="chip pink">${prio.length} 項</span></div><div class="table-scroll"><table class="schedule-table"><thead><tr><th>狗狗</th><th>活動</th><th>預設頻率</th><th>上次完成</th><th>狀態</th><th>操作</th></tr></thead><tbody>${prio.slice(0,6).map(d=>`<tr><td><div class="dog-info">${iconDog(d,true)}<strong>${safe(d.name)}</strong></div></td><td>陪伴活動</td><td>每 ${d.daysInterval} 天</td><td>${d.lastCare?fmt(d.lastCare):'未記錄'}</td><td>${statusBadge(d.overdue?'超過計畫 '+d.overdue+' 天':'本週待安排')}</td><td>${button('立即補排','new-task','small-btn',`data-id="${safe(d.id)}"`)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">所有狗狗皆已獲得適當的照護安排</td></tr>'}</tbody></table></div><p class="tiny muted">補排後會保留原計畫與調整紀錄，完成前仍列入待完成。</p></div><div class="glass panel"><h2>需要多一點關心</h2><p class="description">先列照護員標記的近期觀察，再依陪伴缺口排序</p>${attentionListing.rows.map(d=>`<div class="attention-card"><div class="dog-info">${iconDog(d,true)}<div><strong>${safe(d.name)}</strong><p class="tiny muted">${d.days==null?'尚無陪伴紀錄':`距上次陪伴 ${d.days} 天 · 預設每 ${d.daysInterval} 天`}</p></div></div>${d.observation?attentionObservation(d.observation):''}</div>`).join('')||'<p class="empty">目前沒有優先提醒</p>'}${attentionPager(attentionListing,'schedule')}</div></div>`}`;
 }
 
 document.addEventListener('click',e=>{const jump=e.target.closest('[data-schedule-draft]');if(jump){document.querySelector('.ai-draft')?.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth',block:'start'});return;}const b=e.target.closest('[data-schedule-view]');if(!b)return;if(b.dataset.scheduleView==='month'&&scheduleView!=='month'&&!aiDraft&&!aiBusy)scheduleMonthChoice=currentWeek()[0].slice(0,7)===today.slice(0,7)?today.slice(0,7):currentWeek()[0].slice(0,7);scheduleView=b.dataset.scheduleView==='month'?'month':'week';render();});
