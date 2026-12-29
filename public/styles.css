@@ -3111,18 +3111,9 @@ body{background:#fcfbfa}
   .app[data-page]>.sidebar,.auth-card.glass{background:#fffdf9;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 
-/* Page-specific navigation selection. Keep the ambient background and glass panels unchanged. */
-.app[data-page]{--eb-nav-selected-bg:var(--eb-accent-blush);--eb-nav-selected-ink:#784253}
-.app[data-page="首頁"]{--eb-nav-selected-bg:#efdee3;--eb-nav-selected-ink:#784253}
-.app[data-page="資料管理"]{--eb-nav-selected-bg:#f2e7d7;--eb-nav-selected-ink:#78562d}
-.app[data-page="一週照護排程"]{--eb-nav-selected-bg:#f3e5b8;--eb-nav-selected-ink:#715414}
-.app[data-page="照護紀錄"]{--eb-nav-selected-bg:#f4d9cc;--eb-nav-selected-ink:#85472f}
-.app[data-page="統計資料"]{--eb-nav-selected-bg:#dce9df;--eb-nav-selected-ink:#395e47}
-.app[data-page="出勤管理"]{--eb-nav-selected-bg:#dce7ef;--eb-nav-selected-ink:#3e5a70}
-.app[data-page="團隊通訊"]{--eb-nav-selected-bg:#e8dfed;--eb-nav-selected-ink:#6c4e77}
-.app[data-page="個人資料"]{--eb-nav-selected-bg:#e9e2d8;--eb-nav-selected-ink:#675344}
-.app[data-page]>.sidebar .nav-btn.active{--eb-nav-ink:var(--eb-nav-selected-ink);background:var(--eb-nav-selected-bg);color:var(--eb-nav-selected-ink)}
+/* Restore the original brand pink selection; leave the shell and glass background alone. */
+.app[data-page]>.sidebar .nav-btn.active{--eb-nav-ink:#784253;background:rgba(254,189,216,.50);color:var(--eb-nav-ink)}
 @media(max-width:760px){
- .app[data-page]>.sidebar .user-mini[data-mobile-active="true"]{background:var(--eb-nav-selected-bg);color:var(--eb-nav-selected-ink)}
- .app[data-page] .eb-mobile-more-links button[aria-current="page"]{background:var(--eb-nav-selected-bg);color:var(--eb-nav-selected-ink);font-weight:700}
+ .app[data-page]>.sidebar :is(.user-mini[data-mobile-active="true"],.user-mini[aria-expanded="true"]){background:rgba(254,189,216,.50);color:#784253}
+ .app[data-page] .eb-mobile-more-links button[aria-current="page"]{background:rgba(254,189,216,.50);color:#784253;font-weight:700}
 }
