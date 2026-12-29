@@ -217,6 +217,24 @@ const iconDog=(d,small=false)=>`<div class="dog-avatar" style="${small?'width:38
 const planned=()=>db.tasks.filter(t=>t.date===today);
 const myStaffId=()=>db.staff.find(s=>s.authUid&&s.authUid===cloud?.uid)?.id||null;
 const counts=()=>{const a=planned().filter(t=>scope==='全所任務'||(myStaffId()!==null&&t.staffId===myStaffId()));return{total:a.length,done:a.filter(t=>t.status==='已完成').length,progress:a.filter(t=>t.status==='進行中').length}};
+// Reuse expensive read-only care calculations only inside a synchronous UI pass.
+// Never retain a cache across events, account changes, writes or async work.
+let careReadScope=null;
+function withCareReadScope(fn){
+ if(careReadScope)return fn();
+ careReadScope={};
+ try{return fn();}finally{careReadScope=null;}
+}
+function careReadIndex(){
+ const scope=careReadScope;
+ if(scope?.index&&scope.tasks===db.tasks&&scope.records===db.records&&scope.date===today)return scope.index;
+ const rows=window.EbondCareStats.completedActivities(db.tasks,db.records,today),byDog=new Map();
+ for(const row of rows){let group=byDog.get(row.dogId);if(!group)byDog.set(row.dogId,group=[]);group.push(row);}
+ const index={rows,byDog};
+ if(scope)Object.assign(scope,{index,tasks:db.tasks,records:db.records,date:today});
+ return index;
+}
+function completedForDog(d){return careReadScope?(careReadIndex().byDog.get(d.id)||[]):window.EbondCareStats.completedActivities(db.tasks,db.records,today).filter(row=>row.dogId===d.id);}
 const careReview=()=>window.EbondCarePriority.review(db.dogs,db.tasks,db.records,today);
 const priorities=()=>careReview().filter(d=>d.overdue||d.needsSchedule);
 function notify(t){const el=document.querySelector('#toast');if(!el)return;el.replaceChildren();const mark=document.createElement('span');mark.className='eb-toast-icon';mark.setAttribute('aria-hidden','true');mark.textContent='i';const msg=document.createElement('span');msg.textContent=String(t);el.append(mark,msg);el.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove('show'),4200)}
@@ -278,7 +296,7 @@ async function refreshHomeWeather(){
 }
 // Use only confirmed observations for longitudinal comparisons.
 function bondSeries(d){
- return window.EbondCareStats.completedActivities(db.tasks,db.records,today).filter(v=>v.verified&&v.dogId===d.id&&window.EbondCarePriority.isCompanionship(v.activity))
+ return completedForDog(d).filter(v=>v.verified&&window.EbondCarePriority.isCompanionship(v.activity))
  .map(v=>({date:v.date,person:v.data.staffId,activity:v.activity,
  before:v.data.preCareSignal,signal:String(v.data.note||'').match(/^【反應：(主動靠近|安靜休息|保持距離|主動退開|其他)】/)?.[1]}));
 }
@@ -785,10 +803,10 @@ async function bondMedia(file){
   }
 
 let bondSelection='',bondSelectionOwner='';
-function bondWelfare(){
+function bondWelfare(){return withCareReadScope(()=>{
  const list=careReview();
  return bondTriage(list,list.filter(d=>bondShift(bondSeries(d))).map(d=>d.id));
-}
+});}
 function bondPanel(taskHtml=""){
  const welfare=bondWelfare(),dogs=welfare.rows;
  if(!dogs.length)return `<div class="home-grid">${taskHtml}<section class="glass side-card"><h2>需要多一點關心</h2><p class="empty">先建立犬隻資料，才能追蹤個別陪伴需求。</p></section></div>`;
@@ -839,8 +857,8 @@ function bondPanel(taskHtml=""){
  <details class="glass panel bond-selected" id="home-bond-detail"><summary>陪伴洞察 <span data-bond-selected-name>${safe(selected.name)}</span></summary><div data-bond-body aria-live="polite">${bondBody(selected)}</div></details></div>`;
 }
 function bondHistory(d,skip,limit=6){
- return window.EbondCareStats.completedActivities(db.tasks,db.records,today)
- .filter(v=>v.verified&&v.dogId===d.id&&(skip==null||v.taskId!==skip)&&window.EbondCarePriority.isCompanionship(v.activity))
+ return completedForDog(d)
+ .filter(v=>v.verified&&(skip==null||v.taskId!==skip)&&window.EbondCarePriority.isCompanionship(v.activity))
  .map(v=>({date:v.date,activity:tagName('activity',v.activity),note:bondPlanHistoryNote(v.data,today)}))
  .filter(r=>r.note).slice(0,limit);
 }
@@ -2489,7 +2507,8 @@ function animateSlideTabs(content,snapshots){
  }
  return animated;
 }
-function render(){
+function render(){return withCareReadScope(renderNow);}
+function renderNow(){
  if(signedInAccount||guestMode){
   try{sessionStorage.setItem('ebond-view-'+(signedInAccount?.id||'guest'),JSON.stringify({page,profileTab,section,filter,scope,weekOffset}));}catch{}
  }
@@ -2878,7 +2897,8 @@ async function ebNoticeEnable(test){
  }catch{notify('無法開啟通知，請確認瀏覽器權限');}
  paintNotificationPopover();
 }
-function ebNoticeCheck(){
+function ebNoticeCheck(){return withCareReadScope(ebNoticeCheckNow);}
+function ebNoticeCheckNow(){
  if(!cloudReady||guestMode||!cloud||ebSystem.owner!==cloud.uid)return;
  const first=!ebSystem.initial;ebSystem.initial=true;
  const deliver=(key,title,body,route,show=true)=>{if(ebNoticeRecord(key)&&show)ebNoticeShow(title,body,route,key);};
@@ -2961,7 +2981,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-attendanc
 function bellReadStorageKey(){return 'ebond-bell-read-v1:'+(cloud?.uid||signedInAccount?.id||'guest');}
 let bellReadCache=new Map();
 function bellReadKeys(){const key=bellReadStorageKey();if(!bellReadCache.has(key)){let values=[];try{const parsed=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(parsed))values=parsed;}catch{}bellReadCache.set(key,new Set(values));}return bellReadCache.get(key);}
-function bellNoticeSnapshot(){
+function bellNoticeSnapshot(){return withCareReadScope(bellNoticeSnapshotNow);}
+function bellNoticeSnapshotNow(){
  const changes=db.dogs.flatMap(d=>{const last=bondRead(d).current,series=bondSeries(d),change=bondShift(series)||(last?.alert&&last.stamp===bondStamp(bondInput(d))?last.alert:'');return change?[{dog:d,change,key:'companion:'+d.id+':'+(series[0]?.date||last?.stamp||today)+':'+change}]:[];});
  const pending=cloudAdmin?cloudApplications:[],review=attendanceReviewNotices(),survey=surveyNotice(),care=priorities(),person=surveyPerson();
  const assigned=person?db.tasks.filter(t=>t.staffId===person.id&&t.date>=today&&!['已完成','已取消','延期','已延期'].includes(t.status)).sort((a,b)=>a.date.localeCompare(b.date)):[];
@@ -2973,24 +2994,25 @@ function markBellRead(snapshot=bellNoticeSnapshot()){
  ebSystem.bellRoomUnread.clear();
  const person=surveyPerson();if(person&&snapshot.review.length){try{localStorage.setItem('ebond-attendance-read:'+person.id,JSON.stringify([...new Set([...attendanceReadKeys(),...snapshot.review.map(attendanceReviewKey)])]));}catch{}}
 }
-function updateReviewNotificationBadge(){
+function updateReviewNotificationBadge(snapshot){
  dockCount();
  const bell=document.querySelector('.bell[data-action="notifications"]');
  if(!bell)return;
  let badge=bell.querySelector('.eb-review-badge');
- const snapshot=bellNoticeSnapshot(),read=bellReadKeys();
+ snapshot=snapshot||bellNoticeSnapshot();const read=bellReadKeys();
  const count=new Set(snapshot.keys.filter(k=>!read.has(k))).size+[...ebSystem.bellRoomUnread.values()].reduce((a,b)=>a+b,0);
  if(!count){badge?.remove();bell.setAttribute('aria-label','通知');return;}
  if(!badge){badge=document.createElement('span');badge.className='eb-review-badge';bell.appendChild(badge);}
  badge.textContent=count>9?'9+':String(count);
  bell.setAttribute('aria-label','通知，'+count+' 筆提醒');
 }
-function paintNotificationPopover(){
+function paintNotificationPopover(){return withCareReadScope(paintNotificationPopoverNow);}
+function paintNotificationPopoverNow(){
  const panel=document.querySelector('#notification-popover');
  if(!panel)return;
  const scroll=panel.scrollTop, expanded=panel.querySelector('.eb-notice-pref-details')?.open;
  const snapshot=bellNoticeSnapshot(),items=snapshot.care,pending=snapshot.pending;
- markBellRead(snapshot);updateReviewNotificationBadge();
+ markBellRead(snapshot);updateReviewNotificationBadge(snapshot);
  panel.innerHTML='<div class="notification-popover-heading"><strong>通知中心</strong><div class="eb-notice-heading-actions"><button type="button" class="eb-notice-read-all" data-notice-read-all>全部已讀</button><button type="button" class="notification-popover-close" aria-label="關閉通知">×</button></div></div>'+
  ebNoticeControls()+
  snapshot.changes.map(({dog:d,change})=>'<div class="eb-notice-section"><strong>'+safe(d.name)+' · 互動變化</strong><p>'+safe(change)+'</p></div>').join('')+
