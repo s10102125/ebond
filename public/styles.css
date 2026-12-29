@@ -1629,7 +1629,7 @@ body:has(.eb-chat-image-viewer[open]){overflow:hidden}
   --eb-glass-shadow: inset 0 1px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.20),inset 0 -2px 3px rgba(255,255,255,.32),0 3px 7px rgba(112,77,69,.07),0 15px 32px rgba(112,77,69,.12);
   --eb-glass-small-shadow: inset 0 1px 1px rgba(255,255,255,.88),0 3px 10px rgba(112,77,69,.045);
   --eb-glass-filter: blur(18px) saturate(145%);
-  --eb-glass-backdrop: #faf1e7;
+  --eb-glass-backdrop: #fcfaf7;
 }
 .app[data-page] > .main {background:#fcfaf7}
 .app[data-page] .page-background {background:var(--eb-glass-backdrop)}
@@ -3090,37 +3090,20 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
 .eb-attendance-scope .eb-month-layout{grid-template-columns:minmax(0,1fr)}
 @media(max-width:600px){.eb-attendance-tabs{width:100%;margin-bottom:12px}.eb-attendance-tabs button{flex:1;padding:8px 12px}}
 
-/* Frosted liquid-glass: solid pastel geometry is visible through the glass.
-   No gradients, colored edge strips, or decorative blur on the background shapes. */
-body{background:#faf1e7}
-.app[data-page]>.main{background:var(--eb-glass-backdrop)}
-.app[data-page] .page-background::before,.app[data-page] .page-background::after{
-  content:"";position:fixed;pointer-events:none;opacity:.83;z-index:0;filter:none;
-}
-.app[data-page] .page-background::before{
-  top:-14vh;left:max(9vw,calc((100vw - 1600px)/2 + 110px));
-  width:min(68vw,1000px);height:57vh;min-height:280px;transform:rotate(-13deg);
-  border-radius:32% 48% 40% 38%;background:#f4dfda;
-}
-.app[data-page] .page-background::after{
-  bottom:-18vh;right:max(-6vw,calc((100vw - 1600px)/2 - 80px));
-  width:min(58vw,890px);height:65vh;min-height:320px;transform:rotate(12deg);
-  border-radius:46% 31% 38% 44%;background:#f8e9c8;
-}
+/* Liquid glass on the original warm-white base; no new background artwork. */
+body{background:#fcfbfa}
+.app[data-page]>.main{background:#fcfaf7}
+.app[data-page] .page-background::before,.app[data-page] .page-background::after{display:none}
 .app[data-page] .content .glass,.app[data-page]>.sidebar{
   background:var(--eb-glass-surface);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-shadow);
   -webkit-backdrop-filter:var(--eb-glass-filter);backdrop-filter:var(--eb-glass-filter);
 }
 .app[data-page] .content .glass .glass{background:var(--eb-glass-inset);box-shadow:var(--eb-glass-small-shadow)}
-.auth-screen{background:#faf1e7}
-.auth-screen::before,.auth-screen::after{display:block;filter:none;opacity:.76}
-.auth-screen::before{background:#f4dfda}
-.auth-screen::after{background:#f8e9c8}
+.auth-screen{background:#fcfaf7}
+.auth-screen::before,.auth-screen::after{display:none}
 .auth-card.glass{background:rgba(255,253,249,.52);border:var(--eb-glass-edge);box-shadow:var(--eb-glass-shadow)}
 .eb-attendance-tabs{background:var(--eb-glass-surface);backdrop-filter:var(--eb-glass-filter);-webkit-backdrop-filter:var(--eb-glass-filter)}
 @media(max-width:760px){
-  .app[data-page] .page-background::before{left:-22vw;top:-10vh;width:105vw;height:49vh;min-height:250px}
-  .app[data-page] .page-background::after{right:-33vw;bottom:-12vh;width:112vw;height:62vh;min-height:310px}
   .app[data-page]>.sidebar{background:rgba(255,253,250,.78);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%)}
 }
 @media(prefers-reduced-transparency:reduce){
