@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "一伴一伴",
+  "short_name": "一伴一伴",
+  "lang": "zh-Hant",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fcfbfa",
+  "theme_color": "#fcfbfa",
+  "icons": [
+    {
+      "src": "/assets/1794759674791.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
