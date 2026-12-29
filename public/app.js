@@ -66,17 +66,23 @@ function cloudIndicator(message){
 }
 
 function cloudVersion(data){return typeof data.revision==='number'?data.revision:0;}
+// 本機只是快取：空間不足時，雲端已有的清單不再佔用瀏覽器儲存空間
+function cacheDB(inCloud){
+ try{localStorage.setItem(storeKey,JSON.stringify(db));return;}catch(e){if(!inCloud)throw e;}
+ const slim={...db};for(const k of sharedFields)slim[k]=[];
+ localStorage.setItem(storeKey,JSON.stringify(slim));
+}
 function applyCloudData(data){
  if(!sharedFields.every(k=>Array.isArray(data[k])))throw Error('雲端資料格式不完整');
  for(const k of sharedFields)db[k]=structuredClone(data[k]);
  db.tagCatalog=Array.isArray(data.tagCatalog)?structuredClone(data.tagCatalog):[];
  db.attendanceSettings=data.attendanceSettings&&typeof data.attendanceSettings==='object'?structuredClone(data.attendanceSettings):null;
  db.demo=false;normalize();
- try{localStorage.setItem(storeKey,JSON.stringify(db));}catch{}
+ try{cacheDB(true);}catch{}
 }
 const save=()=>{
  if(guestMode)return;
- try{localStorage.setItem(storeKey,JSON.stringify(db));}catch(e){notify('本機儲存失敗：'+e.message);}
+ try{cacheDB(cloudReady&&!!cloud&&!cloudConflict);}catch(e){notify('本機儲存失敗：'+e.message);}
  if(!cloudReady||!cloud)return;
  if(cloudConflict){cloudIndicator('版本衝突：請先匯出 JSON 備份，再重新整理取得最新資料');return;}
  const session=cloudSession,client=cloud;
@@ -3751,7 +3757,7 @@ document.addEventListener('click',async e=>{
    if(result==='created'&&verified.data().verificationMarker!==marker)throw Error('伺服器資料驗證不一致，請停止操作並回報');
    if(!sharedFields.every(k=>Array.isArray(verified.data()[k])))throw Error('伺服器資料欄位不完整');
    if(result==='exists'){cloudStatus='已在 Firestore 伺服器找到共用資料，沒有覆蓋';notify(cloudStatus);}
-   else{db.demo=false;localStorage.setItem(storeKey,JSON.stringify(db));cloudStatus='Firestore 伺服器已確認初始化成功';notify(cloudStatus);}
+   else{db.demo=false;try{cacheDB(true);}catch{}cloudStatus='Firestore 伺服器已確認初始化成功';notify(cloudStatus);}
   }catch(err){console.error('Firestore initialization verification failed',err);cloudStatus='雲端初始化／驗證失敗：'+err.message;notify(cloudStatus);}
   finally{cloudBusy=false;render();}
   return;
