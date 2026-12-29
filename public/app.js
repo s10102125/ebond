@@ -31,7 +31,28 @@ const pageLabel=name=>name==='一週照護排程'?'陪伴活動排程':name;
 const navs=[['首頁','⌂'],['資料管理','▦'],['一週照護排程','▤'],['照護紀錄','▧'],['統計資料','▥'],['出勤管理','▣'],['團隊通訊','☏']];
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cloud=null,cloudReady=false,cloudAdmin=false,cloudMembers=[],cloudBusy=false,cloudPending=Promise.resolve(),cloudStatus='',cloudRevision=null,cloudDirty=0,cloudConflict=false,cloudUnsubscribe=null,cloudMemberUnsubscribe=null,cloudSession=0,cloudApplications=[];
+let cloudLoadState='idle',cloudLoadError='',applicationLoadState='idle',memberLoadState='idle',memberLoadError='';
 const sharedFields=['dogs','staff','tasks','records','history'];
+function inlineLoading(message='載入中…'){
+ return '<span role="status" style="display:inline-flex;align-items:center;gap:7px;vertical-align:middle"><span class="eb-chat-loading-dot" aria-hidden="true"></span>'+safe(message)+'</span>';
+}
+function readWithTimeout(request,ms=30000){
+ let timer;
+ return Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('讀取逾時，請確認網路後重試')),ms);})]).finally(()=>clearTimeout(timer));
+}
+function showCloudLoading(){
+ const app=document.querySelector('#app');if(!app)return;
+ const error=cloudLoadState==='error',state=error?'error':'loading';
+ let screen=app.querySelector('#eb-startup');
+ if(screen&&screen.dataset.loadState===state)return;
+ app.removeAttribute('data-workbench-preview');
+ app.innerHTML=error?
+  '<main id="eb-startup" data-load-state="error"><img src="/assets/1794759674791.png" alt="" style="width:100px;height:100px;object-fit:contain"><strong>無法載入照護資料</strong><p role="alert" style="max-width:85vw;overflow-wrap:anywhere">'+safe(cloudLoadError)+'</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn yellow" data-eb-cloud-retry>重新載入</button><button type="button" class="btn" data-action="account-switch">切換帳號</button></div></main>':
+  '<main id="eb-startup" role="status" data-load-state="loading"><div class="startup-orb" aria-hidden="true"><img src="/assets/1794759674791.png" alt=""></div><strong>一伴一伴</strong><p>正在載入團隊照護資料…</p><div class="startup-paws" aria-hidden="true"><i class="startup-paw"></i><i class="startup-paw"></i><i class="startup-paw"></i><i class="startup-paw"></i></div></main>';
+ if(error)app.querySelector('[data-eb-cloud-retry]')?.focus();
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-eb-cloud-retry]')&&signedInAccount&&!guestMode){void connectCloud();}if(e.target.closest('[data-eb-members-retry]')&&cloudAdmin){memberLoadState='loading';render();void refreshCloudMembers();}});
+
 let cloudIndicatorTimer=null;
 function cloudIndicator(message){
  cloudStatus=message;
@@ -101,18 +122,20 @@ function volunteerOnboarding(profile){
 let applicationLoadError='';
 async function loadApplications(){
  if(!cloud||!cloudAdmin)return;
+ const c=cloud;if(applicationLoadState!=='ready'){applicationLoadState='loading';if(page==='個人資料'&&profileTab==='團隊管理')render();paintNotificationPopover();}
  try{
-  const snap=await cloud.sdk.getDocsFromServer(cloud.sdk.collection(cloud.fs,'teams','ebond-main','applications'));
+  const snap=await readWithTimeout(c.sdk.getDocsFromServer(c.sdk.collection(c.fs,'teams','ebond-main','applications')));
+  if(c!==cloud)return;
   cloudApplications=snap.docs.filter(d=>d.data().status==='pending').map(d=>({uid:d.id,...d.data()}));
-  applicationLoadError='';
-  updateReviewNotificationBadge();
-  paintNotificationPopover();
+  applicationLoadState='ready';applicationLoadError='';
  }catch(err){
+  if(c!==cloud)return;
+  if(applicationLoadState!=='ready')applicationLoadState='error';
   applicationLoadError='讀取待審核申請失敗：'+err.message;
   console.error('E-BOND applications fetch failed',err);
   notify(applicationLoadError);
  }finally{
-  if(page==='個人資料'&&profileTab==='團隊管理')render();
+  if(c===cloud){updateReviewNotificationBadge();paintNotificationPopover();if(page==='個人資料'&&profileTab==='團隊管理')render();}
  }
 }
 async function approveApplication(uid,role){
@@ -133,6 +156,10 @@ async function approveApplication(uid,role){
 }
 async function connectCloud(){
  const session=++cloudSession;
+ cloudLoadState='loading';cloudLoadError='';applicationLoadState='loading';memberLoadState='loading';applicationLoadError='';memberLoadError='';cloudApplications=[];
+ ebNoticeStop();ebChatStop();closeNotificationPopover();document.querySelector('#cloud-sync-indicator')?.remove();modal=null;document.body.classList.remove('modal-open');
+ showCloudLoading();
+ const deadline=setTimeout(()=>{if(session!==cloudSession||cloudLoadState!=='loading')return;++cloudSession;cloud=null;cloudReady=false;cloudLoadState='error';cloudLoadError='連線逾時，請確認網路後重試。';showCloudLoading();},35000);
  if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}
  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  cloud=null;cloudReady=false;cloudAdmin=false;cloudMembers=[];cloudRevision=null;cloudDirty=0;cloudConflict=false;
@@ -151,7 +178,7 @@ async function connectCloud(){
   if(!member.exists()||member.data().active!==true||!['admin','member'].includes(member.data().role)){
    const appDoc=await sdk.getDocFromServer(sdk.doc(fs,'teams','ebond-main','applications',current.uid));
    if(session!==cloudSession)return;
-   volunteerOnboarding(appDoc.exists()?appDoc.data():null);
+   cloudLoadState='idle';volunteerOnboarding(appDoc.exists()?appDoc.data():null);
    return;
   }
   if(session!==cloudSession)return;
@@ -168,7 +195,7 @@ async function connectCloud(){
    cloudIndicator('雲端尚無資料，請由管理員初始化');
    notify('雲端尚無資料，請到「資料備份」選擇首次上傳');
   }
-  cloudReady=true;render();developerBanner();
+  cloudReady=true;cloudLoadState='ready';clearTimeout(deadline);render();developerBanner();
   cloudMemberUnsubscribe=sdk.onSnapshot(sdk.doc(fs,'teams','ebond-main','members',current.uid),snap=>{if(session!==cloudSession||cloud?.uid!==current.uid||snap.metadata.fromCache)return;if(!snap.exists()||snap.data().active!==true||!['admin','member'].includes(snap.data().role)){ebNoticeStop();ebChatStop();void connectCloud();}else if(cloudAdmin!==(snap.data().role==='admin')){void connectCloud();}},err=>{if(session===cloudSession&&cloud?.uid===current.uid&&err.code==='permission-denied'){ebNoticeStop();ebChatStop();void connectCloud();}});
   cloudUnsubscribe=sdk.onSnapshot(ref,{includeMetadataChanges:false},snap=>{
    if(session!==cloudSession||!snap.exists()||snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
@@ -180,15 +207,18 @@ async function connectCloud(){
    }
   },err=>{if(session===cloudSession){console.error('Firestore listener failed',err);cloudIndicator('即時監聽失敗：'+err.message);}});
   if(cloudAdmin)await Promise.all([refreshCloudMembers(),loadApplications()]);
- }catch(e){if(session!==cloudSession)return;cloud=null;cloudReady=false;console.warn('Cloud connection',e);cloudIndicator('未連線：'+e.message);notify('雲端未連線：'+e.message);}
+ }catch(e){if(session!==cloudSession)return;cloud=null;cloudReady=false;cloudLoadState='error';cloudLoadError='資料讀取失敗，請確認網路或重新登入。';console.warn('Cloud connection',e);cloudIndicator('未連線：'+e.message);showCloudLoading();}
+ finally{clearTimeout(deadline);}
 }
 async function refreshCloudMembers(){
  if(!cloud||!cloudAdmin)return;
+ const c=cloud;if(memberLoadState!=='ready')memberLoadState='loading';
  try{
-  const snap=await cloud.sdk.getDocs(cloud.sdk.collection(cloud.fs,'teams','ebond-main','members'));
-  cloudMembers=snap.docs.map(d=>({uid:d.id,...d.data()}));
-  if(page==='個人資料'&&profileTab==='團隊管理')render();
- }catch(e){notify('讀取成員失敗：'+e.message);}
+  const snap=await readWithTimeout(c.sdk.getDocsFromServer(c.sdk.collection(c.fs,'teams','ebond-main','members')));
+  if(c!==cloud)return;
+  cloudMembers=snap.docs.map(d=>({uid:d.id,...d.data()}));memberLoadState='ready';memberLoadError='';
+ }catch(e){if(c!==cloud)return;if(memberLoadState!=='ready')memberLoadState='error';memberLoadError='讀取成員失敗：'+e.message;notify(memberLoadError);}
+ finally{if(c===cloud&&page==='個人資料'&&profileTab==='團隊管理')render();}
 }
 async function addCloudMember(uid,role,staffId){
  if(!cloud||!cloudAdmin)throw Error('只有管理員可以管理成員');
@@ -264,7 +294,7 @@ function homeWeatherMarkup(w,guest){
  const available=!guest&&!w?.error&&typeof w?.temperature==='number'&&Number.isFinite(w.temperature);
  const description=guest?'示範不讀取即時天氣':w?.error|| (available?(w.description||'目前溫度'):w?'天氣資料不完整':'正在取得天氣');
  const temp=available?Math.round(w.temperature)+'°C':'—';
- return homeWeatherIcon(available?w.description:'')+'<div class="home-weather-copy"><span class="home-weather-location">桃園・龜山</span><div class="home-weather-value"><strong>'+temp+'</strong><span class="home-weather-description">'+safe(description)+'</span></div></div>';
+ return homeWeatherIcon(available?w.description:'')+'<div class="home-weather-copy"><span class="home-weather-location">桃園・龜山</span><div class="home-weather-value"><strong>'+temp+'</strong><span class="home-weather-description">'+(!guest&&!w?inlineLoading(description):safe(description))+'</span></div></div>';
 }
 function paintHomeWeather(){
  const el=document.querySelector('.home-weather');if(!el)return;
@@ -286,7 +316,7 @@ async function refreshHomeWeather(){
  if(homeWeatherLoading)return;
  homeWeatherLoading=true;
  try{
-  const result=await api('/api/weather/test','POST',{city:'Guishan,Taoyuan,TW'});
+  const result=await readWithTimeout(api('/api/weather/test','POST',{city:'Guishan,Taoyuan,TW'}));
   homeWeatherCache={temperature:result.temperature,description:result.description};
   homeWeatherAt=Date.now();
  }catch(e){
@@ -474,7 +504,7 @@ function bondDisplay(d,message){
  const panel=document.querySelector('.eb-insight');
  if(panel?.dataset.bondId!==String(d.id))return;
  const out=panel.querySelector('[data-bond-result]');
- if(message)out.textContent=message;else out.innerHTML=bondReport(d);
+ if(message){if(/^正在/.test(message))out.innerHTML=inlineLoading(message);else out.textContent=message;}else out.innerHTML=bondReport(d);
 }
 async function bondAnalyze(d,manual=false){
  if(!cloudReady||!cloud?.uid||guestMode||cloudConflict||cloudDirty){if(manual)notify('請先完成雲端同步');return;}
@@ -926,7 +956,7 @@ document.addEventListener('click',async e=>{
  }
  if(!file&&!history.length&&!note&&!d.calming&&!d.habit&&!d.sensitivity&&!d.favoriteActivities?.length){out.textContent='先補充狗狗的偏好或陪伴筆記。';return;}
  button.disabled=true;
- out.textContent='正在比對陪伴筆記…';
+ out.innerHTML=inlineLoading('正在比對陪伴筆記…');
  try{
   const media=await bondMedia(file);
   const result=await api('/api/companion','POST',{media,history,note:note.slice(0,1000),profile:[d.habit,d.calming,d.sensitivity,(d.favoriteActivities||[]).map(k=>tagName('activity',k)).join('、')].map(v=>String(v||'').slice(0,240))});
@@ -1107,9 +1137,9 @@ function ebChatIcon(k){const paths={"team":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a
 function ebChatPeers(){return db.staff.filter(s=>s.authUid&&s.authUid!==cloud?.uid).map(s=>({uid:s.authUid,name:s.name})).filter((s,i,a)=>a.findIndex(x=>x.uid===s.uid)===i);}
 function ebChatName(uid){return db.staff.find(s=>s.authUid===uid)?.name||(uid===cloud?.uid?db.user.name:'團隊成員');}
 function createChat(host,initialRoom='team'){
-const ebChat={room:'team',owner:'',stop:null,rows:[],error:'',busy:false,image:'',generation:0,reply:'',edit:'',pins:[],pinStop:null,ref:null,ready:false,search:''};
+const ebChat={room:'team',owner:'',stop:null,rows:[],error:'',busy:false,image:'',generation:0,reply:'',edit:'',pins:[],pinStop:null,ref:null,ready:false,search:'',loadTimer:null};
 function ebChatRoomName(){return ebChatRooms[ebChat.room]||ebChatName(ebChat.room.slice(3));}
-function ebChatStop(){ebChat.generation++;if(ebChat.pinStop)ebChat.pinStop();ebChat.pinStop=null;ebChat.pins=[];ebChat.ref=null;ebChat.ready=false;ebChat.reply='';ebChat.edit='';ebChat.search='';if(ebChat.stop)ebChat.stop();ebChat.stop=null;ebChat.rows=[];ebChat.error='';ebChat.image='';ebChat.busy=false;}
+function ebChatStop(){clearTimeout(ebChat.loadTimer);ebChat.loadTimer=null;ebChat.generation++;if(ebChat.pinStop)ebChat.pinStop();ebChat.pinStop=null;ebChat.pins=[];ebChat.ref=null;ebChat.ready=false;ebChat.reply='';ebChat.edit='';ebChat.search='';if(ebChat.stop)ebChat.stop();ebChat.stop=null;ebChat.rows=[];ebChat.error='';ebChat.image='';ebChat.busy=false;}
 function ebChatMotionAllowed(){return !matchMedia('(prefers-reduced-motion: reduce)').matches;}
 function ebChatMobileView(root,mode){
  const previous=root.dataset.mobileView;
@@ -1132,7 +1162,7 @@ function ebChatPaintRoomList(root=host.querySelector('#eb-chat')){if(!root||root
  const info=ebSystem.previews||new Map();
  root.querySelectorAll('[data-chat-room]').forEach(b=>{
   const room=b.dataset.chatRoom,p=info.get(room),preview=b.querySelector('[data-chat-preview]'),time=b.querySelector('[data-chat-time]'),badge=b.querySelector('[data-chat-unread]');
-  if(preview)preview.textContent=p?.summary||'尚無訊息';
+  if(preview){const state=ebSystem.roomLoad.get(room);if(p)preview.textContent=p.summary;else if(state==='ready')preview.textContent='尚無訊息';else if(state==='error')preview.textContent='暫時無法讀取';else if(!preview.querySelector('.eb-chat-loading-dot'))preview.innerHTML=inlineLoading('載入中…');}
   if(time)time.textContent=p?.date?new Date(p.date).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
   const count=ebSystem.roomUnread?.get(room)||0;if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count);}
  });
@@ -1179,7 +1209,8 @@ function ebChatPaint(scroll=false){
  const sameView=box.dataset.paintKey===paintKey;
  const oldIds=new Set(sameView?[...box.querySelectorAll('[data-chat-message]')].map(m=>m.dataset.chatMessage):[]);
  const rows=ebChat.rows.filter(m=>!ebChat.search||ebChatSummary(m).toLowerCase().includes(ebChat.search.toLowerCase()));
- const messageMarkup=rows.length?rows.map(m=>{const own=m.uid===cloud.uid;const time=m.createdAt?.toDate?.();const img=typeof m.image==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.image)?'<button type="button" class="eb-chat-image-open" aria-label="放大聊天圖片"><img class="eb-chat-image" src="'+safe(m.image)+'" alt="聊天圖片"></button>':'';return '<article class="eb-chat-message '+(own?'own':'')+'" data-chat-message="'+safe(m.id)+'"><span class="eb-chat-avatar">'+safe(ebChatName(m.uid).slice(0,1))+'</span><div class="eb-chat-message-body"><div class="eb-chat-meta">'+safe(ebChatName(m.uid))+'　'+(time?safe(time.toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})):'傳送中')+(m.editedAt&&!m.removed?' · 已編輯':'')+'</div><div class="eb-chat-bubble'+(img&&!m.text&&!m.replyTo&&!m.removed?' eb-chat-photo-only':'')+'">'+(m.removed?'<span class="eb-chat-removed">訊息已收回</span>':ebChatQuote(m)+(m.text?'<div>'+safe(m.text)+'</div>':'')+img)+'</div>'+(!m.removed?ebChatReactions(m):'')+'</div>'+ebChatActions(m,own)+'</article>';}).join(''):'<div class="eb-chat-empty">'+(ebChat.error?'目前無法載入訊息，請重新連線。':ebChat.search?'沒有符合的訊息':ebChat.ready?'還沒有訊息':'<span class="eb-chat-loading-dot" aria-hidden="true"></span>載入中…')+'</div>';
+ box.setAttribute('aria-busy',String(!ebChat.ready&&!ebChat.error));
+ const messageMarkup=rows.length?rows.map(m=>{const own=m.uid===cloud.uid;const time=m.createdAt?.toDate?.();const img=typeof m.image==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.image)?'<button type="button" class="eb-chat-image-open" aria-label="放大聊天圖片"><img class="eb-chat-image" src="'+safe(m.image)+'" alt="聊天圖片"></button>':'';return '<article class="eb-chat-message '+(own?'own':'')+'" data-chat-message="'+safe(m.id)+'"><span class="eb-chat-avatar">'+safe(ebChatName(m.uid).slice(0,1))+'</span><div class="eb-chat-message-body"><div class="eb-chat-meta">'+safe(ebChatName(m.uid))+'　'+(time?safe(time.toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})):'傳送中')+(m.editedAt&&!m.removed?' · 已編輯':'')+'</div><div class="eb-chat-bubble'+(img&&!m.text&&!m.replyTo&&!m.removed?' eb-chat-photo-only':'')+'">'+(m.removed?'<span class="eb-chat-removed">訊息已收回</span>':ebChatQuote(m)+(m.text?'<div>'+safe(m.text)+'</div>':'')+img)+'</div>'+(!m.removed?ebChatReactions(m):'')+'</div>'+ebChatActions(m,own)+'</article>';}).join(''):'<div class="eb-chat-empty">'+(ebChat.error?'目前無法載入訊息，請重新連線。':!ebChat.ready?inlineLoading('正在載入訊息…'):ebChat.search?'沒有符合的訊息':'還沒有訊息')+'</div>';
  if(box._ebChatMarkup!==messageMarkup){
   const openId=box.querySelector('.eb-chat-actions[open]')?.closest('[data-chat-message]')?.dataset.chatMessage;
   box.innerHTML=messageMarkup;box._ebChatMarkup=messageMarkup;
@@ -1215,16 +1246,20 @@ async function ebChatRef(c,room){
 async function ebChatConnect(){
  ebChatStop();const c=cloud,room=ebChat.room,gen=ebChat.generation;ebChatPaint(true);
  if(!c||!cloudReady||guestMode)return;
+ ebChat.loadTimer=setTimeout(()=>{if(gen===ebChat.generation&&!ebChat.ready){ebChat.error='聊天室讀取逾時';ebChatPaint();}},30000);
  try{
   const ref=await ebChatRef(c,room);
   if(gen!==ebChat.generation||cloud!==c||!cloudReady)return;
   ebChat.ref=ref;
   ebChat.pinStop=c.sdk.onSnapshot(c.sdk.query(c.sdk.collection(ref.parent,'pins'),c.sdk.orderBy('createdAt','desc'),c.sdk.limit(10)),snap=>{if(gen===ebChat.generation&&cloud===c){ebChat.pins=snap.docs.map(d=>({id:d.id,...d.data()}));ebChatPaint();}},()=>{});
-  ebChat.stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(100)),snap=>{
+  ebChat.stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(100)),{includeMetadataChanges:true},snap=>{
    if(gen!==ebChat.generation||cloud!==c||!cloudReady||!host.querySelector('#eb-chat'))return;
-   ebChat.rows=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();ebChat.error='';ebChat.ready=true;ebChatPaint();
-  },()=>{if(gen===ebChat.generation){ebChat.error='聊天室無法連線，請確認 Firestore 聊天權限設定。';ebChatPaint();}});
- }catch(e){if(gen===ebChat.generation){ebChat.error='聊天室無法連線，請確認團隊權限。';ebChatPaint();}}
+   if(snap.metadata.fromCache&&!ebChat.ready&&!snap.docs.length)return;
+   ebChat.rows=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();
+   if(!snap.metadata.fromCache){clearTimeout(ebChat.loadTimer);ebChat.error='';ebChat.ready=true;}
+   ebChatPaint();
+  },()=>{if(gen===ebChat.generation){clearTimeout(ebChat.loadTimer);ebChat.error='聊天室無法連線，請確認 Firestore 聊天權限設定。';ebChatPaint();}});
+ }catch(e){if(gen===ebChat.generation){clearTimeout(ebChat.loadTimer);ebChat.error='聊天室無法連線，請確認團隊權限。';ebChatPaint();}}
 }
 function ebChatOpenImage(src){
  if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src))return;
@@ -1679,7 +1714,7 @@ function validateTask(t,existing) { const day=(new Date(t.date+'T12:00:00Z').get
 const currentWeek = () => weekDays().map(d=>shift(d,weekOffset*7));
 function tabButton(label,action,value,active){return `<button class="tab ${active?'active':''}" data-action="${action}" data-value="${safe(value)}" aria-pressed="${active}">${label}</button>`;}
 function statusBadge(s){return `<span class="badge-status ${safe(s)}">${safe(s)}</span>`;}
-function compactMetric(value,label,detail,color='yellow',percent=70,dark=false){return `<div class="glass compact-metric ${dark?'dark':''}"><div class="compact-metric-top"><i class="dot ${color}"></i><strong>${safe(value)}</strong><div><b>${label}</b><p>${detail}</p></div></div><div class="progress"><span class="${color}" style="width:${percent}%"></span></div></div>`;}
+function compactMetric(value,label,detail,color='yellow',percent=70,dark=false){return `<div class="glass compact-metric ${dark?'dark':''}"><div class="compact-metric-top"><i class="dot ${color}"></i><strong>${safe(value)}</strong><div><b>${label}</b><p>${detail}</p></div></div><div class="progress"><span class="${color}" style="width:${Math.max(0,Math.min(100,Number(percent)||0))}%;${dark?"background:#d2a95b!important;":""}"></span></div></div>`;}
 
 // Stored keys stay stable for eligibility checks and existing schedules.
 const tagGroups={ability:'照護能力',activity:'狗狗娛樂與照護活動',sizes:'體型與適合對象',restrictions:'照護限制'};
@@ -1758,7 +1793,7 @@ function manager(){
  const list=db.staff.filter(s=>(staffFilter==='全部'||s.status===staffFilter)&&[s.name,s.id,...s.ability.split('、').map(k=>tagName('ability',k)),...(s.sizes||[]).map(k=>tagName('sizes',k)),...(s.restrictions||[]).map(k=>tagName('restrictions',k))].join(' ').includes(search));
  const active=db.staff.filter(s=>s.status==='服務中').length, fresh=db.staff.filter(s=>s.status==='新加入').length;
  const missing=db.staff.filter(s=>!s.emergency).length;
- return `<section class="figma-volunteer">${title('照護人員資料管理','')}${managementTabs()}<div class="summary-four">${[['全部',compactMetric(db.staff.length,'照護人員總數','已建立資料','yellow',100,true)],['服務中',compactMetric(active,'服務中','持續參與','yellow',active/Math.max(1,db.staff.length)*100)],['新加入',compactMetric(fresh,'新加入','待完成培訓','orange',fresh/Math.max(1,db.staff.length)*100)],['暫停服務',compactMetric(db.staff.length-active-fresh,'暫停服務','目前未排班','pink',(db.staff.length-active-fresh)/Math.max(1,db.staff.length)*100)]].map(([status,card])=>`<button type="button" class="volunteer-summary-link" data-action="staff-summary-jump" data-value="${status}" aria-label="查看${status==='全部'?'全部':status}照護人員">${card}</button>`).join('')}</div>
+ return `<section class="figma-volunteer">${title('照護人員資料管理','')}${managementTabs()}<div class="summary-four">${[['全部',compactMetric(db.staff.length,'照護人員總數','已建立資料','yellow',db.staff.length?100:0,true)],['服務中',compactMetric(active,'服務中','持續參與','yellow',active/Math.max(1,db.staff.length)*100)],['新加入',compactMetric(fresh,'新加入','待完成培訓','orange',fresh/Math.max(1,db.staff.length)*100)],['暫停服務',compactMetric(db.staff.length-active-fresh,'暫停服務','目前未排班','pink',(db.staff.length-active-fresh)/Math.max(1,db.staff.length)*100)]].map(([status,card])=>`<button type="button" class="volunteer-summary-link" data-action="staff-summary-jump" data-value="${status}" aria-label="查看${status==='全部'?'全部':status}照護人員">${card}</button>`).join('')}</div>
  <div class="volunteer-layout"><div class="glass volunteer-list" id="volunteer-list-target"><div class="panel-heading"><h2>照護人員名單</h2>${(cloudAdmin||guestMode)?button('＋ 新增照護人員','staff-add','btn yellow'):''}</div><div class="volunteer-tools"><div class="volunteer-search-box"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input class="search" id="search" aria-label="搜尋照護人員" placeholder="搜尋姓名或照護人員編號" value="${safe(search)}"></div><details class="staff-status-picker"><summary aria-label="篩選照護人員狀態"><span>${safe(staffFilter)}</span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="staff-status-options" role="group" aria-label="照護人員狀態選項">${['全部','服務中','新加入','暫停服務'].map((x,i)=>`<button type="button" class="staff-status-option ${x===staffFilter?'selected':''}" data-action="staff-filter" data-value="${x}" aria-pressed="${x===staffFilter}">${i===0?'':`<span class="staff-status-dot status-${i}" aria-hidden="true"></span>`}<span>${x}</span>${x===staffFilter?'<svg class="staff-status-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>':''}</button>`).join('')}</div></details></div><div class="filter-bar" data-slide-tabs="staff-status">${['全部','服務中','新加入','暫停服務'].map(x=>tabButton(x+' '+(x==='全部'?db.staff.length:db.staff.filter(s=>s.status===x).length),'staff-filter',x,staffFilter===x)).join('')}</div><div class="table-scroll"><table class="volunteer-table"><thead><tr><th>照護人員資訊</th><th>參與狀態</th><th>${staffFilter==='暫停服務'?'請假日期':'加入日期'}</th></tr></thead><tbody>${list.map(s=>`<tr><td><button class="person-link" data-action="staff-detail" data-id="${safe(s.id)}">${photo(s)}<span><strong>${safe(s.name)}</strong><small>VOL-${String(db.staff.indexOf(s)+1).padStart(3,'0')}</small></span></button></td><td>${statusBadge(s.status)}</td><td data-mobile-date-label="${staffFilter==='暫停服務'?'請假日期':'加入日期'}">${staffFilter==='暫停服務'?(s.leaveStart&&s.leaveEnd?`${safe(s.leaveStart)} ～ ${safe(s.leaveEnd)}`:'暫停服務'):safe(s.joined)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">找不到符合條件的照護人員</td></tr>'}</tbody></table></div></div>
  <div class="side-stack"><div class="glass side-card"><h2>需要留意 <span class="badge-status">${fresh+missing} 件待處理</span></h2><div class="priority-row"><strong>新加入照護人員</strong><p>${safe(db.staff.filter(s=>s.status==='新加入').map(s=>s.name).join('、')||'目前無待培訓照護人員')} ${fresh?'・待完成初次培訓':''}</p></div><div class="line"></div><div class="priority-row"><strong>資料待補齊</strong><p>有 ${missing} 位照護人員尚未填寫緊急聯絡人</p></div><div class="line"></div><div class="priority-row"><strong>排班需要確認</strong><p>請確認可排班時段與照護能力</p></div></div><div class="glass side-card"><h2>本月服務概況</h2>${serviceProgress('照護人員排班參與率',Math.round(db.staff.filter(s=>weekDays().some(d=>staffAttendanceStatus(s,d,weekDays())==='可出勤')).length/Math.max(1,db.staff.length)*100))}<p class="tiny muted">本月已完成 ${db.tasks.filter(t=>t.status==='已完成'&&t.date.slice(0,7)===today.slice(0,7)).length} 次照護活動</p>${serviceProgress('照護人員培訓完成率',Math.round(active/Math.max(1,db.staff.length)*100),'brown')}${serviceProgress('照護排班完成率',Math.round(db.tasks.filter(t=>t.status==='已完成').length/Math.max(1,db.tasks.length)*100))}</div></div></div>
  ${staffWeekChart()}<p class="footnote">照護人員資料僅供照護管理使用，請妥善保護個人資訊。</p></section>`;
@@ -2034,22 +2069,22 @@ function profile(){
 <div class="eb-team">
  ${invitationMarkup()}
  <section class="glass panel eb-surface">
-  <div class="eb-heading"><div><h2>待審核申請</h2></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="eb-count">${cloudApplications.length} 筆待審核</span><button type="button" class="eb-review-reload" data-action="volunteer-reload" aria-label="重新整理待審核申請" title="重新整理待審核申請"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6.1"/><path d="M20 4v7h-7"/></svg></button></div></div>
+  <div class="eb-heading"><div><h2>待審核申請</h2></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="eb-count">${applicationLoadState==='ready'?cloudApplications.length+' 筆待審核':applicationLoadState==='error'?'讀取失敗':inlineLoading()}</span><button type="button" class="eb-review-reload" data-action="volunteer-reload" aria-label="重新整理待審核申請" title="重新整理待審核申請"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6.1"/><path d="M20 4v7h-7"/></svg></button></div></div>
   ${applicationLoadError?`<p role="alert" style="color:#a33b35;margin:0 0 16px;overflow-wrap:anywhere">${safe(applicationLoadError)}</p>`:''}
   <div class="eb-review-list">${cloudApplications.map(p=>`<article class="eb-review-card">
    <div class="eb-review-person"><span class="eb-review-avatar" aria-hidden="true">${safe((p.name||'?').slice(0,1))}</span><div style="min-width:0"><div class="eb-review-name">${safe(p.name)} <span class="eb-review-status">等待審核</span></div><div class="eb-review-detail">${safe(p.email||'未提供電子郵件')}</div><div class="eb-review-detail">照護專長：${safe(p.skill||'未填寫')}${p.nickname?'　·　暱稱：'+safe(p.nickname):''}</div></div></div>
    <div class="eb-review-actions"><div class="eb-role-dropdown" data-review-dropdown="${safe(p.uid)}"><input type="hidden" data-review-role="${safe(p.uid)}" value="member"><button type="button" class="eb-role-trigger" data-action="review-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(p.name)} 的權限"><span class="eb-role-value">一般成員</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="true" data-action="review-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="false" data-action="review-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-primary eb-review-approve" data-action="volunteer-approve" data-id="${safe(p.uid)}">核准加入</button></div>
-  </article>`).join('')||'<div class="eb-review-empty">目前沒有待審核的照護人員申請</div>'}</div>
+  </article>`).join('')||(applicationLoadState==='ready'?'<div class="eb-review-empty">目前沒有待審核的照護人員申請</div>':applicationLoadState==='error'?'': '<div class="eb-review-empty">'+inlineLoading('正在讀取申請…')+'</div>')}</div>
  </section>
  <section class="glass panel eb-surface">
-  <div class="eb-heading"><div><h2>團隊成員</h2></div><span class="eb-count">${cloudMembers.filter(m=>m.active===true).length} 位成員</span></div>
-  <div class="eb-member-list">${cloudMembers.filter(m=>m.active===true).map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定照護人員';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結照護人員資料':'尚未連結照護人員資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-member-controls"><div class="eb-role-dropdown eb-member-dropdown" data-member-dropdown="${safe(m.uid)}"><input type="hidden" data-member-role="${safe(m.uid)}" value="${safe(m.role)}"><button type="button" class="eb-role-trigger" data-action="member-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(name)} 的帳號權限"><span class="eb-role-value">${m.role==='admin'?'管理員':'一般成員'}</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="${m.role==='member'}" data-action="member-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="${m.role==='admin'}" data-action="member-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-member-save" data-action="member-role-save" data-id="${safe(m.uid)}" hidden>儲存</button>${m.uid!==cloud?.uid?`<button type="button" class="eb-member-remove" data-action="member-remove" data-id="${safe(m.uid)}" aria-label="移除 ${safe(name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>移除</button>`:'<span class="eb-member-self">本人</span>'}</div></article>`}).join('')||'<p class="eb-muted">目前沒有可顯示的成員</p>'}</div>
+  <div class="eb-heading"><div><h2>團隊成員</h2></div><span class="eb-count">${memberLoadState==='ready'?cloudMembers.filter(m=>m.active===true).length+' 位成員':memberLoadState==='error'?'讀取失敗':inlineLoading()}</span></div>
+  <div class="eb-member-list">${cloudMembers.filter(m=>m.active===true).map(m=>{const person=db.staff.find(s=>s.authUid===m.uid);const name=person?.name||'尚未綁定照護人員';return `<article class="eb-member"><div class="eb-identity"><span class="eb-avatar">${safe(name.slice(0,1))}</span><div style="min-width:0"><div class="eb-name">${safe(name)}</div><div class="eb-meta">${m.active?'已啟用':'已停用'} · ${person?'已連結照護人員資料':'尚未連結照護人員資料'}</div><details><summary>查看帳號 UID</summary><div class="eb-uid">${safe(m.uid)}</div></details></div></div><div class="eb-member-controls"><div class="eb-role-dropdown eb-member-dropdown" data-member-dropdown="${safe(m.uid)}"><input type="hidden" data-member-role="${safe(m.uid)}" value="${safe(m.role)}"><button type="button" class="eb-role-trigger" data-action="member-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="設定 ${safe(name)} 的帳號權限"><span class="eb-role-value">${m.role==='admin'?'管理員':'一般成員'}</span><svg class="eb-role-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div class="eb-role-menu" role="listbox" aria-label="帳號權限" hidden><button type="button" role="option" aria-selected="${m.role==='member'}" data-action="member-dropdown-option" data-value="member">一般成員</button><button type="button" role="option" aria-selected="${m.role==='admin'}" data-action="member-dropdown-option" data-value="admin">管理員</button></div></div><button type="button" class="eb-member-save" data-action="member-role-save" data-id="${safe(m.uid)}" hidden>儲存</button>${m.uid!==cloud?.uid?`<button type="button" class="eb-member-remove" data-action="member-remove" data-id="${safe(m.uid)}" aria-label="移除 ${safe(name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>移除</button>`:'<span class="eb-member-self">本人</span>'}</div></article>`}).join('')||(memberLoadState==='ready'?'<p class="eb-muted">目前沒有可顯示的成員</p>':memberLoadState==='error'?'<p role="alert">'+safe(memberLoadError)+'</p><button class="btn" data-eb-members-retry>重新載入</button>':'<p class="eb-muted">'+inlineLoading('正在載入成員…')+'</p>')}</div>
  </section>
 </div>`;
  if(cloudAdmin&&profileTab==='資料備份')return top+'<div class="eb-settings-stack">'+driveMarkup()+testSeedPanel()+`<div class="glass panel"><h2>本機資料備份</h2><p class="description">備份包含狗狗、照護人員、排程與紀錄，不包含 Gemini 金鑰。雲端資料不會自動匯入示範內容。</p><div class="backup-actions">${button('匯出 JSON 備份','export','btn yellow')}${cloudReady&&cloudAdmin?button(cloudBusy?'正在驗證雲端…':'初始化 Firestore 示範資料','cloud-upload','btn primary',cloudBusy?'disabled':''):''}${cloudStatus?`<p role="status" style="margin-top:12px;white-space:pre-wrap">${safe(cloudStatus)}</p>`:''}<label class="btn">匯入 JSON<input type="file" id="import-file" accept="application/json" hidden></label>${button('重設示範資料','reset','btn')}</div></div></div>`;
  return top+`<div class="summary-four">${compactMetric('01','個人資料','資料完整度','yellow',85)}${compactMetric('✓','帳號狀態','本機照護工作台','yellow',100)}${compactMetric(apiSettings.configured?'✓':'—','AI 設定',apiSettings.configured?'已設定金鑰':'尚未設定','pink',apiSettings.configured?100:0)}${compactMetric(thisMonth.length,'本週服務','近期參與任務','orange',70)}</div><div class="profile-layout"><div class="glass panel"><div class="toolbar"><div><h2>個人資料</h2></div>${button('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>編輯資料','profile-edit','btn yellow')}</div><div class="profile-identity">${photo(db.user,64)}<div><h3>${safe(db.user.name)}</h3>${statusBadge(db.user.role)}<p class="tiny muted">加入日期　${safe(db.user.joined||today)}</p></div></div><div class="two-cols profile-values">${[['姓名',db.user.name],['電子郵件',db.user.email],['聯絡電話',db.user.phone||'尚未填寫'],['服務單位',db.user.organization||'一伴一伴收容中心']].map(([k,v])=>`<div><small>${k}</small><p>${safe(v)}</p></div>`).join('')}</div></div><div class="glass panel account-panel"><h2>帳號與安全</h2><div><small>使用帳號</small><p>${safe(db.user.email)}</p></div>${cloudAdmin?`<div><small>Gemini AI</small><p>${apiSettings.configured?'已設定 API 金鑰':'尚未設定 API 金鑰'} ${button('設定 →','settings-open','link-btn')}</p></div><div><small>資料儲存</small><p>此瀏覽器的本機資料</p>${button('管理備份 →','backup-open','link-btn')}</div>`:''}<div class="account-delete-section"><small>註銷帳號</small><p class="tiny muted">刪除帳號後將無法復原，請確認後再操作。</p><button type="button" class="btn account-delete-button" data-action="account-delete">註銷我的帳號</button></div></div></div><div class="glass panel service-summary"><h2>我的服務紀錄</h2><div class="service-summary-grid">${[['本月服務時數',(thisMonth.reduce((n,t)=>n+t.minutes,0)/60).toFixed(1)+' 小時'],['參與活動',mine.length+' 場'],['完成任務',completed.length+' 項']].map(([label,n])=>`<div><h4>${label}</h4><strong>${n}</strong></div>`).join('')}</div></div><details class="glass panel personal-tasks"><summary>我的接下來任務（${mine.filter(t=>t.date>=today&&t.status!=='已完成').length}）</summary><div class="table-scroll">${taskTable(mine.filter(t=>t.date>=today&&t.status!=='已完成'))}</div></details>`;
 }
-function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini API 設定</h2><p class="description">設定全站共用的 Gemini，僅管理員可以使用 AI 自動排程。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?'讀取設定中…':apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" value="${apiSettings.configured?MASKED_API_KEY:''}" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；輸入新金鑰以更新':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.7-flash"><option value="gemini-3.5-flash"><option value="gemini-3.5-flash-lite"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'輸入框中的圓點僅代表金鑰已設定，不會顯示真正的金鑰。從此頁儲存的金鑰可能在 Render 重新部署後消失；請在 Render 設定 GEMINI_API_KEY 才能跨部署保留。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與照護人員可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
+function geminiSettings(){return `<div class="glass panel settings-panel"><div class="toolbar"><div><h2>Gemini API 設定</h2><p class="description">設定全站共用的 Gemini，僅管理員可以使用 AI 自動排程。</p></div><span class="badge-status ${apiSettings.configured?'已完成':''}" id="key-status">${!settingsLoaded?inlineLoading('讀取設定中…'):apiSettings.configured?'已儲存金鑰':'尚未設定'}</span></div><form id="gemini-form" autocomplete="off"><label class="field">Gemini API 金鑰<div class="password-field"><input name="apiKey" id="gemini-key" type="password" value="${apiSettings.configured?MASKED_API_KEY:''}" autocomplete="new-password" spellcheck="false" maxlength="500" placeholder="${apiSettings.configured?'已儲存；輸入新金鑰以更新':'貼上您的 Gemini API Key'}"><button type="button" class="link-btn" data-action="toggle-key" aria-label="顯示或隱藏金鑰">顯示</button></div></label><label class="field">模型名稱<input name="model" value="${safe(apiSettings.model)}" required pattern="[a-zA-Z0-9._-]+" list="gemini-models"><datalist id="gemini-models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.7-flash"><option value="gemini-3.5-flash"><option value="gemini-3.5-flash-lite"></datalist></label><p class="tiny muted">可填入您的 Google AI Studio 帳戶支援的模型名稱。</p><div class="settings-actions"><button type="submit" class="btn yellow" ${settingsBusy?'disabled':''}>儲存設定</button>${button('測試已儲存的連線','test-gemini','btn',settingsBusy?'disabled':'')}${button('清除金鑰','clear-key','link-btn danger',settingsBusy||!apiSettings.configured?'disabled':'')}</div></form><div class="settings-feedback" id="settings-feedback" role="status">${settingsMessage? safe(settingsMessage):'輸入框中的圓點僅代表金鑰已設定，不會顯示真正的金鑰。從此頁儲存的金鑰可能在 Render 重新部署後消失；請在 Render 設定 GEMINI_API_KEY 才能跨部署保留。'}</div><p class="tiny muted">連線測試會向 Gemini 發送一則簡短請求；排程時會傳送狗狗需求與照護人員可服務時段。</p><a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">前往 Google AI Studio 建立金鑰 ↗</a></div>`;}
 let weatherApiStatus={configured:false},weatherApiMessage='';
 async function loadWeatherSettings(){
  try{await loadSettings(false);weatherApiStatus=await api('/api/weather/settings');weatherApiMessage='';}
@@ -2509,6 +2544,7 @@ function animateSlideTabs(content,snapshots){
 }
 function render(){return withCareReadScope(renderNow);}
 function renderNow(){
+ if(signedInAccount&&!guestMode&&(cloudLoadState==='loading'||cloudLoadState==='error')){showCloudLoading();return;}
  if(signedInAccount||guestMode){
   try{sessionStorage.setItem('ebond-view-'+(signedInAccount?.id||'guest'),JSON.stringify({page,profileTab,section,filter,scope,weekOffset}));}catch{}
  }
@@ -2579,7 +2615,7 @@ async function api(url,method='GET',payload){
  if(!r.ok)throw new Error(data.error||'儲存失敗，請稍後再試');
  return data;
 }
-async function loadSettings(refresh=true){try{apiSettings=await api('/api/settings');settingsLoaded=true;if(refresh&&page==='個人資料')render();}catch(e){settingsMessage=e.message;settingsLoaded=true;}}
+async function loadSettings(refresh=true){try{apiSettings=await readWithTimeout(api('/api/settings'));settingsLoaded=true;}catch(e){settingsMessage=e.message;settingsLoaded=true;}finally{if(refresh&&page==='個人資料')render();}}
 function selectedScheduleMonth(){return scheduleMonthChoice||nextMonthDays()[0].slice(0,7);}
 function dateSpanFor(period){const days=period==='week'?currentWeek():monthDays(selectedScheduleMonth()+'-01');return {startDate:days[0],endDate:days.at(-1),days};}
 function schedulingStaff(days){
@@ -2853,7 +2889,7 @@ function firebaseMessage(err){
 
 // Notification dropdown: anchored to the bell, never a centered modal.
 
-const ebSystem={owner:'',cloud:null,stops:[],rooms:new Map(),previews:new Map(),roomUnread:new Map(),bellRoomUnread:new Map(),seen:new Set(),reg:null,initial:false,unread:0,queue:Promise.resolve()};
+const ebSystem={owner:'',cloud:null,stops:[],rooms:new Map(),previews:new Map(),roomLoad:new Map(),roomUnread:new Map(),bellRoomUnread:new Map(),seen:new Set(),reg:null,initial:false,unread:0,queue:Promise.resolve()};
 function ebNoticeSupported(){return isSecureContext&&'Notification' in window&&'serviceWorker' in navigator;}
 function ebNoticeKey(uid){return 'ebond-system-notices:'+uid;}
 function ebNoticeLoad(uid){try{return new Set(JSON.parse(localStorage.getItem(ebNoticeKey(uid))||'[]'));}catch{return new Set();}}
@@ -2914,12 +2950,13 @@ function ebNoticeCheckNow(){
  if(person)for(const t of db.tasks.filter(t=>t.staffId===person.id&&!['已完成','已取消'].includes(t.status)&&t.date>=surveyClock().date))deliver('task:'+t.id+':'+t.date+':'+(t.shift||''),'照護排程更新','你有一項照護活動安排，請查看排程。','首頁',!first);
  if(cloudAdmin)for(const d of priorities())deliver('care:'+surveyClock().date+':'+d.id,'照護提醒','有狗狗需要安排照護活動。','首頁',!first);
 }
-function ebNoticeStop(){for(const stop of ebSystem.stops)stop();ebSystem.stops=[];for(const stop of ebSystem.rooms.values())stop();ebSystem.rooms.clear();ebSystem.previews.clear();ebSystem.roomUnread.clear();ebSystem.bellRoomUnread.clear();ebSystem.owner='';ebSystem.cloud=null;ebSystem.initial=false;ebSystem.unread=0;}
+function ebNoticeStop(){for(const stop of ebSystem.stops)stop();ebSystem.stops=[];for(const stop of ebSystem.rooms.values())stop();ebSystem.rooms.clear();ebSystem.previews.clear();ebSystem.roomLoad.clear();ebSystem.roomUnread.clear();ebSystem.bellRoomUnread.clear();ebSystem.owner='';ebSystem.cloud=null;ebSystem.initial=false;ebSystem.unread=0;}
 function ebNoticeListen(c,room,ref){
  if(ebSystem.rooms.has(room))return;
  let initial=true;
- const stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(20)),snap=>{
+ const stop=c.sdk.onSnapshot(c.sdk.query(ref,c.sdk.orderBy('createdAt','desc'),c.sdk.limit(20)),{includeMetadataChanges:true},snap=>{
   if(ebSystem.cloud!==c||cloud!==c||guestMode||snap.metadata.fromCache)return;
+  ebSystem.roomLoad.set(room,'ready');
   const latest=snap.docs[0]?.data();if(latest)ebSystem.previews.set(room,{summary:latest.removed?'訊息已收回':String(latest.text||'圖片').slice(0,100),date:latest.createdAt?.toMillis?.()||0});else ebSystem.previews.delete(room);
   for(const change of snap.docChanges()){
    const m=change.doc.data(),key='chat:'+room+':'+change.doc.id;
@@ -2930,7 +2967,7 @@ function ebNoticeListen(c,room,ref){
    }
   }
   initial=false;ebChatPaintRoomList();
- },()=>{if(ebSystem.cloud===c)ebSystem.rooms.delete(room);});
+ },()=>{if(ebSystem.cloud===c){ebSystem.rooms.delete(room);ebSystem.roomLoad.set(room,'error');ebChatPaintRoomList();}});
  ebSystem.rooms.set(room,stop);
 }
 function ebNoticeSync(){
@@ -2944,6 +2981,7 @@ function ebNoticeSync(){
    const stop=c.sdk.onSnapshot(c.sdk.collection(c.fs,'teams','ebond-main','applications'),snap=>{
     if(ebSystem.cloud!==c||cloud!==c||snap.metadata.fromCache)return;
     cloudApplications=snap.docs.filter(d=>d.data().status==='pending').map(d=>({uid:d.id,...d.data()}));
+    applicationLoadState='ready';applicationLoadError='';
     ebNoticeCheck();updateReviewNotificationBadge();paintNotificationPopover();
    },()=>{});ebSystem.stops.push(stop);
   }
@@ -2955,7 +2993,7 @@ function ebNoticeSync(){
   // Do not create private conversations merely to subscribe. Listen only after the parent is readable.
   const parent=c.sdk.doc(c.fs,'teams','ebond-main','chatPrivate',pair);
   if(!ebSystem.rooms.has('parent:'+room)){
-   const stop=c.sdk.onSnapshot(parent,snap=>{if(ebSystem.cloud!==c||cloud!==c)return;if(snap.exists())ebNoticeListen(c,room,c.sdk.collection(parent,'messages'));},()=>{if(ebSystem.cloud===c)ebSystem.rooms.delete('parent:'+room);});
+   const stop=c.sdk.onSnapshot(parent,{includeMetadataChanges:true},snap=>{if(ebSystem.cloud!==c||cloud!==c||snap.metadata.fromCache)return;if(snap.exists())ebNoticeListen(c,room,c.sdk.collection(parent,'messages'));else{ebSystem.roomLoad.set(room,'ready');ebSystem.previews.delete(room);ebChatPaintRoomList();}},()=>{if(ebSystem.cloud===c){ebSystem.rooms.delete('parent:'+room);ebSystem.roomLoad.set(room,'error');ebChatPaintRoomList();}});
    ebSystem.rooms.set('parent:'+room,stop);
   }
   wanted.set(room,null);wanted.set('parent:'+room,null);
@@ -3020,8 +3058,8 @@ function paintNotificationPopoverNow(){
  (ebSystem.unread?'<div class="eb-notice-section"><button class="eb-review-notice" type="button" data-eb-chat-notice>團隊通訊有 '+ebSystem.unread+' 則新訊息</button></div>':'')+
  (attendanceReviewNotices().length?'<div class="eb-notice-section"><div class="eb-notice-title">出勤審核結果</div>'+attendanceReviewNotices().map(n=>'<button type="button" class="eb-review-notice" data-attendance-result="'+safe(attendanceReviewKey(n))+'"><span>'+(attendanceUnread(n)?'● ':'')+'<strong>異動申請'+(n.status==='approved'?'已核准':'已退回')+'</strong><small>'+safe(attendancePeriodLabel(n.period))+(n.reason?' · 退回原因：'+safe(n.reason):'')+'</small></span></button>').join('')+'</div>':'')+
  (surveyNotice()?'<div class="eb-notice-section"><div class="eb-notice-title">出勤提醒</div><button type="button" class="eb-review-notice" data-week-notice><span>'+safe(surveyNotice())+'</span></button></div>':'')+
- (cloudAdmin?'<div class="eb-notice-section"><div class="eb-notice-title">團隊申請 <span>'+pending.length+' 筆待審核</span></div>'+
- (pending.length?pending.map(p=>'<button type="button" class="eb-review-notice" data-review-jump="true"><span><strong>'+safe(p.name||'新志工')+' 申請加入團隊</strong><small>待管理員審核 · 點擊前往團隊管理</small></span><span aria-hidden="true">›</span></button>').join(''):'<p class="notification-popover-empty">目前沒有待審核申請。</p>')+'</div>':'')+
+ (cloudAdmin?'<div class="eb-notice-section"><div class="eb-notice-title">團隊申請 <span>'+(applicationLoadState==='ready'?pending.length+' 筆待審核':applicationLoadState==='error'?'讀取失敗':inlineLoading())+'</span></div>'+
+ (pending.length?pending.map(p=>'<button type="button" class="eb-review-notice" data-review-jump="true"><span><strong>'+safe(p.name||'新志工')+' 申請加入團隊</strong><small>待管理員審核 · 點擊前往團隊管理</small></span><span aria-hidden="true">›</span></button>').join(''):'<p class="notification-popover-empty">'+(applicationLoadState==='ready'?'目前沒有待審核申請。':applicationLoadState==='error'?'暫時無法讀取申請，請重新整理。':inlineLoading('正在讀取申請…'))+'</p>')+'</div>':'')+
  '<div class="eb-notice-section"><div class="eb-notice-title">狗狗照護提醒 <span>'+items.length+' 筆</span></div>'+
  (items.length?items.map(d=>'<div class="notification-popover-item">'+iconDog(d,true)+'<div><strong>'+safe(d.name)+'</strong><p>距上次陪伴 '+(d.days==null?'尚無完成紀錄':d.days+' 天')+'，預設每 '+d.daysInterval+' 天</p></div></div>').join(''):'<p class="notification-popover-empty">所有狗狗都有適當的陪伴安排。</p>')+'</div>';
  const details=panel.querySelector('.eb-notice-pref-details');if(details&&expanded)details.open=true;panel.scrollTop=scroll;
@@ -3134,7 +3172,7 @@ let signedInAccount=null;
 let guestMode=false,guestLogoClicks=0,guestLogoLastClick=0;
 let developerMode=false, publicWorkbench=false;
 function enterGuest(isPublic=false,demoOutcome=''){
- publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;
+ publicWorkbench=isPublic;developerMode=!isPublic;guestMode=true;cloudLoadState='idle';
  ebNoticeStop();++cloudSession;if(cloudMemberUnsubscribe){cloudMemberUnsubscribe();cloudMemberUnsubscribe=null;}if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
  ebChatStop();cloud=null;cloudReady=false;cloudAdmin=false;signedInAccount=null;
  guestKeys={};guestRoles={};guestRequests=[{id:'guest-pending-1',name:'測試志工'}];
@@ -3205,7 +3243,7 @@ function rememberLogin(user,provider,firebaseUid=''){
 function forgetLogin(id){try{localStorage.setItem(rememberedKey,JSON.stringify(knownAccounts().filter(x=>x.id!==id)));}catch{}}
 function knownAccountMarkup(){const accounts=knownAccounts();return accounts.length?`<section class="known-accounts"><strong>曾登入的帳號</strong><p>只記住帳號，不會儲存密碼</p>${accounts.map(a=>`<div class="known-account"><button type="button" data-action="known-login" data-id="${safe(a.id)}"><span class="known-account-icon">${a.provider==='google.com'?'G':'@'}</span><span><b>${safe(a.name||a.email||'使用者')}</b><small>${safe(a.email||'請重新登入一次以更新信箱')} · ${a.provider==='google.com'?'Google':'電子郵件'}</small></span></button><button type="button" class="known-forget" data-action="known-forget" data-id="${safe(a.id)}" aria-label="移除記住的帳號">×</button></div>`).join('')}</section>`:'';}
 function authScreen(mode='login',message=''){
- 
+ if(cloudLoadState==='loading')++cloudSession;cloudLoadState='idle';
  publicWorkbench=false;document.querySelector('#app').removeAttribute('data-workbench-preview');
  guestLogoClicks=0;
  const register=mode==='register'&&!developerMode;
@@ -3222,10 +3260,7 @@ function enterAccount(user){
  db.user={...db.user,name:user.name,email:user.email};
  normalize();
  modal=null;view='';page='首頁';profileTab='個人資料';
- document.querySelector('#app').innerHTML='';
- render();
- if(page==='個人資料'&&(profileTab==='API 設定'||profileTab==='Gemini AI 設定')){loadSettings();loadWeatherSettings();}
- connectCloud();
+ void connectCloud();
 }
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='volunteer-application')return;
