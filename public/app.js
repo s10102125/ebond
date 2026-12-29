@@ -1985,7 +1985,10 @@ function buildRecordingExamples(data,day,settings={}){
  try{const fill=seed.fillAttendance(data,day);staff=fill.staff;availability=fill.count;}catch{}
  const people=staff.filter(p=>p.id&&p.status!=='暫停服務'),eligible=dogs.filter(d=>d.id&&!CareValidation.companionHold(d));
  if(!people.length||!eligible.length)throw Error('目前無可安排的犬隻或照護人員。');
- const encoder=new TextEncoder(),bytes=x=>encoder.encode(JSON.stringify(x)).length,limit=645000;
+ const encoder=new TextEncoder(),str=x=>encoder.encode(String(x)).length+1;
+ const fieldBytes=x=>x==null?1:typeof x==='string'?str(x):typeof x==='boolean'?1:typeof x==='number'?8:Array.isArray(x)?x.reduce((n,v)=>n+fieldBytes(v),0):32+Object.entries(x).reduce((n,[k,v])=>n+str(k)+fieldBytes(v),0);
+ // Conservative cap: leave >200 KiB margin below Firestore's document limit, and measure both JSON and nested-field size.
+ const bytes=x=>Math.max(encoder.encode(JSON.stringify(x)).length,fieldBytes(x)),limit=820000;
  let size=bytes({dogs,staff,tasks,records,history:data.history||[],tagCatalog:data.tagCatalog||[],attendanceSettings:data.attendanceSettings||null});
  if(size>=limit)throw Error('現有資料已接近雲端安全容量，未新增資料。');
  const occupied=new Set(tasks.flatMap(t=>[t.dogId+'|'+t.date,...(t.actualCareDate?[t.dogId+'|'+t.actualCareDate]:[])]));
