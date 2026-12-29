@@ -3067,3 +3067,18 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
 .eb-sample-disclosure[hidden]{display:none!important}
 .app[data-page="團隊通訊"]>.main:has(#eb-chat)>.topbar .eb-sample-disclosure{position:absolute;right:48px;top:50%;transform:translateY(-50%)}
 @media(max-width:600px){.eb-sample-disclosure{font-size:10px;margin-inline-end:4px}}
+
+/* Care ability choices: quiet, tactile glass controls; checked state is not color-only. */
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin:19px 0 22px;min-inline-size:0}
+.choices legend{width:100%;margin-bottom:10px;font-size:12px;line-height:1.5;font-weight:650;color:#62554d}
+.choices .choice{margin:0;border-radius:12px;background:transparent;opacity:1;max-width:100%}
+.choices .choice span{display:inline-flex;min-height:38px;align-items:center;gap:8px;padding:8px 12px;border:1px solid #cfc5b9;border-radius:12px;background:rgba(255,255,255,.56);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);color:#544940;font-size:13px;line-height:1.4;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+.choices .choice span svg{flex:none;padding:1px;width:16px;height:16px;border:1px solid #a89b8d;border-radius:5px;color:transparent}
+.choices .choice input:checked+span{background:#e8ded1;border-color:#8b715c;color:#49382b;box-shadow:inset 0 1px 0 #fff9}
+.choices .choice input:checked+span svg{background:#795f49;border-color:#795f49;color:#fff}
+.choices .choice input:focus-visible+span{outline:2px solid #795f49;outline-offset:3px}
+.choices .choice input:disabled+span{opacity:.55;cursor:not-allowed}
+.eb-staff-status-help{margin:8px 0 0;line-height:1.6}
+@media(hover:hover) and (pointer:fine){.choices .choice:hover{opacity:1}.choices .choice:hover span{border-color:#947c65;box-shadow:inset 0 1px 0 #fff,0 2px 5px #59452a12}}
+@media(max-width:600px){.choices{gap:7px}.choices .choice span{padding:8px 10px;min-height:42px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.choices .choice span{transition:none}}

@@ -26,3 +26,21 @@ test('observation label is stored once without requiring free-text or fabricatin
  assert.match(source,/completionDate\(t,today\)\|\|\(t.date===today\?today:''\)/);
  assert.match(source,/status\.matches\('#task-update-form input\[name="status"\]'\)/);
 });
+test('new caregiver state is explicit and missing real joining dates are not invented',()=>{
+ const c={db:{demo:false,user:{},records:[],history:[],dogs:[],staff:[{id:'known',status:'新加入',joined:'2026-12-10'},{id:'legacy',status:'服務中'}]},today:'2026-12-29',shift(){throw Error('date must not be generated for real data')}};
+ vm.runInNewContext(extract('function normalize() {','\nnormalize();')+'\nnormalize();',c);
+ assert.equal(c.db.staff[0].status,'新加入');
+ assert.equal(c.db.staff[0].joined,'2026-12-10');
+ assert.equal(c.db.staff[1].joined,undefined);
+ assert.match(source,/authUid:uid,joined:today,status:'新加入'/);
+ assert.match(source,/s\.status\|\|'新加入'/);
+ assert.match(source,/不會依加入天數自動變更/);
+});
+test('care ability picker retains selection and uses explicit accessible check state',()=>{
+ const c={safe:x=>String(x),tagKeys:(_g,checked)=>['陪伴互動','戶外散步',...checked.filter(x=>x!=='陪伴互動'&&x!=='戶外散步')],tagName:(_g,v)=>v};
+ vm.runInNewContext(extract('function choiceGroup(','function volunteerForm()')+'\nthis.choiceGroup=choiceGroup;',c);
+ const html=c.choiceGroup('擅長項目','ability',[],['陪伴互動']);
+ assert.match(html,/type="checkbox" name="ability" value="陪伴互動" checked/);
+ assert.match(html,/type="checkbox" name="ability" value="戶外散步" >/);
+ assert.match(html,/aria-hidden="true"/);assert.doesNotMatch(html,/color-\d|border-bottom/);
+});
