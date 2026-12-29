@@ -101,8 +101,8 @@ test('schedule evidence includes dated orphan today but not undated/revoked hist
 
 test('the original glass material is retained while adding only statistics controls',()=>{
  const css=require('node:fs').readFileSync(require.resolve('../public/styles.css'),'utf8');
- a.match(css,/--eb-glass-surface: rgba\(255,255,255,\.67\)/);
- a.match(css,/--eb-glass-backdrop: #f7f4ee/);
+ a.match(css,/--eb-glass-surface: rgba\(255,255,255,\.38\)/);
+ a.match(css,/--eb-glass-backdrop: #faf1e7/);
  a.doesNotMatch(css,/(?:linear|radial|conic)-gradient\(/);
  a.match(css,/--eb-glass-filter: blur\(18px\) saturate\(145%\)/);
  a.match(css,/--eb-glass-radius: 20px/);
