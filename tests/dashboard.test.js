@@ -30,7 +30,7 @@ test('render dashboard from task data, escape dog name, provide drilldown, disti
  bondPlanMetrics:()=>({total:0,active:0,completed:0,reviewed:0,unreviewed:0,followed:0,adjusted:0,notUsed:0})});
  vm.runInContext(src.slice(src.indexOf("function trendChartMarkup("),src.indexOf("function selectTrendBucket(")),context);
  vm.runInContext(src.slice(from,to),context);
- const html=context.statistics();a.match(html,/示範資料/);a.match(html,/1 \/ 4 天/);a.match(html,/目標紀錄缺口/);a.match(html,/data-stats-insight="d"/);a.match(html,/&lt;犬&gt;/);a.doesNotMatch(html,/<犬>/);a.doesNotMatch(html,/情緒改善率/);a.match(html,/尚無已採用的陪伴計畫/);
+ const html=context.statistics();a.doesNotMatch(html,/eb-stats-source|展示紀錄 · 非實地成果|示範資料 · 非真實場域成果/);a.match(src,/sampleDisclosure\.textContent=guestMode\|\|db\.demo\?'示範資料'/);a.match(html,/1 \/ 4 天/);a.match(html,/目標紀錄缺口/);a.match(html,/data-stats-insight="d"/);a.match(html,/&lt;犬&gt;/);a.doesNotMatch(html,/<犬>/);a.doesNotMatch(html,/情緒改善率/);a.match(html,/尚無已採用的陪伴計畫/);
  const populated=context.planMetricsMarkup({total:5,active:2,completed:3,reviewed:2,unreviewed:1,followed:1,adjusted:1,notUsed:0});a.match(populated,/60%/);a.match(populated,/40%/);a.match(populated,/完成待補回報<\/span><b>1 項/);a.match(populated,/依現場調整/);a.doesNotMatch(populated,/尚無已採用的陪伴計畫/);
  const pending=context.planMetricsMarkup({total:1,active:1,completed:0,reviewed:0,unreviewed:0,followed:0,adjusted:0,notUsed:0});a.match(pending,/尚無可核對的回報/);
  context.db.tasks=[];const empty=context.statistics();a.match(empty,/尚無陪伴任務或完成紀錄/);a.match(empty,/0 \/ 4 天/);
