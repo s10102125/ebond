@@ -3061,3 +3061,9 @@ body>.care-select-options .care-select-option:hover{background:#f8e7e2}
  .eb-stats-pagination{justify-content:center}
  .eb-stats-pagination>span{width:100%;text-align:center}
 }
+
+/* Compact source disclosure: recording stays clean without obscuring synthetic data. */
+.eb-sample-disclosure{flex:none;white-space:nowrap;font-size:11px;line-height:1.4;color:var(--muted,#6c716c);margin-inline-start:auto;margin-inline-end:8px;}
+.eb-sample-disclosure[hidden]{display:none!important}
+.app[data-page="團隊通訊"]>.main:has(#eb-chat)>.topbar .eb-sample-disclosure{position:absolute;right:48px;top:50%;transform:translateY(-50%)}
+@media(max-width:600px){.eb-sample-disclosure{font-size:10px;margin-inline-end:4px}}
